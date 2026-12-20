@@ -52,4 +52,4 @@ real environment variables. Anything marked *credential* is read from
 
 ## License
 
-[MIT](LICENSE)
+Voyage is released under the [MIT license](LICENSE).
