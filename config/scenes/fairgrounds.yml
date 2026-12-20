@@ -13,12 +13,8 @@ cast:
     side: you
     voice: talk
 
-backgrounds:
-  booth: /backgrounds/workbench.svg
-
 scenes:
   welcome:
-    background: booth
     lines:
       - speaker: valencia
         text: >-

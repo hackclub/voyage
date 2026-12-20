@@ -13,12 +13,8 @@ cast:
     side: you
     voice: talk
 
-backgrounds:
-  counter: /backgrounds/workbench.svg
-
 scenes:
   welcome:
-    background: counter
     lines:
       - speaker: shopkeeper
         text: >-

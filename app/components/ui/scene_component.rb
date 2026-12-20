@@ -74,7 +74,7 @@ module Ui
       end
     end
 
-    def initialize(background_url:, npc:, you:, open: false, repeat: false, focus: nil, figure: nil, npc_figure: nil, fade_in: false,
+    def initialize(npc:, you:, background_url: nil, open: false, repeat: false, focus: nil, figure: nil, npc_figure: nil, fade_in: false,
                    ambience: nil, bubble: false, submit: nil, persist_backdrop: false)
       @background_url = background_url
       # Keeps a video backdrop playing when Turbo swaps the scene for the next one.
@@ -122,7 +122,7 @@ module Ui
 
     attr_reader :background_url, :npc, :you, :open, :focus, :figure_key, :fade_in, :ambience
 
-    def video_backdrop? = background_url.end_with?(".mp4")
+    def video_backdrop? = background_url&.end_with?(".mp4")
 
     def backdrop_poster = background_url.delete_suffix(".mp4") + ".webp"
 

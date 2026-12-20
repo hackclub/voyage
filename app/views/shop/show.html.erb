@@ -110,7 +110,6 @@
 
   <div class="shop-stage" data-controller="shop-talk" data-action="click->shop-talk#answer:capture">
     <%= render Ui::SceneComponent.new(
-          background_url: @script.background_url("counter"),
           npc: @script.character(:shopkeeper),
           you: @script.character(:you), repeat: true) do |stage| %>
       <% stage.play @script.scene("welcome"), name: current_user&.display_name || "traveller" %>

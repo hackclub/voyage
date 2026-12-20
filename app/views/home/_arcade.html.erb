@@ -34,7 +34,7 @@
     <% script = Dialogue.scenario("fairgrounds") %>
     <div class="shop-stage arcade__talk" data-controller="shop-talk">
       <template data-shop-talk-target="template">
-        <%= render Ui::SceneComponent.new(background_url: script.background_url("booth"), npc: script.character(:valencia),
+        <%= render Ui::SceneComponent.new(npc: script.character(:valencia),
               you: script.character(:you), repeat: true) do |stage| %>
           <% stage.play script.scene("welcome"), name: current_user.display_name %>
         <% end %>

@@ -5,7 +5,7 @@
            data-scene-target="backdrop" data-url="<%= background_url %>"
            <%= tag.attributes(data: { fallback: (background_url if backdrop_webm), action: "error->scene#backdropFailed" }) %>
            <%= tag.attributes(id: "scene-backdrop", data: { turbo_permanent: true }) if @persist_backdrop %>></video>
-  <% else %>
+  <% elsif background_url %>
     <img class="scene__bg" src="<%= background_url %>" alt="" data-scene-target="backdrop" data-url="<%= background_url %>">
   <% end %>
   <%= figure if figure? %>

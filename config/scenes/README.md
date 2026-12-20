@@ -22,7 +22,7 @@ cast:
     side: you
 
 backgrounds:
-  bar: /backgrounds/workbench.svg
+  bar: /backgrounds/bar.webp
   train: /backgrounds/train.mp4   # an .mp4 plays as a muted loop, with train.webp as its poster
 
 scenes:
@@ -36,7 +36,7 @@ scenes:
         text: You look like you have walked a way, <strong>{{ name }}</strong>.
       - speaker: you
         as: "???"                    # optional; the name shown for this line instead of the speaker's
-        background: workbench        # optional; moves the scene from here on
+        background: train            # optional; moves the scene from here on
         focus: right                 # optional; pans a wide backdrop to that edge from here on
         hold_at: 0.1                 # optional; once a video backdrop next passes that second, it slows to a stop
         text: Further than I meant to.
