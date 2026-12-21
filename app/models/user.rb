@@ -711,7 +711,11 @@ class User < ApplicationRecord
 
   def today = Time.current.in_time_zone(time_zone_or_default).to_date
 
-  def streak_kept_today? = activity_days.find_by(on: today)&.qualified? || false
+  def streak_kept_today?
+    return @streak_kept_today if defined?(@streak_kept_today)
+
+    @streak_kept_today = activity_days.find_by(on: today)&.qualified? || false
+  end
 
   def counted_seconds = HackatimeLink.where(project: projects).sum(:counted_seconds)
 

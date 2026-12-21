@@ -6,7 +6,7 @@ require "test_helper"
 # notification list, or the bell menu and the full list disagree about which icon a kind gets.
 class StreakAndNotificationIconsTest < ActionDispatch::IntegrationTest
   setup do
-    @user = connected_user(name: "Hornet", username: "hornet")
+    @user = connected_user(name: "Ada", username: "ada")
     @user.update!(tour_seen_at: 1.week.ago)
     sign_in_as @user
     FileUtils.mkdir_p(Rails.root.join("tmp/screenshots"))
@@ -27,10 +27,10 @@ class StreakAndNotificationIconsTest < ActionDispatch::IntegrationTest
   end
 
   test "each notification shows an icon for its kind in the bell menu and the full list" do
-    fan = connected_user(name: "Quirrel", username: "quirrel")
-    Notification.record!(user: @user, kind: :like, title: "@quirrel liked your devlog", path: "/feed", actor: fan)
+    fan = connected_user(name: "Bex", username: "bex")
+    Notification.record!(user: @user, kind: :like, title: "@bex liked your devlog", path: "/feed", actor: fan)
     Notification.record!(user: @user, kind: :streak, title: "Your streak is at risk", path: "/home")
-    Notification.record!(user: @user, kind: :follow, title: "@quirrel followed you", path: "/feed", actor: fan)
+    Notification.record!(user: @user, kind: :follow, title: "@bex followed you", path: "/feed", actor: fan)
 
     get notifications_path
     assert_select "main .alerts__item", count: 3
