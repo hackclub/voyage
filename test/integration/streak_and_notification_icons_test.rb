@@ -13,13 +13,16 @@ class StreakAndNotificationIconsTest < ActionDispatch::IntegrationTest
   end
 
   test "the streak fire is grey until today's streak is done" do
+    @user.update!(streak_days: 3)
     get "/home"
     assert_select ".home-row--streak .streak-fire.streak-fire--pending", count: 1
+    assert_select ".band__chip--streak .currency-icon.streak-fire--pending", count: 1
 
     @user.activity_days.create!(on: @user.today, seconds: Setting.current.streak_threshold_seconds)
     get "/home"
     assert_select ".home-row--streak .streak-fire", count: 1
-    assert_select ".home-row--streak .streak-fire--pending", count: 0
+    assert_select ".band__chip--streak .currency-icon", count: 1
+    assert_select ".streak-fire--pending", count: 0
     File.write(Rails.root.join("tmp/screenshots/streak_fire.html"), css_select(".home-row--streak").to_html)
   end
 

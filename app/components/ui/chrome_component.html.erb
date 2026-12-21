@@ -89,7 +89,7 @@
         <% end %>
         <% if streak.positive? %>
           <%= render Ui::BadgeComponent.new(class: "chip--lg band__chip band__chip--streak") do %>
-            <%= helpers.currency_icon(:streak) %>
+            <%= render Ui::IconComponent.new(:streak, class: class_names("currency-icon", "streak-fire--pending": !current_user.streak_kept_today?)) %>
             <span class="tally"><%= streak_text %></span>
             <span class="sr-only">streak</span>
           <% end %>

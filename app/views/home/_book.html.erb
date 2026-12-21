@@ -29,8 +29,7 @@
 
               <div class="home-row home-row--streak">
                 <p class="home-row__title">
-                  <% kept_today = current_user.activity_days.find_by(on: current_user.today)&.qualified? %>
-                  <%= render Ui::IconComponent.new(:streak, class: class_names("streak-fire", "streak-fire--pending": !kept_today)) %>
+                  <%= render Ui::IconComponent.new(:streak, class: class_names("streak-fire", "streak-fire--pending": !current_user.streak_kept_today?)) %>
                   <%= current_user.streak_days.zero? ? "No streak yet" : "#{current_user.streak_days}-day streak" %>
                   <%= reset_hint(current_user.today.next_day.in_time_zone(current_user.time_zone_or_default),
                                  zone: current_user.time_zone_or_default, id: "hint-streak-reset", label: "Streak day reset") %>
