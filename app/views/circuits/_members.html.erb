@@ -6,9 +6,16 @@
       <span class="text-xs text-ink-500"><%= circuit_hours_line(member, @threshold_hours) %></span>
       <% if member.state == :grey && member.user_id != current_user.id %>
         <% nudged = @nudged_ids.include?(member.user_id) %>
-        <%= render Ui::ButtonComponent.new(:secondary, size: :sm, label: nudged ? "Nudged" : "Nudge",
+        <%= render Ui::ButtonComponent.new(:secondary, size: :sm, label: "Nudge",
               href: circuit_nudges_path, method: :post, params: { recipient_id: member.user_id },
-              disabled: nudged, class: "circuit-members__nudge") %>
+              disabled: nudged, title: ("Nudged. You can nudge again at 00:00 UTC." if nudged),
+              class: "circuit-members__nudge") do %>
+          <% if nudged %>
+            <% at = CircuitNudge.next_allowed_at %>
+            <span class="sr-only">Nudge again in </span><%= tag.time(countdown_text(at), datetime: at.iso8601,
+                  data: { controller: "countdown", countdown_at_value: at.iso8601 }) %>
+          <% end %>
+        <% end %>
       <% else %>
         <%= circuit_member_badge(member) %>
       <% end %>

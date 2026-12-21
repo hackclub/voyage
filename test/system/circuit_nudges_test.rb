@@ -29,7 +29,7 @@ class CircuitNudgesSystemTest < ApplicationSystemTestCase
     within(".circuit-members__row[data-member='bex']") { click_on "Nudge" }
 
     assert_text "Nudged @bex."
-    within(".circuit-members__row[data-member='bex']") { assert_button "Nudged", disabled: true }
+    within(".circuit-members__row[data-member='bex']") { assert_selector("button[disabled] time[data-controller=countdown]", text: /\A\d+(h \d+)?m\z/) }
     assert_equal "@ada nudged you", @bex.notifications.nudge.sole.title
     screenshot "circuit-nudge-sent"
 

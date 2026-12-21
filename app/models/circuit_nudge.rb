@@ -12,6 +12,8 @@ class CircuitNudge < ApplicationRecord
 
   def self.today = Time.current.utc.to_date
 
+  def self.next_allowed_at = (today + 1).in_time_zone("UTC")
+
   # Raises ActiveRecord::RecordNotUnique on a second nudge to the same member that day.
   def self.deliver!(sender:, member:)
     circuit = member.circuit_week.circuit

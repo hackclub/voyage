@@ -87,7 +87,9 @@ class CircuitNudgesTest < ActionDispatch::IntegrationTest
 
     post circuit_nudges_path, params: { recipient_id: @bex.id }
     follow_redirect!
-    assert_select ".circuit-members__row[data-member='bex'] button[disabled]", text: "Nudged"
+    assert_select ".circuit-members__row[data-member='bex'] button[disabled]", text: "Nudge again in 12h 0m" do
+      assert_select "time[datetime='2026-12-17T00:00:00Z']"
+    end
     save_artifact("circuit_nudge_members.html", response.body)
 
     travel_to Time.utc(2026, 12, 17, 0, 5)
