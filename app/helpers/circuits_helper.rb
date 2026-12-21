@@ -36,6 +36,8 @@ module CircuitsHelper
     tag.span(safe_join(dots), class: "circuit-ring__dots", aria: { hidden: true })
   end
 
+  def circuit_short_members(week) = week.members.select { |member| member.state == :grey }.sort_by(&:id)
+
   def circuit_members_sentence(week)
     week.members.sort_by(&:id).map do |member|
       "#{member.user.display_name} #{member.state == :left ? 'left' : member.state}"

@@ -12,7 +12,12 @@
       <tbody>
         <% @past_weeks.each do |week| %>
           <tr>
-            <td class="whitespace-nowrap text-sm"><%= week.label %></td>
+            <td class="text-sm">
+              <span class="whitespace-nowrap"><%= week.label %></span>
+              <% if week.missed? && (short = circuit_short_members(week)).any? %>
+                <span class="block text-xs text-ink-500" data-testid="circuit-week-short">Short: <%= short.map { |member| member.user.display_name }.to_sentence %></span>
+              <% end %>
+            </td>
             <td><%= circuit_week_badge(week) %></td>
             <td class="text-sm">
               <%= circuit_member_dots(week) %>
