@@ -13,7 +13,7 @@
           <% if nudged %>
             <% at = CircuitNudge.next_allowed_at %>
             <span class="sr-only">Nudge again in </span><%= tag.time(countdown_text(at), datetime: at.iso8601,
-                  data: { controller: "countdown", countdown_at_value: at.iso8601 }) %>
+                  data: { controller: "countdown", countdown_at_value: at.iso8601, countdown_done_label_value: "Nudge" }) %>
           <% end %>
         <% end %>
       <% else %>

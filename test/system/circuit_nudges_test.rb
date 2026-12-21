@@ -33,6 +33,10 @@ class CircuitNudgesSystemTest < ApplicationSystemTestCase
     assert_equal "@ada nudged you", @bex.notifications.nudge.sole.title
     screenshot "circuit-nudge-sent"
 
+    page.execute_script("document.querySelector('[data-member=bex] time').dataset.countdownAtValue = new Date(Date.now() - 1000).toISOString()")
+    within(".circuit-members__row[data-member='bex']") { assert_button "Nudge", disabled: false, exact: true }
+    screenshot "circuit-nudge-reenabled"
+
     sign_in_as(@bex)
     visit notifications_path
     assert_text "@ada nudged you"
