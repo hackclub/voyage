@@ -24,7 +24,7 @@ class CircuitRemovalsTest < ActionDispatch::IntegrationTest
     sign_in_as @ada
     get overview_path(book: "circuit")
 
-    assert_select ".circuit-members__row[data-member='bex'] form[action='#{circuit_removals_path}'] button", text: "Bon voyage"
+    assert_select ".circuit-members__row[data-member='bex'] form[action='#{circuit_removals_path}'] button[title='Remove an inactive member from the circuit']", text: "Bon voyage"
     assert_select ".circuit-members__row[data-member='cy'] form[action='#{circuit_removals_path}']", count: 0
     assert_select ".circuit-members__row[data-member='ada'] form[action='#{circuit_removals_path}']", count: 0
     FileUtils.mkdir_p(Rails.root.join("tmp/screenshots"))

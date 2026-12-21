@@ -7,7 +7,7 @@
       <% if @inactive_ids.include?(member.user_id) && member.user_id != current_user.id %>
         <%= render Ui::ButtonComponent.new(:secondary, size: :sm, label: "Bon voyage",
               href: circuit_removals_path, method: :post, params: { user_id: member.user_id },
-              class: "circuit-members__nudge",
+              class: "circuit-members__nudge", title: "Remove an inactive member from the circuit",
               form: { data: { turbo_confirm: "Remove #{member.user.display_name} from #{@circuit.name}? They logged no hours in the last #{Circuit::INACTIVE_WEEKS} weeks." } }) %>
       <% elsif member.state == :grey && member.user_id != current_user.id %>
         <% nudged = @nudged_ids.include?(member.user_id) %>
