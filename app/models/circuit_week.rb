@@ -47,8 +47,10 @@ class CircuitWeek < ApplicationRecord
 
   def payout_each = self.class.coins_for(approved_seconds_total)
 
-  # The lowest tier above the total, or nil once the top tier is reached.
-  def next_tier = TIERS.keys.select { |seconds| seconds > approved_seconds_total }.min
+  # Approved seconds are only written once the week has ended, so an open week's progress uses logged time.
+  def logged_seconds_total = members.select(&:counted?).sum(&:logged_seconds)
+
+  def self.next_tier(seconds) = TIERS.keys.select { |tier| tier > seconds }.min
 
   def settled? = settled_at.present?
 
