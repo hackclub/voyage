@@ -18,8 +18,7 @@ module CircuitsHelper
     "#{member.logged_hours}h of #{threshold_hours}h"
   end
 
-  # Floored to 0.01h so a total a minute short of a tier never reads as reaching it.
-  def circuit_tier_hours(seconds) = format("%gh", (seconds.to_i * 100 / 3600) / 100.0)
+  def circuit_tier_hours(seconds) = format("%gh", floored_hours(seconds))
 
   def circuit_member_badge(member)
     label, tone = MEMBER_STATES.fetch(member.state)

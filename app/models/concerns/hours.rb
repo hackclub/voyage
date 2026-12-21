@@ -5,4 +5,7 @@ module Hours
   extend ActiveSupport::Concern
 
   def hours(seconds) = (seconds.to_i / 3600.0).round(2)
+
+  # For progress toward a threshold: rounding could show a member a minute short as having reached it.
+  def floored_hours(seconds) = (seconds.to_i * 100 / 3600) / 100.0
 end

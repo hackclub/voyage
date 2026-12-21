@@ -30,7 +30,7 @@ class CircuitWeekMember < ApplicationRecord
 
   def stale? = refreshed_at.nil? || refreshed_at < STALE_AFTER.ago
 
-  def logged_hours = hours(logged_seconds)
+  def logged_hours = floored_hours(logged_seconds)
 
   def approved_hours = hours(approved_seconds)
 
