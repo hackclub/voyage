@@ -40,6 +40,7 @@
       </div>
     <% else %>
       <%= render CircuitRingComponent.new(members: @members, threshold_hours: @threshold_hours) %>
+      <%= render "circuits/tiers", week: @week if @week %>
       <p class="circuit-sky__line circuit-sky__muted">
         <% if Circuit.round_over? %>
           No new weeks start now. Earlier weeks can still turn gold and pay.

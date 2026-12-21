@@ -43,7 +43,12 @@ class CircuitWeek < ApplicationRecord
 
   def self.coins_for(approved_seconds) = TIERS.find { |seconds, _| approved_seconds >= seconds }.last
 
-  def payout_each = self.class.coins_for(members.select(&:counted?).sum(&:approved_seconds))
+  def approved_seconds_total = members.select(&:counted?).sum(&:approved_seconds)
+
+  def payout_each = self.class.coins_for(approved_seconds_total)
+
+  # The lowest tier above the total, or nil once the top tier is reached.
+  def next_tier = TIERS.keys.select { |seconds| seconds > approved_seconds_total }.min
 
   def settled? = settled_at.present?
 
