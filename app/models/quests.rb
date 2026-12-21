@@ -130,7 +130,7 @@ module Quests
 
   CADENCE_DAYS = 7
 
-  # Deterministic from date+user, not random or stored, so the board does not reshuffle mid-week for the same person.
+  # Deterministic from date+user, not random or stored, so the board only changes mid-week when a quest becomes available.
   def self.board(user, on: nil)
     on ||= user.today
     tasks = rotation(user, on)
