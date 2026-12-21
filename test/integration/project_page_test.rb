@@ -21,6 +21,21 @@ class ProjectPageTest < ActionDispatch::IntegrationTest
     assert_select "main", text: /Not enough here|Rejected|Submitted|Pending/, count: 0
   end
 
+  test "the owner's history lists the newest devlog first" do
+    project = create_project(user: @owner)
+    travel_to(2.days.ago) { create_devlog(project, body: "Older devlog: split the parser into a tokenizer and a tree builder.") }
+    travel_to(1.day.ago) { create_devlog(project, body: "Newer devlog: the renderer now draws the tree without flicker.") }
+
+    sign_in_as @owner
+    get project_path(project)
+
+    bodies = css_select("#history .devlog-body").map(&:text)
+    assert_operator bodies.size, :>=, 2
+    assert_match(/Newer devlog/, bodies.first)
+    assert_match(/Older devlog/, bodies.last)
+    File.write(Rails.root.join("tmp/screenshots/project_history_order.html"), css_select("#history").to_html)
+  end
+
   test "the project page is HTML only" do
     get project_path(@project, format: :json)
     assert_response :not_acceptable

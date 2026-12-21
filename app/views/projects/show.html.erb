@@ -148,7 +148,7 @@
 
     <% if !tutorial || @project.shared_events.any? %>
       <%= render Ui::PanelComponent.new(title: "History", id: "history") do %>
-        <%= render Ui::TimelineComponent.new(events: @project.shared_events, owner: @project.user) %>
+        <%= render Ui::TimelineComponent.new(events: @project.shared_events.reverse, owner: @project.user) %>
       <% end %>
     <% end %>
   </div>
