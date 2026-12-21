@@ -30,7 +30,7 @@ class CircuitHistoryShortTest < ActionDispatch::IntegrationTest
     sign_in_as @ada
     get overview_path(book: "circuit")
 
-    assert_select "[data-testid=circuit-week-short]", count: 1, text: "Short: @bex and @cy"
+    assert_select "[data-testid=circuit-week-missed]", count: 1, text: "Missed: @bex and @cy"
     FileUtils.mkdir_p(Rails.root.join("tmp/screenshots"))
     File.write(Rails.root.join("tmp/screenshots/circuit_history_short.html"), response.body)
   end
