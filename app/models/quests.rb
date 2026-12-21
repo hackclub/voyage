@@ -2,9 +2,11 @@
 
 module Quests
   Task = Data.define(:key, :name, :line, :glyph, :coins, :xp, :target, :done, :at,
-                     :route, :internal, :airtable_field, :awaiting_check) do
+                     :route, :internal, :airtable_field, :awaiting_check, :available) do
     def initialize(line: nil, coins: 0, xp: 0, route: nil, internal: false, airtable_field: nil, at: nil,
-                   awaiting_check: nil, **) = super
+                   awaiting_check: nil, available: nil, **) = super
+
+    def available_to?(user) = available.nil? || available.call(user)
 
     def link? = route.present?
 
@@ -57,7 +59,8 @@ module Quests
       glyph: "⟲", xp: 5, target: 1,
       airtable_field: "voyageReshipped",
       done: ->(user) { LedgerEntry.where(user: user, kind: :reshipped).count },
-      at: first_entry_at(:reshipped)
+      at: first_entry_at(:reshipped),
+      available: ->(user) { user.projects.real.rejected.exists? || LedgerEntry.where(user: user, kind: :reshipped).exists? }
     )
   ].freeze
 
@@ -155,7 +158,7 @@ module Quests
 
   def self.rotation(user, on)
     seed = period(on) + user.id.to_i
-    CATALOGUE.rotate(seed % CATALOGUE.length).first(ON_THE_BOARD)
+    CATALOGUE.rotate(seed % CATALOGUE.length).select { it.available_to?(user) }.first(ON_THE_BOARD)
   end
   private_class_method :rotation
 
