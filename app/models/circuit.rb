@@ -139,14 +139,15 @@ class Circuit < ApplicationRecord
     true
   end
 
-  # Active members counted in each of the last INACTIVE_WEEKS ended weeks with no hours logged in any of them.
+  # Active members counted in each of the last INACTIVE_WEEKS ended weeks with no hours logged in any of them or this week.
   def inactive_member_ids
     starts = (1..INACTIVE_WEEKS).map { |n| CircuitWeek.current_starts_on - (7 * n) }
     ids = CircuitWeekMember.counted.joins(:circuit_week).merge(CircuitWeek.ended)
                            .where(circuit_weeks: { circuit_id: id, starts_on: starts })
                            .group(:user_id).having("COUNT(*) = ? AND SUM(logged_seconds) = 0", INACTIVE_WEEKS)
                            .pluck(:user_id)
-    ids & active_memberships.map(&:user_id)
+    back_this_week = current_week&.members&.where("logged_seconds > 0")&.pluck(:user_id) || []
+    (ids - back_this_week) & active_memberships.map(&:user_id)
   end
 
   def remove!(user, by:)

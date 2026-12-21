@@ -66,6 +66,18 @@ class CircuitRemovalsTest < ActionDispatch::IntegrationTest
     assert_equal 0, Notification.circuit.where("title LIKE ?", "%removed you%").count
   end
 
+  test "a member who logs hours this week is no longer removable" do
+    @circuit.current_week.members.find_by(user: @bex).update!(logged_seconds: 600, refreshed_at: Time.current)
+    sign_in_as @ada
+
+    get overview_path(book: "circuit")
+    assert_select ".circuit-members__row[data-member='bex'] form[action='#{circuit_removals_path}']", count: 0
+
+    post circuit_removals_path, params: { user_id: @bex.id }
+    assert_equal "You can't remove that member.", flash[:alert]
+    assert_equal @circuit, @bex.reload.circuit
+  end
+
   test "removing one of two members puts the circuit back to forming" do
     @circuit.leave!(@cy)
     sign_in_as @ada
