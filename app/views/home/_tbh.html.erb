@@ -47,6 +47,7 @@
 
   <section class="tbh-prestige" role="tabpanel" id="tbh-panel-prestige" aria-labelledby="tbh-tab-prestige" data-tabs-target="panel" data-tab="prestige" hidden>
     <p class="tbh-prestige__text">Prestige resets your tbhs, producers and upgrades. Each prestige point adds <%= (TbhGame::PRESTIGE_BONUS * 100).round %>% to everything you earn on the tbh clicker.</p>
+    <p class="tbh-prestige__lifetime">Prestige points: <span data-tbh-target="points"><%= game.prestige %></span></p>
     <p class="tbh-prestige__lifetime">Lifetime tbhs: <span data-tbh-target="lifetime"><%= tbh_number(game.lifetime) %></span></p>
     <p class="tbh-prestige__lifetime">Next point in <span data-tbh-target="toNextPrestige"><%= tbh_number(game.tbhs_to_next_prestige) %></span> more tbhs.</p>
     <button type="button" class="key key--gold key--sm key--block" data-action="tbh#prestige" data-tbh-target="prestige" <%= "disabled" if game.prestige_gain.zero? %>>

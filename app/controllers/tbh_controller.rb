@@ -21,7 +21,8 @@ class TbhController < ApplicationController
   end
 
   def prestige
-    render json: payload, status: @game.prestige! ? :ok : :unprocessable_content
+    status = @game.prestige! ? :ok : :unprocessable_content
+    render json: payload, status: status
   end
 
   private

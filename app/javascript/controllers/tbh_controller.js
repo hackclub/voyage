@@ -35,7 +35,7 @@ function formatSpan(seconds) {
 // plus the clicks the server has not answered for yet. Every sync replaces that guess with the server's answer.
 export default class extends Controller {
   static targets = ["bank", "rate", "creature", "bursts", "away", "producers", "upgrades", "noUpgrades",
-    "prestige", "prestigeGain", "toNextPrestige", "bonus", "lifetime", "board", "noBoard", "rank"]
+    "prestige", "prestigeGain", "toNextPrestige", "bonus", "points", "lifetime", "board", "noBoard", "rank"]
   static values = { syncUrl: String, buyUrl: String, prestigeUrl: String, state: Object }
 
   connect() {
@@ -251,6 +251,7 @@ export default class extends Controller {
     this.noUpgradesTarget.hidden = open > 0
     this.noUpgradesTarget.textContent = state.upgrade_hint
     this.lifetimeTarget.textContent = formatCount(state.lifetime)
+    this.pointsTarget.textContent = state.prestige
     this.prestigeGainTarget.textContent = state.prestige_gain
     this.toNextPrestigeTarget.textContent = formatCount(state.to_next_prestige)
     this.prestigeTarget.disabled = state.prestige_gain === 0

@@ -150,6 +150,19 @@ class TbhSystemTest < ApplicationSystemTestCase
     assert_in_delta 7_000, @clicker.tbh_game.reload.bank, 1_000
   end
 
+  test "the prestige tab counts points and updates after a prestige" do
+    @clicker.create_tbh_game!(bank: 100, lifetime: 16 * TbhGame::PRESTIGE_UNIT, prestige: 1, synced_at: Time.current)
+
+    visit "/map/tbh"
+    click_on "prestige"
+    assert_selector "[data-tbh-target=points]", exact_text: "1"
+    accept_confirm { click_on "Prestige for 1 points" }
+
+    assert_selector "[data-tbh-target=points]", exact_text: "2"
+    assert_equal 2, @clicker.tbh_game.reload.prestige
+    screenshot "tbh-prestige-points"
+  end
+
   test "a late-game save sees the new producers, large prices and the new tiers" do
     owned = Tbh::PRODUCERS.first(8).to_h { |p| [ p.key, 120 ] }.merge("multiverse" => 60, "timeline" => 12, "dream" => 1)
     tiers = Tbh::PRODUCERS.first(8).flat_map { |p| (1..4).map { |t| "#{p.key}_#{t}" } }
