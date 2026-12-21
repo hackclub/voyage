@@ -63,6 +63,15 @@ class TbhGame < ApplicationRecord
     (0...amount).sum { |i| (producer.cost * Tbh::COST_GROWTH**(owned + i)).ceil }
   end
 
+  def max_affordable(producer)
+    first = producer.cost * Tbh::COST_GROWTH**owned(producer.key)
+    return 0 if bank < first
+
+    count = Math.log(bank * (Tbh::COST_GROWTH - 1) / first + 1, Tbh::COST_GROWTH).floor
+    count -= 1 while count.positive? && cost(producer, count) > bank
+    count
+  end
+
   def available?(upgrade)
     return false if bought?(upgrade)
     upgrade.producer ? owned(upgrade.producer) >= upgrade.owned : manual_clicks >= upgrade.clicks
@@ -111,7 +120,7 @@ class TbhGame < ApplicationRecord
 
   def buy_producer!(producer, amount)
     price = cost(producer, amount)
-    return false if price > bank
+    return false if amount < 1 || price > bank
 
     self.bank -= price
     producers[producer.key] = owned(producer.key) + amount
@@ -137,6 +146,7 @@ class TbhGame < ApplicationRecord
     {
       bank: bank, lifetime: lifetime, rate: rate, click_power: click_power, manual_clicks: manual_clicks,
       prestige: prestige, prestige_gain: prestige_gain, to_next_prestige: tbhs_to_next_prestige, upgrade_hint: upgrade_hint, bonus: (prestige * PRESTIGE_BONUS * 100).round,
+      cost_growth: Tbh::COST_GROWTH,
       producers: Tbh::PRODUCERS.to_h { |p| [ p.key, { owned: owned(p.key), cost: cost(p), cost_10: cost(p, 10), shown: shown?(p) } ] },
       upgrades: Tbh::UPGRADES.to_h { |u| [ u.key, bought?(u) ? "bought" : (available?(u) ? "available" : "locked") ] }
     }

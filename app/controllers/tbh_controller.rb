@@ -13,7 +13,7 @@ class TbhController < ApplicationController
 
   def buy
     bought = if (producer = Tbh.producer(params[:producer].to_s))
-      @game.buy_producer!(producer, params[:amount].to_i == 10 ? 10 : 1)
+      @game.buy_producer!(producer, purchase_amount(producer))
     elsif (upgrade = Tbh.upgrade(params[:upgrade].to_s))
       @game.buy_upgrade!(upgrade)
     end
@@ -25,6 +25,14 @@ class TbhController < ApplicationController
   end
 
   private
+
+  def purchase_amount(producer)
+    case params[:amount].to_s
+    when "max" then @game.max_affordable(producer)
+    when "10" then 10
+    else 1
+    end
+  end
 
   # Locked for the whole request so two tabs can't both collect the same idle time or spend the same bank.
   def settle

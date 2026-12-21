@@ -95,8 +95,9 @@ export default class extends Controller {
     const text = formatCount(shown)
     if (text !== this.bankTarget.textContent) this.bankTarget.textContent = text
     this.keys ??= [...this.element.querySelectorAll(".tbh-shop__buy")]
+    if (this.amount === "max") this.renderCosts(shown)
     this.keys.forEach((key) => {
-      const cost = Number(key.dataset.producerCost ? this.cost(key) : key.dataset.cost)
+      const cost = key.dataset.producerCost ? this.price(key, shown).cost : Number(key.dataset.cost)
       const disabled = cost > shown
       if (key.disabled !== disabled) key.disabled = disabled
     })
@@ -140,9 +141,10 @@ export default class extends Controller {
   }
 
   quantity(event) {
-    this.amount = Number(event.params.amount) === 10 ? 10 : 1
+    const amount = String(event.params.amount)
+    this.amount = amount === "max" ? "max" : (amount === "10" ? 10 : 1)
     this.element.querySelectorAll(".tbh-panel__quantity-key").forEach((key) => {
-      const active = Number(key.dataset.tbhAmountParam) === this.amount
+      const active = key.dataset.tbhAmountParam === String(this.amount)
       key.classList.toggle("is-active", active)
       key.setAttribute("aria-pressed", String(active))
     })
@@ -240,6 +242,7 @@ export default class extends Controller {
       const buy = row.querySelector(".tbh-shop__buy")
       buy.dataset.producerCost = producer.cost
       buy.dataset.producerCost10 = producer.cost_10
+      buy.dataset.producerOwned = producer.owned
     })
     this.renderCosts()
     let open = 0
@@ -261,13 +264,32 @@ export default class extends Controller {
     if (away) this.welcome(away)
   }
 
-  cost(key) {
-    return this.amount === 10 ? key.dataset.producerCost10 : key.dataset.producerCost
+  price(key, bank) {
+    if (this.amount === 10) return { count: 10, cost: Number(key.dataset.producerCost10) }
+    const one = { count: 1, cost: Number(key.dataset.producerCost) }
+    if (this.amount !== "max" || bank < one.cost) return one
+
+    const growth = this.state.cost_growth
+    const base = Number(key.dataset.producerBase)
+    const owned = Number(key.dataset.producerOwned)
+    const step = (i) => Math.ceil(base * growth ** (owned + i))
+    let count = Math.floor(Math.log(bank * (growth - 1) / (base * growth ** owned) + 1) / Math.log(growth))
+    let cost = 0
+    for (let i = 0; i < count; i++) cost += step(i)
+    while (count > 1 && cost > bank) cost -= step(--count)
+    return count > 0 ? { count, cost } : one
   }
 
-  renderCosts() {
+  renderCosts(bank = this.shown()) {
     this.producersTarget.querySelectorAll(".tbh-shop__buy").forEach((key) => {
-      key.querySelector("[data-field=cost]").textContent = formatCount(Number(this.cost(key)))
+      const { count, cost } = this.price(key, bank)
+      const countField = key.querySelector("[data-field=count]")
+      const costField = key.querySelector("[data-field=cost]")
+      const label = `×${count} `
+      countField.hidden = this.amount !== "max"
+      if (countField.textContent !== label) countField.textContent = label
+      const text = formatCount(cost)
+      if (costField.textContent !== text) costField.textContent = text
     })
   }
 

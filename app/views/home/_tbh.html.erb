@@ -16,6 +16,7 @@
       <div class="tbh-panel__quantity" role="group" aria-label="How many to buy">
         <button type="button" class="tbh-panel__quantity-key is-active" data-action="tbh#quantity" data-tbh-amount-param="1" aria-pressed="true">buy 1</button>
         <button type="button" class="tbh-panel__quantity-key" data-action="tbh#quantity" data-tbh-amount-param="10" aria-pressed="false">buy 10</button>
+        <button type="button" class="tbh-panel__quantity-key" data-action="tbh#quantity" data-tbh-amount-param="max" aria-pressed="false">buy max</button>
       </div>
     </div>
     <ul class="tbh-shop" data-tbh-target="producers">
@@ -23,8 +24,8 @@
         <li class="tbh-shop__row" data-producer="<%= producer.key %>" title="<%= producer.blurb %>" <%= "hidden" unless game.shown?(producer) %>>
           <span class="tbh-shop__name"><%= producer.name %></span>
           <span class="tbh-shop__owned" data-field="owned"><%= game.owned(producer.key) %></span>
-          <button type="button" class="tbh-shop__buy" data-action="tbh#buy" data-tbh-producer-param="<%= producer.key %>" disabled>
-            <span data-field="cost"><%= tbh_number(game.cost(producer)) %></span>
+          <button type="button" class="tbh-shop__buy" data-action="tbh#buy" data-tbh-producer-param="<%= producer.key %>" data-producer-base="<%= producer.cost %>" disabled>
+            <span data-field="count" hidden></span><span data-field="cost"><%= tbh_number(game.cost(producer)) %></span>
           </button>
         </li>
       <% end %>

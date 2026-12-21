@@ -16,6 +16,22 @@ class TbhSystemTest < ApplicationSystemTestCase
     @clicker = sign_in_as(create_user(username: "clicker"))
   end
 
+  test "buy max buys as many as the bank covers" do
+    @clicker.create_tbh_game!(bank: 700, lifetime: 700, synced_at: Time.current)
+
+    visit "/map/tbh"
+    click_on "buy max"
+    # 100 + 115 + 133 + 153 + 175 = 676; a sixth pile would cost 202 more.
+    assert_selector ".tbh-shop__row[data-producer=pile] .tbh-shop__buy:not([disabled])", text: "×5 676"
+    screenshot "tbh-buy-max"
+
+    within(".tbh-shop__row[data-producer=pile]") { find(".tbh-shop__buy").click }
+    assert_selector ".tbh-shop__row[data-producer=pile] [data-field=owned]", text: "5"
+    assert_equal 5, @clicker.tbh_game.reload.owned("pile")
+    assert_operator @clicker.tbh_game.bank, :<, 100
+    screenshot "tbh-bought-max"
+  end
+
   test "clicking the islet opens the clicker, and clicks buy a plush" do
     visit "/home"
     assert_selector ".overview--explored"
