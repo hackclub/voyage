@@ -108,6 +108,7 @@ module Ui
 
     def alert_lines(note)
       safe_join([
+        helpers.notification_icon(note),
         tag.span(note.title, class: "alerts__title"),
         (tag.span(note.body, class: "alerts__body") if note.body.present?),
         tag.span(note.pinned? ? "Pinned" : "#{helpers.time_ago_in_words(note.created_at)} ago", class: "alerts__when")

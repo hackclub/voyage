@@ -12,6 +12,7 @@
           <%= link_to note.path, class: "alerts__item #{"alerts__item--unread" unless note.read? && !note.pinned?}",
                       data: { turbo: false } do %>
             <% unless note.read? || note.pinned? %><span class="sr-only">Unread</span><% end %>
+            <%= notification_icon(note) %>
             <span class="alerts__title"><%= note.title %></span>
             <% if note.body.present? %><span class="alerts__body"><%= note.body %></span><% end %>
             <span class="alerts__when"><%= note.pinned? ? "Pinned" : "#{time_ago_in_words(note.created_at)} ago" %></span>

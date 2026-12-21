@@ -3083,6 +3083,37 @@
     font-size: var(--text-xs);
     color: var(--color-ink-500);
   }
+  .alerts__item:has(> .alerts__icon) {
+    grid-template-columns: 1.25rem minmax(0, 1fr);
+    column-gap: 0.6rem;
+  }
+  .alerts__item > :not(.alerts__icon) {
+    grid-column: 2;
+  }
+  .alerts__icon {
+    grid-row: 1 / span 3;
+    display: flex;
+    justify-content: center;
+    padding-top: 0.1rem;
+    color: var(--color-ink-500);
+  }
+  .alerts__icon .icon {
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+  .alerts__icon--like {
+    color: var(--color-red-600);
+  }
+  .streak-fire {
+    display: inline-block;
+    width: 1.1rem;
+    height: 1.1rem;
+    vertical-align: -0.15rem;
+  }
+  .streak-fire--pending {
+    filter: grayscale(1);
+    opacity: 0.55;
+  }
   .chest-modal {
     position: fixed;
     inset: 0;
