@@ -8,7 +8,7 @@
         <% nudged = @nudged_ids.include?(member.user_id) %>
         <%= render Ui::ButtonComponent.new(:secondary, size: :sm, label: "Nudge",
               href: circuit_nudges_path, method: :post, params: { recipient_id: member.user_id },
-              disabled: nudged, title: ("Nudged. You can nudge again at 00:00 UTC." if nudged),
+              disabled: nudged, title: (nudged ? "Nudged. You can nudge again at 00:00 UTC." : "Nudge #{member.user.display_name} to complete their circuit hours"),
               class: "circuit-members__nudge") do %>
           <% if nudged %>
             <% at = CircuitNudge.next_allowed_at %>

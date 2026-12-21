@@ -81,7 +81,7 @@ class CircuitNudgesTest < ActionDispatch::IntegrationTest
     get overview_path(book: "circuit")
     assert_select ".circuit-members__row", count: 3
     assert_select ".circuit-members__row form[action='#{circuit_nudges_path}']", count: 1
-    assert_select ".circuit-members__row[data-member='bex'] button:not([disabled])", text: "Nudge"
+    assert_select ".circuit-members__row[data-member='bex'] button:not([disabled])[title='Nudge @bex to complete their circuit hours']", text: "Nudge"
     assert_select ".circuit-members__row[data-member='cy'] button", count: 0
     assert_select ".circuit-members__row[data-member='ada'] button", count: 0
 
