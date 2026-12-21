@@ -23,7 +23,7 @@ class CircuitTierBarTest < ActionDispatch::IntegrationTest
     get overview_path(book: "circuit")
 
     assert_select ".circuit-tiers" do
-      assert_select ".circuit-tiers__label", text: "49.9h logged · 50h for 6 coins each"
+      assert_select ".circuit-tiers__label", text: "49.98h logged · 50h approved = 6 coins each"
       assert_select ".circuit-tiers__fill[style*='width: 49.98']"
       assert_select ".circuit-tiers__tick", text: "50h"
       assert_select ".circuit-tiers__tick", text: "100h"
@@ -39,7 +39,7 @@ class CircuitTierBarTest < ActionDispatch::IntegrationTest
     sign_in_as @ada
     get overview_path(book: "circuit")
 
-    assert_select ".circuit-tiers__label", text: "120h logged · 10 coins each"
+    assert_select ".circuit-tiers__label", text: "120h logged · 10 coins each at 100h approved"
     assert_select ".circuit-tiers__fill[style*='width: 100']"
   end
 end

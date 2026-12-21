@@ -3,11 +3,12 @@
 <% top = CircuitWeek::TIERS.keys.max %>
 <% next_tier = CircuitWeek.next_tier(total) %>
 <% logged = circuit_tier_hours(total) %>
-<% summary = next_tier ? "#{logged} logged · #{circuit_tier_hours(next_tier)} for #{CircuitWeek::TIERS[next_tier]} coins each" : "#{logged} logged · #{CircuitWeek::TIERS[top]} coins each" %>
+<% tier = next_tier || top %>
+<% summary = next_tier ? "#{logged} logged · #{circuit_tier_hours(tier)} approved = #{CircuitWeek::TIERS[tier]} coins each" : "#{logged} logged · #{CircuitWeek::TIERS[tier]} coins each at #{circuit_tier_hours(tier)} approved" %>
 <div class="circuit-tiers">
   <p class="circuit-tiers__label"><%= summary %></p>
   <div class="circuit-tiers__track" role="img"
-       aria-label="<%= next_tier ? "Circuit hours logged this week: #{logged} of #{circuit_tier_hours(top)}. Reach #{circuit_tier_hours(next_tier)} for #{CircuitWeek::TIERS[next_tier]} coins each." : "Circuit hours logged this week: #{logged} of #{circuit_tier_hours(top)}. The top payout of #{CircuitWeek::TIERS[top]} coins each is reached." %>">
+       aria-label="<%= "#{logged} logged so far. Coins are paid on approved hours: #{circuit_tier_hours(tier)} approved gives #{CircuitWeek::TIERS[tier]} coins each." %>">
     <span class="circuit-tiers__fill" style="width: <%= [ total * 100.0 / top, 100 ].min.round(2) %>%"></span>
     <% CircuitWeek::TIERS.keys.select(&:positive?).each do |seconds| %>
       <span class="circuit-tiers__mark" style="left: <%= (seconds * 100.0 / top).round(2) %>%"></span>
