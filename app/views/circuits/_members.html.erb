@@ -4,7 +4,12 @@
       <%= image_tag member.user.portrait_url, alt: "", loading: "lazy", class: "avatar h-7 w-7 shrink-0" %>
       <span class="min-w-0 flex-1 truncate text-sm font-semibold"><%= user_link(member.user) %></span>
       <span class="text-xs text-ink-500"><%= circuit_hours_line(member, @threshold_hours) %></span>
-      <% if member.state == :grey && member.user_id != current_user.id %>
+      <% if @inactive_ids.include?(member.user_id) && member.user_id != current_user.id %>
+        <%= render Ui::ButtonComponent.new(:secondary, size: :sm, label: "Bon voyage",
+              href: circuit_removals_path, method: :post, params: { user_id: member.user_id },
+              class: "circuit-members__nudge",
+              form: { data: { turbo_confirm: "Remove #{member.user.display_name} from #{@circuit.name}? They logged no hours in the last #{Circuit::INACTIVE_WEEKS} weeks." } }) %>
+      <% elsif member.state == :grey && member.user_id != current_user.id %>
         <% nudged = @nudged_ids.include?(member.user_id) %>
         <%= render Ui::ButtonComponent.new(:secondary, size: :sm, label: "Nudge",
               href: circuit_nudges_path, method: :post, params: { recipient_id: member.user_id },

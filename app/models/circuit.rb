@@ -8,6 +8,7 @@ class Circuit < ApplicationRecord
   MIN_SIZE = 2
   MAX_SIZE = 5
   STREAK_GEM_WEEKS = 3
+  INACTIVE_WEEKS = 2
   # No 0/O or 1/I, since the code is read out loud and typed in.
   CODE_ALPHABET = %w[A B C D E F G H J K L M N P Q R S T U V W X Y Z 2 3 4 5 6 7 8 9].freeze
   CODE_LENGTH = 6
@@ -135,6 +136,29 @@ class Circuit < ApplicationRecord
     end
     dropped.each { |week| Circuits::Settle.call(week) }
     Circuits::Tick.queue(self) unless dissolved?
+    true
+  end
+
+  # Active members counted in each of the last INACTIVE_WEEKS ended weeks with no hours logged in any of them.
+  def inactive_member_ids
+    starts = (1..INACTIVE_WEEKS).map { |n| CircuitWeek.current_starts_on - (7 * n) }
+    ids = CircuitWeekMember.counted.joins(:circuit_week).merge(CircuitWeek.ended)
+                           .where(circuit_weeks: { circuit_id: id, starts_on: starts })
+                           .group(:user_id).having("COUNT(*) = ? AND SUM(logged_seconds) = 0", INACTIVE_WEEKS)
+                           .pluck(:user_id)
+    ids & active_memberships.map(&:user_id)
+  end
+
+  def remove!(user, by:)
+    unless user && member?(by) && user != by && inactive_member_ids.include?(user.id)
+      raise Refused, "You can't remove that member."
+    end
+    return false unless leave!(user)
+
+    Notification.record!(user: user, kind: :circuit, subject: self, actor: by,
+                         title: "#{by.display_name} removed you from #{name}",
+                         body: "You logged no hours in the last #{INACTIVE_WEEKS} weeks.",
+                         path: Notification.routes.circuit_path)
     true
   end
 

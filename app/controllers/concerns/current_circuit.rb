@@ -15,6 +15,7 @@ module CurrentCircuit
       Circuits::Tick.queue(@circuit)
       @members = @week ? @week.counted_members.to_a : []
       @nudged_ids = @week ? CircuitNudge.sent_today_by(current_user).pluck(:recipient_id) : []
+      @inactive_ids = @week ? @circuit.inactive_member_ids : []
       @past_weeks = @circuit.weeks.ended.newest_first.includes(members: :user).limit(4)
       @sent_invitations = @circuit.invitations.live.newest_first.includes(:invitee, :inviter)
     else

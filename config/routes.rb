@@ -156,6 +156,7 @@ Rails.application.routes.draw do
   resource :circuit, only: %i[show create destroy], controller: "circuits" do
     post :join
     resources :nudges, only: :create, controller: "circuit_nudges"
+    resources :removals, only: :create, controller: "circuit_removals"
   end
   resources :circuit_invitations, only: %i[create destroy] do
     member do
