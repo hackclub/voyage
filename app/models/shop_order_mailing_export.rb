@@ -5,10 +5,9 @@ require "csv"
 # Mailing rows for the orders on the fulfilment page. Shipping addresses are stored as free text, one line each,
 # so they are split by position.
 class ShopOrderMailingExport
-  # No rubber stamp field exists on orders yet, so every row says No.
   COLUMNS = [
     "First name", "Last name", "Address line 1", "Address line 2", "City", "State/Province",
-    "Zip/Postal code", "Country", "Email", "Phone", "Rubber stamps"
+    "Zip/Postal code", "Country", "Email", "Phone"
   ].freeze
 
   FORMULA_START = ShopOrderExport::FORMULA_START
@@ -31,7 +30,7 @@ class ShopOrderMailingExport
   def row(order)
     first_name, last_name = order.shipping_name.to_s.strip.split(/\s+/, 2)
     line_1, line_2, city, state, postal, country = address_parts(order.shipping_address)
-    [ first_name, last_name, line_1, line_2, city, state, postal, country, order.user.email, order.user.phone, "No" ]
+    [ first_name, last_name, line_1, line_2, city, state, postal, country, order.user.email, order.user.phone ]
       .map { |value| safe(value.presence) }
   end
 

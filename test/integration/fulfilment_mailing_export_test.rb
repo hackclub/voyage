@@ -5,7 +5,7 @@ require "csv"
 
 class FulfilmentMailingExportTest < ActionDispatch::IntegrationTest
   HEADERS = [ "First name", "Last name", "Address line 1", "Address line 2", "City", "State/Province",
-              "Zip/Postal code", "Country", "Email", "Phone", "Rubber stamps" ].freeze
+              "Zip/Postal code", "Country", "Email", "Phone" ].freeze
 
   setup do
     @fulfiller = create_user(role: :fulfiller)
@@ -37,11 +37,11 @@ class FulfilmentMailingExportTest < ActionDispatch::IntegrationTest
     assert_equal 3, csv.size - 1
 
     assert_equal [ "Ada", "Lovelace", "1 Analytical Way", "Flat 2", "Springfield", "IL", "62701",
-                   "United States", "ada@example.com", "'+15550100", "No" ], csv[1]
+                   "United States", "ada@example.com", "'+15550100" ], csv[1]
     assert_equal [ "Grace", "Hopper", "5 Cobol Court", nil, "Portland", "OR", "97201", nil,
-                   "grace@example.com", nil, "No" ], csv[2]
+                   "grace@example.com", nil ], csv[2]
     assert_equal [ "Mary", "Ann Smith", "'=HYPERLINK(\"http://x\")", nil, nil, nil, nil, nil,
-                   "ada@example.com", "'+15550100", "No" ], csv[3]
+                   "ada@example.com", "'+15550100" ], csv[3]
 
     logged = AdminAction.find_by!(actor: @fulfiller, action: "orders.mailing_exported")
     assert_equal({ "region" => "usa" }, logged.details["filters"])
