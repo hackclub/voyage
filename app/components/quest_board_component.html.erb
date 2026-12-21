@@ -30,7 +30,7 @@
 
             <% if task.coins.positive? %>
               <span class="quests__reward" aria-label="<%= pluralize(task.coins, "coin") %>">
-                +<%= number_with_delimiter(task.coins) %><%= helpers.journal_circle(index: index) %>
+                +<%= number_with_delimiter(task.coins) %> <%= helpers.currency_icon(:coin) %><%= helpers.journal_circle(index: index) %>
               </span>
             <% elsif task.xp.positive? %>
               <span class="quests__reward quests__reward--xp">+<%= task.xp %> XP</span>

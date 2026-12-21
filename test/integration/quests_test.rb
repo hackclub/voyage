@@ -48,6 +48,17 @@ class QuestsTest < ActionDispatch::IntegrationTest
     assert_equal expected, @user.reload.coins
   end
 
+  test "every coin reward on the quest board shows the coin icon" do
+    get quest_board_path, headers: { "Turbo-Frame" => QuestBoardComponent::FRAME_ID }
+
+    assert_response :success
+    rewards = css_select(".quests__reward:not(.quests__reward--xp)")
+    assert rewards.any?
+    rewards.each { |reward| assert reward.at_css(".currency-icon"), "no coin icon in #{reward.text.squish}" }
+    FileUtils.mkdir_p(Rails.root.join("tmp/screenshots"))
+    File.write(Rails.root.join("tmp/screenshots/quest_board_coin_icon.html"), response.body)
+  end
+
   test "the second-project quest promises XP and no coins because a second project pays none" do
     create_project(user: @user)
     was = @user.reload.coins
