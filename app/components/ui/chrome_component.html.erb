@@ -88,10 +88,14 @@
           <% end %>
         <% end %>
         <% if streak.positive? %>
-          <%= render Ui::BadgeComponent.new(class: "chip--lg band__chip band__chip--streak") do %>
-            <%= render Ui::IconComponent.new(:streak, class: class_names("currency-icon", "streak-fire--pending": !current_user.streak_kept_today?)) %>
-            <span class="tally"><%= streak_text %></span>
-            <span class="sr-only">streak</span>
+          <%= render Ui::BadgeComponent.new(class: "chip--lg band__chip band__chip--streak", tabindex: 0,
+                                            aria: { describedby: "streak-today" }) do %>
+            <span id="streak_count" class="contents"><%= helpers.render "streak_todays/count", user: current_user %></span>
+            <span id="streak-today" role="tooltip" class="hint__bubble">
+              <%= helpers.turbo_frame_tag "streak_today", src: helpers.streak_today_path, loading: :lazy, class: "block" do %>
+                <%= helpers.render "streak_todays/time", user: current_user %>
+              <% end %>
+            </span>
           <% end %>
         <% end %>
       <% end %>

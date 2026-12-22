@@ -125,6 +125,7 @@ Rails.application.routes.draw do
 
   resource :inventory, only: :show, controller: "inventory"
   resource :coins, only: :show
+  resource :streak_today, only: :show
   resources :docs, only: [ :index, :show ], param: :slug, path: "guides"
   get "/docs", to: redirect("/guides")
   get "/docs/:slug", to: redirect("/guides/%{slug}")

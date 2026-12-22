@@ -297,6 +297,13 @@ module ApplicationHelper
     minutes.zero? ? "#{hours}h" : "#{hours}h #{minutes}m"
   end
 
+  def exact_time_words(seconds)
+    minutes, secs = seconds.to_i.divmod(60)
+    return "#{secs}s" if minutes.zero?
+
+    secs.zero? ? hours_words(seconds) : "#{hours_words(seconds)} #{secs}s"
+  end
+
   def page_footer_classes
     "page-column page-column--footer mt-auto w-full"
   end

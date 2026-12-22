@@ -1,0 +1,6 @@
+<%= turbo_frame_tag "streak_today" do %>
+  <%= render "streak_todays/time", user: current_user %>
+  <%= turbo_stream.update "streak_count" do %>
+    <%= render "streak_todays/count", user: current_user %>
+  <% end %>
+<% end %>

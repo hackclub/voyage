@@ -2419,6 +2419,27 @@
     stroke-width: 2.25;
   }
 
+  .band__chip--streak {
+    position: relative;
+  }
+
+  /* display: none, not visibility, so the lazy frame inside loads only once the tooltip opens. */
+  .band__chip--streak .hint__bubble {
+    display: none;
+    top: calc(100% + 0.25rem);
+    right: auto;
+    bottom: auto;
+    width: max-content;
+    white-space: nowrap;
+  }
+
+  .band__chip--streak:hover .hint__bubble,
+  .band__chip--streak:focus .hint__bubble {
+    display: block;
+    opacity: 1;
+    visibility: visible;
+  }
+
   .band__chip--coins.is-gaining {
     animation: coin-pop var(--dur-burst) var(--ease-pop);
   }

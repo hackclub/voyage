@@ -1,0 +1,4 @@
+<%# locals: (user:) %>
+<%= render Ui::IconComponent.new(:streak, class: class_names("currency-icon", "streak-fire--pending": !user.streak_kept_today?)) %>
+<span class="tally"><%= pluralize(number_with_delimiter(user.streak_days), "day") %></span>
+<span class="sr-only">streak</span>

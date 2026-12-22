@@ -1,0 +1,7 @@
+<%# locals: (user:) %>
+<% tracked = exact_time_words(user.seconds_today) %>
+<% if user.streak_kept_today? %>
+  <%= tracked %> tracked today
+<% else %>
+  <%= tracked %> of <%= exact_time_words(Setting.current.streak_threshold_seconds) %> tracked today
+<% end %>
