@@ -102,6 +102,31 @@ class StaffMessageRepliesTest < ActionDispatch::IntegrationTest
     assert_select "ol > li", text: /\+ 3 older messages/
   end
 
+  test "the backfill copies pre-existing staff notifications into the messages page once" do
+    require Rails.root.join("db/migrate/20261222130000_backfill_staff_messages").to_s
+    member = create_user(name: "Zote")
+    project = create_project(user: member)
+    old_at = 3.days.ago.change(usec: 0)
+    member.notifications.create!(kind: :message, title: "Elderbug sent you a message", body: "Old staff note.",
+                                 path: "/notifications", read_at: old_at, created_at: old_at)
+    member.notifications.create!(kind: :message, title: "A reviewer sent you a message", body: "About your project.",
+                                 path: "/projects/x", subject: project)
+
+    BackfillStaffMessages.new.up
+    BackfillStaffMessages.new.up
+
+    copied = member.staff_messages.sole
+    assert_equal "Old staff note.", copied.body
+    assert_nil copied.author
+    refute copied.reply?
+    assert_equal old_at, copied.read_at
+    assert_equal old_at, copied.created_at
+
+    sign_in_as member
+    get staff_messages_path
+    assert_select "p.whitespace-pre-wrap", text: "Old staff note."
+  end
+
   test "an admin who messages themselves still gets the bell notification and the messages page entry" do
     admin = create_user(admin: true, name: "Elderbug")
 

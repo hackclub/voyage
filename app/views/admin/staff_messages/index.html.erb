@@ -17,7 +17,7 @@
           <% @recent[summary.user_id].each do |message| %>
             <div class="mt-2">
               <p class="text-xs opacity-70">
-                <%= message.author&.display_name || "Deleted account" %> · <%= time_ago_in_words(message.created_at) %> ago
+                <%= message.author&.display_name || "The Voyage team" %> · <%= time_ago_in_words(message.created_at) %> ago
               </p>
               <p class="whitespace-pre-wrap break-words"><%= message.body %></p>
             </div>
