@@ -5,8 +5,11 @@
     <%= render Ui::EmptyStateComponent.new(
           glyph: "✕",
           title: "Account restricted",
-          description: safe_join([ "Hackatime has banned this account. Projects, the shop and your coins are " \
-                                   "locked. If the ban is lifted, reconnect Hackatime to update your status. " \
+          description: safe_join([ "Hackatime has banned your Hackatime account. That means your #{Keep::NAME} " \
+                                   "account is restricted too. Projects, the shop and your coins are locked. " \
+                                   "You can refer to ",
+                                   link_to("fraud.hackclub.com", Keep::FRAUD_URL, target: "_blank", rel: "noopener", class: "underline"),
+                                   " about the ban. If the ban is lifted, reconnect Hackatime to update your status. " \
                                    "If you think this is a mistake, email ",
                                    mail_to(Keep::CONTACT_EMAIL, nil, class: "underline"), "." ])) do |state| %>
       <% state.with_action do %>

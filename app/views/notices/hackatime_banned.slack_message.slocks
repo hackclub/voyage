@@ -1,8 +1,10 @@
 header "Your Hackatime account has been detected as banned"
 
-lines = [ "That locks your #{Keep::NAME} projects, the shop and your coins." ]
+lines = [ "That means your #{Keep::NAME} account is restricted too. " \
+          "Your projects, the shop and your coins are locked." ]
 lines << "Your open shop orders are on hold." if orders_held.positive?
-lines << "If your Hackatime account has been unbanned, reconnect it in #{Keep::NAME} to unlock them. " \
+lines << "You can refer to #{slack_link(Keep::FRAUD_URL, 'fraud.hackclub.com')} about the ban. " \
+         "If your Hackatime account has been unbanned, reconnect it in #{Keep::NAME} to unlock them. " \
          "Think this is a mistake? Email #{Keep::CONTACT_EMAIL}."
 
 section lines.join(" "), markdown: true

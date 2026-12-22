@@ -4,6 +4,7 @@ module Keep
   NAME = "Voyage"
   TAGLINE = "Explore Treasure Island and find prizes!"
   CONTACT_EMAIL = "voyage@hackclub.com"
+  FRAUD_URL = "https://fraud.hackclub.com/"
 
   LOGO_URL = "/logo.webp"
   SMALL_LOGO_URL = "/logo-480.webp"

@@ -157,6 +157,10 @@ class TutorialStickersHackatimeTest < ActionDispatch::IntegrationTest
     FileUtils.mkdir_p(Rails.root.join("tmp/screenshots/tutorial-stickers-hackatime"))
     File.write(Rails.root.join("tmp/screenshots/tutorial-stickers-hackatime/ban_dm.txt"), ban_dm.to_s)
     assert_includes ban_dm, "Your open shop orders are on hold."
+    assert_includes ban_dm, "<https://fraud.hackclub.com/|fraud.hackclub.com>"
+
+    get hackatime_restriction_path
+    assert_select "a[href=?]", "https://fraud.hackclub.com/"
   end
 
   test "lifting a Hackatime ban on stickers ordered without an address moves them to the address hold" do
