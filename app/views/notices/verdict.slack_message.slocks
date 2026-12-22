@@ -13,6 +13,9 @@ if approved
   elsif held
     context [ mrkdwn_text("⏳ Your fraud check is still pending. I'll message you once it passes and your coins are paid.") ]
   end
+elsif project.permanently_rejected?
+  header "Submission rejected"
+  section "#{slack_title(project)} was permanently rejected.", markdown: true
 else
   header "↩️ Submission rejected"
   section "Oh dear. #{slack_title(project)} was rejected. Fix it up and reship it. I believe in you!", markdown: true

@@ -310,6 +310,8 @@ Rails.application.routes.draw do
         post :restore
         post :release
         post :reopen
+        post :reject_permanently
+        post :allow_reships
       end
     end
     resources :slack_drops, only: [ :index ]

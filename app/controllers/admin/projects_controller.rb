@@ -7,9 +7,11 @@ module Admin
 
     include HackatimeProjects
 
-    before_action :set_project, only: %i[show edit update destroy restore release reopen]
+    before_action :set_project, only: %i[show edit update destroy restore release reopen
+                                         reject_permanently allow_reships]
     before_action :set_available_hackatime_projects, only: %i[edit update]
-    before_action :refuse_own_project, only: %i[update destroy restore release reopen]
+    before_action :refuse_own_project, only: %i[update destroy restore release reopen
+                                                reject_permanently allow_reships]
 
     def index
       @projects = Project.including_deleted.newest_first
@@ -103,6 +105,32 @@ module Admin
       else
         redirect_to admin_project_path(@project), status: :see_other,
                     alert: "Only a rejection can be reopened, not a reverted approval."
+      end
+    end
+
+    def reject_permanently
+      reason = params[:reason].to_s.strip.first(1_000)
+      if reason.empty?
+        return redirect_to admin_project_path(@project), status: :see_other, alert: "Enter a reason to reject it permanently."
+      end
+
+      if @project.reject_permanently!(actor: current_user, reason: reason)
+        redirect_to admin_project_path(@project), status: :see_other, notice: "Project permanently rejected."
+      else
+        redirect_to admin_project_path(@project), status: :see_other, alert: "This project can't be permanently rejected."
+      end
+    end
+
+    def allow_reships
+      reason = params[:reason].to_s.strip.first(1_000)
+      if reason.empty?
+        return redirect_to admin_project_path(@project), status: :see_other, alert: "Enter a reason to allow reships."
+      end
+
+      if @project.allow_reships!(actor: current_user, reason: reason)
+        redirect_to admin_project_path(@project), status: :see_other, notice: "The member can ship this project again."
+      else
+        redirect_to admin_project_path(@project), status: :see_other, alert: "This project isn't permanently rejected."
       end
     end
 

@@ -113,6 +113,8 @@
           Flagged for an admin. Only an admin can decide it.
         <% elsif @project.approved? %>
           Nothing left to decide.
+        <% elsif @project.permanently_rejected? %>
+          Permanently rejected. The participant can't ship it again.
         <% elsif @project.rejected? %>
           Rejected. It returns to the queue once the participant ships again.
         <% else %>

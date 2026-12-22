@@ -65,7 +65,9 @@
             <% end %>
           </div>
         <% end %>
-        <% if @project.rejected? %>
+        <% if @project.permanently_rejected? %>
+          <p class="text-sm text-ink-700">This project was permanently rejected. You can't ship it again.</p>
+        <% elsif @project.rejected? %>
           <p class="text-sm text-ink-700">Reship your project once you've fixed what the reviewer requested!</p>
         <% end %>
         <% if @project.awaiting_release? %>

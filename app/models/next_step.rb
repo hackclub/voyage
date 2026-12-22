@@ -107,7 +107,7 @@ class NextStep
   end
 
   def rejected
-    project = projects.find(&:rejected?)
+    project = projects.find { |p| p.rejected? && !p.permanently_rejected? }
     return unless project
 
     Step.new(kind: :rejected, label: "Open project", href: project_path(project), subject: project,

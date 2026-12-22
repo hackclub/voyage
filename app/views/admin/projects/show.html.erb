@@ -100,6 +100,28 @@
       <% end %>
     <% end %>
 
+    <% if @project.permanently_rejected? %>
+      <%= render Ui::PanelComponent.new(title: "Permanently rejected", accent: :red) do %>
+        <%= form_with url: allow_reships_admin_project_path(@project), method: :post, namespace: "allow_reships", class: "space-y-3",
+              data: { turbo_confirm: "Let the member ship this project again?" } do |form| %>
+          <%= render Ui::FieldComponent.new(form: form, name: :reason, as: :text_area, required: true,
+                label: "Reason", hint: "Only staff see this.", maxlength: 1000, rows: 2) %>
+          <%= render Ui::ButtonComponent.new(:secondary, type: :submit, label: "Allow reships") %>
+        <% end %>
+      <% end %>
+    <% end %>
+
+    <% if @project.permanently_rejectable? %>
+      <%= render Ui::PanelComponent.new(title: "Reject permanently", accent: :red) do %>
+        <%= form_with url: reject_permanently_admin_project_path(@project), method: :post, namespace: "reject_permanently", class: "space-y-3",
+              data: { turbo_confirm: "Reject this project permanently? Any approval of the current ship is reverted. The member can't ship it again." } do |form| %>
+          <%= render Ui::FieldComponent.new(form: form, name: :reason, as: :text_area, required: true,
+                label: "Reason", hint: "The member sees this.", maxlength: 1000, rows: 2) %>
+          <%= render Ui::ButtonComponent.new(:danger, type: :submit, label: "Reject permanently") %>
+        <% end %>
+      <% end %>
+    <% end %>
+
     <% if @project.deletable? && !@project.deleted? %>
       <%= render Ui::PanelComponent.new(title: "Delete", accent: :red) do %>
         <%= form_with url: admin_project_path(@project), method: :delete, class: "space-y-3",

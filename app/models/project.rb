@@ -161,7 +161,9 @@ class Project < ApplicationRecord
   after_update :record_edit
   after_create :grant_first_draft
 
-  def shippable? = !submitted? && !deleted? && !awaiting_release?
+  def shippable? = !submitted? && !deleted? && !awaiting_release? && !permanently_rejected?
+
+  def permanently_rejected? = permanently_rejected_at.present?
 
   # Approved by a reviewer but the integrity check hasn't released the reward yet; a reship now would drop that round.
   def awaiting_release? = approved? && !reward_released?
@@ -732,7 +734,7 @@ class Project < ApplicationRecord
   end
 
   # A revert also leaves the project rejected, but its ship reads `reverted`; reopening that would pay the round again.
-  def reopenable? = rejected? && !deleted? && !!current_ship_snapshot&.rejected?
+  def reopenable? = rejected? && !deleted? && !permanently_rejected? && !!current_ship_snapshot&.rejected?
 
   def reopen_rejection!(actor:, reason:)
     raise ArgumentError, "a reopen needs a reason" if reason.blank?
@@ -752,6 +754,54 @@ class Project < ApplicationRecord
     ShipSnapshotFetchJob.perform_later(snapshot.id) unless snapshot.fetched?
     FraudSubmissionJob.perform_later(id) if fraud_project_id.blank? && Fraud::Client.configured?
     true
+  end
+
+  PERMANENT_REJECTION_NOTE = "This project can't be shipped again."
+
+  # Still true when an earlier attempt set the time but failed before the approval was reverted.
+  def permanently_rejectable?
+    !draft? && !tutorial? && !deleted? && !(rejected? && permanently_rejected?)
+  end
+
+  # Reverts only the current ship's approval; rounds approved before it keep their hours and coins.
+  def reject_permanently!(actor:, reason:)
+    raise ArgumentError, "a permanent rejection needs a reason" if reason.blank?
+
+    was = with_lock do
+      next unless permanently_rejectable?
+
+      # Set before the status changes, so the owner can't reship in between.
+      update_columns(permanently_rejected_at: Time.current, flagged_at: nil, updated_at: Time.current)
+      AdminAction.record(actor: actor, target: self, action: "project.permanently_rejected",
+                         changes: { "reason" => reason })
+      status
+    end
+    return false unless was
+
+    body = "#{reason} #{PERMANENT_REJECTION_NOTE}"
+    case was
+    when "approved" then revert!(actor: actor, reason: body)
+    when "submitted" then reject!(reviewer: actor, reason: body)
+    else
+      entry = events.create!(actor: actor, kind: :rejected, visibility: :shared, body: body)
+      Notices.verdict(self, verdict: :rejected, reason: body, anchor: entry.anchor)
+      Notification.review!(self, reason: body, gem: false)
+    end
+    reload.rejected?
+  end
+
+  # The project stays rejected; the owner can ship it again.
+  def allow_reships!(actor:, reason:)
+    raise ArgumentError, "allowing reships needs a reason" if reason.blank?
+
+    with_lock do
+      next false unless permanently_rejected?
+
+      update_columns(permanently_rejected_at: nil, updated_at: Time.current)
+      events.create!(actor: actor, kind: :commented, visibility: :internal, body: "Reships allowed again: #{reason}")
+      AdminAction.record(actor: actor, target: self, action: "project.reships_allowed", changes: { "reason" => reason })
+      true
+    end
   end
 
   # Members read ledger reasons on the coins page, so this one leaves out why the reward was withheld.
@@ -943,7 +993,7 @@ class Project < ApplicationRecord
 
   def shared_events = @shared_events ||= events.shared.includes(:actor).to_a
 
-  def devloggable? = !deleted? && !tutorial?
+  def devloggable? = !deleted? && !tutorial? && !permanently_rejected?
 
   # Every pending devlog, not just this round's: a revert puts a reverted round's devlogs back here.
   def devlogs_awaiting_review = devlogs.pending
@@ -1189,7 +1239,7 @@ class Project < ApplicationRecord
   end
 
   def flag_for_failed_integrity!
-    return if flagged?
+    return if flagged? || permanently_rejected?
 
     # The reason is left out: reviewers read flag events, and it can hold internal fraud notes.
     body = [ "The integrity check did not pass.",
