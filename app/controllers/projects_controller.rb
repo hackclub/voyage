@@ -53,9 +53,7 @@ class ProjectsController < ApplicationController
     return unless @project.submitted?
 
     @queue_position = @project.review_queue_position
-    @review_wait_hours = Rails.cache.fetch("review-turnaround", expires_in: Stats::CACHE_TTL) do
-      Stats::Engagement.review_turnaround[:median_hours]
-    end
+    @review_wait_hours = Stats::Engagement.median_review_hours
   end
 
   def new

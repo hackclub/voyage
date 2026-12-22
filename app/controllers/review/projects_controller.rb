@@ -35,6 +35,7 @@ module Review
       if @list == "waiting"
         @mine = arranged(mine).to_a if params[:page].to_i <= 1
         claimed_last = Arel.sql(claimed_by_other_sql)
+        @summary = queue_summary(filtered.where(id: waiting.select(:id)).or(filtered.where(id: handed_over)))
       end
       @projects = paginate(arranged(lists[@list], after_group: claimed_last))
       @reship_ids = reship_ids(@projects, @mine.to_a)
@@ -76,6 +77,14 @@ module Review
     private
 
     def list_view_cookie = :review_view
+
+    def queue_summary(queue)
+      target = Stats::TARGETS.fetch(:median_review_hours)
+      seconds = HackatimeLink.where(project_id: queue.select(:id)).sum(:counted_seconds)
+      { hours: (seconds / 3600.0).round(2), oldest: queue.order(:shipped_at).first,
+        median_hours: Stats::Engagement.median_review_hours,
+        target_hours: target, over_target: queue.where(shipped_at: ...target.hours.ago).count }
+    end
 
     def claimed_by_other_sql
       Project.sanitize_sql_array([ "(projects.claimed_by_id IS NOT NULL AND projects.claimed_by_id <> ? " \

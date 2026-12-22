@@ -15,6 +15,10 @@ module Stats
         decided: hours.size }
     end
 
+    def self.median_review_hours
+      Rails.cache.fetch("review-turnaround", expires_in: Stats::CACHE_TTL) { review_turnaround[:median_hours] }
+    end
+
     def initialize(filter)
       @filter = filter
       @window = filter.window

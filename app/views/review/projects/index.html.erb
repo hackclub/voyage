@@ -99,6 +99,8 @@
     <% end %>
   </nav>
 
+  <%= render "review/projects/queue_summary", summary: @summary if @summary %>
+
   <% if @mine.present? %>
     <section class="border-b border-ink-200 p-4" data-section="mine" aria-labelledby="review-mine">
       <h2 id="review-mine" class="caps-label mb-2">Yours</h2>

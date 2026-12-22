@@ -1,0 +1,17 @@
+<%# locals: (summary:) %>
+<% oldest = summary[:oldest]
+   figures = {
+     "hours" => [ "Hours in review", "#{summary[:hours]}h" ],
+     "longest-wait" => [ "Longest review wait",
+                         oldest ? link_to(waiting_for(oldest), review_project_path(oldest, review_queue_params), class: "link", title: oldest.title) : "—" ],
+     "median-wait" => [ "Median wait, 30d", summary[:median_hours] ? "#{summary[:median_hours]}h" : "—" ],
+     "over-target" => [ "Waiting over #{summary[:target_hours]}h", summary[:over_target] ]
+   } %>
+<dl class="grid grid-cols-2 gap-3 border-b border-ink-200 px-4 py-3 sm:grid-cols-4">
+  <% figures.each do |key, (label, value)| %>
+    <div data-figure="<%= key %>">
+      <dt class="caps-label"><%= label %></dt>
+      <dd class="tally font-display text-xl font-bold"><%= value %></dd>
+    </div>
+  <% end %>
+</dl>
