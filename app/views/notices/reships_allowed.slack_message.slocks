@@ -1,0 +1,3 @@
+header "You can ship again"
+
+section "#{slack_title(project)} is no longer permanently rejected. You can ship it again.", markdown: true

@@ -57,7 +57,7 @@ module Ui
     end
 
     # Never blank unless the reader is the actor: an unattributed entry would silently read as the participant's own doing.
-    def actor_name = helpers.user_link(event.actor, class: "font-medium")
+    def actor_name = event.actor ? helpers.user_link(event.actor, class: "font-medium") : Keep::NAME
 
     def own? = @owner.present? && event.actor == @owner
 

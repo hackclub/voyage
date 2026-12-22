@@ -607,9 +607,12 @@ class Project < ApplicationRecord
       events.create!(kind: own_flag ? :unflagged : :commented, visibility: :internal,
                      body: "The fraud decision was reverted on Telescreen. The integrity check is pending again.")
     end
+    undo_failed_integrity_rejection!
   end
 
   def apply_integrity!(passed:)
+    undo_failed_integrity_rejection! if passed
+
     if integrity_deduction_pending?
       withhold_reward!(reason: "Telescreen proposed removing #{hours(integrity_deflate_seconds)}h.")
       flag_for_deduction! if submitted? || approved?
@@ -617,14 +620,16 @@ class Project < ApplicationRecord
       release_reward! || ((submitted? || approved?) && Notices.integrity_passed(self))
     else
       ReviewPayout.void_for!(self, reason: "The fraud check failed.")
-      removed = withhold_reward!(reason: "The integrity check did not pass after the reward was paid.")
-      flag_for_failed_integrity!
-      # A draft or rejected project has no review left to wait for, and nothing is removed from it.
-      one_message = submitted? || approved?
-      orders_held = user.hold_open_orders!(ShopOrder::FAILED_INTEGRITY, announce: !one_message)
-      Notices.integrity_failed(self, orders_held: orders_held, **removed) if one_message
+      # The rejection message covers the held orders too.
+      orders_held = user.hold_open_orders!(ShopOrder::FAILED_INTEGRITY, announce: !permanently_rejectable?)
+      reason = [ FAILED_INTEGRITY_REASON, (ORDERS_HELD_NOTE if orders_held.positive?) ].compact.join(" ")
+      reject_permanently!(actor: nil, reason: reason) || flag_for_failed_integrity!
     end
   end
+
+  # Members read this, so it never includes Telescreen's reason or trust score.
+  FAILED_INTEGRITY_REASON = "The project didn't pass its fraud check."
+  ORDERS_HELD_NOTE = "Your open shop orders are on hold."
 
   # The block runs inside the payout's transaction, so a record it fails to write rolls the payout back.
   def release_reward!(override_by: nil, &on_release)
@@ -794,7 +799,7 @@ class Project < ApplicationRecord
   def allow_reships!(actor:, reason:)
     raise ArgumentError, "allowing reships needs a reason" if reason.blank?
 
-    with_lock do
+    allowed = with_lock do
       next false unless permanently_rejected?
 
       update_columns(permanently_rejected_at: nil, updated_at: Time.current)
@@ -802,6 +807,17 @@ class Project < ApplicationRecord
       AdminAction.record(actor: actor, target: self, action: "project.reships_allowed", changes: { "reason" => reason })
       true
     end
+    Notices.reships_allowed(self) if allowed
+    allowed
+  end
+
+  # An admin's own permanent rejection stays until an admin undoes it.
+  def undo_failed_integrity_rejection!
+    return unless permanently_rejected?
+    return if AdminAction.exists?(target: self, action: "project.permanently_rejected",
+                                  created_at: permanently_rejected_at..)
+
+    allow_reships!(actor: nil, reason: "Telescreen reversed the failed fraud check.")
   end
 
   # Members read ledger reasons on the coins page, so this one leaves out why the reward was withheld.

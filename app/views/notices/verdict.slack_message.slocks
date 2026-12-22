@@ -21,7 +21,8 @@ else
   section "Oh dear. #{slack_title(project)} was rejected. Fix it up and reship it. I believe in you!", markdown: true
 end
 
-section slack_quote(reason, label: "The reviewer wrote"), markdown: true if reason.present?
+label = project.permanently_rejected? ? "Reason" : "The reviewer wrote"
+section slack_quote(reason, label: label), markdown: true if reason.present?
 section slack_lines(extra), markdown: true if extra.any?
 
 if devlogs.any?

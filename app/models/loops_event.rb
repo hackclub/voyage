@@ -28,8 +28,7 @@ class LoopsEvent < ApplicationRecord
   KEYS = FIELDS.keys.freeze
 
   REASONS = {
-    integrity_failed: "%{title} failed an integrity check and needs another review.",
-    orders_held: "Your open shop orders are on hold until then.",
+    permanently_rejected: "%{title} was permanently rejected: %{note}",
     approval_reversed: "Staff reversed the approval of %{title}.",
     approval_reversed_with_note: "Staff reversed the approval of %{title}: %{note}"
   }.freeze
@@ -93,10 +92,11 @@ class LoopsEvent < ApplicationRecord
   end
   private_class_method :insert_at_free_second
 
-  def self.coins_removed_reason(project, note: nil, orders_held: false, reversed: false)
-    title = project.title
-    return format(REASONS[note.present? ? :approval_reversed_with_note : :approval_reversed], title:, note:) if reversed
-
-    [ format(REASONS[:integrity_failed], title:), (REASONS[:orders_held] if orders_held) ].compact.join(" ")
+  def self.coins_removed_reason(project, note: nil)
+    key = if note.blank? then :approval_reversed
+    elsif project.permanently_rejected? then :permanently_rejected
+    else :approval_reversed_with_note
+    end
+    format(REASONS[key], title: project.title, note: note)
   end
 end

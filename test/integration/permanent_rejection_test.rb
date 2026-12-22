@@ -99,6 +99,96 @@ class PermanentRejectionTest < ActionDispatch::IntegrationTest
     assert @project.submitted?
   end
 
+  def post_outcome(status, at:)
+    post fraud_webhook_path, params: {
+      event: "outcome.set", projectId: "joe-1",
+      outcome: { status: status, trustScore: 2, reason: "Matches a banned account.", reviewedAt: at.iso8601 }
+    }, as: :json
+    assert_response :success
+    @project.reload
+  end
+
+  def clear_outcome(at:)
+    post fraud_webhook_path, params: { event: "outcome.cleared", projectId: "joe-1", previousStatus: "rejected",
+                                       clearedAt: at.iso8601 }, as: :json
+    assert_response :success
+    @project.reload
+  end
+
+  def bell_titles = @project.user.notifications.order(:id).pluck(:title)
+
+  test "a failed fraud check permanently rejects an approved project" do
+    approve!
+    post_outcome("rejected", at: 3.hours.ago)
+
+    assert_not_shippable
+    assert_not @project.flagged?
+    assert_empty @project.hour_reviews.live
+    assert_includes bell_titles, "#{@project.title} was permanently rejected"
+
+    get project_path(@project)
+    assert_select "#ship-blockers", text: /permanently rejected/
+    assert_select ".timeline-entry", text: /#{Keep::NAME}\s+reverted the approval/
+    assert_not_includes response.body, "Matches a banned account"
+    save_body("member-failed-check")
+  end
+
+  test "a failed fraud check permanently rejects a waiting project and an already rejected one" do
+    @project.update_columns(fraud_project_id: "joe-1", integrity_status: Project.integrity_statuses[:pending])
+    post_outcome("rejected", at: 3.hours.ago)
+    assert_not_shippable
+
+    @project = create_shipped_project(user: @project.user, title: "Second")
+    @project.reject!(reviewer: create_reviewer, reason: "The demo link is dead.")
+    @project.record_integrity!(passed: false)
+    assert @project.reload.permanently_rejected?
+  end
+
+  test "Telescreen clearing the failed check lets the member ship again" do
+    approve!
+    post_outcome("rejected", at: 3.hours.ago)
+    clear_outcome(at: 2.hours.ago)
+
+    assert @project.rejected?
+    assert_not @project.permanently_rejected?
+    assert_equal 1, bell_titles.count("You can ship #{@project.title} again")
+    assert_enqueued_with(job: SlackDmJob) { Notices.reships_allowed(@project) }
+
+    reship
+    assert @project.submitted?
+  end
+
+  test "Telescreen changing the outcome to approved lets the member ship again" do
+    approve!
+    post_outcome("rejected", at: 3.hours.ago)
+    post_outcome("approved", at: 2.hours.ago)
+
+    assert @project.rejected?
+    assert_not @project.permanently_rejected?
+    assert_equal 1, bell_titles.count("You can ship #{@project.title} again")
+  end
+
+  test "an admin can allow reships after a failed fraud check" do
+    approve!
+    post_outcome("rejected", at: 3.hours.ago)
+
+    sign_in_as @admin
+    post allow_reships_admin_project_path(@project), params: { reason: "The check was wrong." }
+    reship
+    assert @project.submitted?
+  end
+
+  test "an admin's own permanent rejection stays when Telescreen reverses a failed check" do
+    approve!
+    reject_permanently
+    post_outcome("rejected", at: 3.hours.ago)
+    clear_outcome(at: 2.hours.ago)
+    assert @project.permanently_rejected?
+
+    post_outcome("approved", at: 1.hour.ago)
+    assert_not_shippable
+  end
+
   test "a blank reason, a reviewer and the owner are refused" do
     reject_permanently(reason: " ")
     assert_not @project.permanently_rejected?

@@ -40,7 +40,7 @@ module Notice
   }.freeze
   SENDER_BY_TEMPLATE = { "win_back_coins_unspent" => ANNIE, "staff_message" => CECIL }.freeze
   # Removed coins and account restrictions read as coming from staff, so they keep the app's own name.
-  FROM_THE_APP = %w[integrity_failed reverted hours_corrected].freeze
+  FROM_THE_APP = %w[reverted hours_corrected].freeze
 
   def self.sender_for(category, template)
     return nil unless Rails.application.config.slack.npc_senders

@@ -46,6 +46,10 @@ class AwaitingFraudCheckTest < ApplicationSystemTestCase
     assert_selector ".campaign-scene__status", text: "Reward on hold"
     screenshot "awaiting-fraud-check/campaign-review"
 
+    visit project_path(failed)
+    assert_text "permanently rejected"
+    screenshot "awaiting-fraud-check/project-failed"
+
     sign_in_as create_user(admin: true)
     visit admin_campaign_path(campaign)
     assert_text "Rewards on hold for review"

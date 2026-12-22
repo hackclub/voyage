@@ -1,11 +1,16 @@
-header "⚠️ Approval reverted"
+permanent = project.permanently_rejected?
+header permanent ? "Submission rejected" : "⚠️ Approval reverted"
 
 taken = []
 taken << mrkdwn_text("*Coins removed*\n🪙 #{coins}") if coins.positive?
 taken << mrkdwn_text("*Gems removed*\n💎 #{gems}") if gems.positive?
 
-section "An admin reversed the approval of #{slack_title(project)}.", markdown: true,
-        fields: taken.presence
+text = if permanent
+  "#{slack_title(project)} was permanently rejected. Its approval was reversed."
+else
+  "An admin reversed the approval of #{slack_title(project)}."
+end
+section text, markdown: true, fields: taken.presence
 
 section slack_quote(reason, label: "Reason"), markdown: true if reason.present?
 section slack_lines(extra), markdown: true if extra.any?

@@ -57,19 +57,10 @@ module Notices
                      orders_held: orders_held)
     end
 
-    # The fraud service's reason and trust score are for staff only and never go in this message.
-    def integrity_failed(project, coins: 0, gems: 0, orders_held: 0, extra: [])
-      held = "Your open shop orders are on hold until then too." if orders_held.positive?
-      bell(project.user, :project, project, "#{project.title} needs another review",
-           [ removed(coins, gems), held ].compact_blank.join(" "), routes.project_path(project))
-      if coins.positive?
-        loops_project(project, :coins_removed,
-                      reason: LoopsEvent.coins_removed_reason(project, orders_held: orders_held.positive?))
-      end
-      Notice.deliver(
-        user: project.user, category: :verdict, template: :integrity_failed, path: routes.project_path(project),
-        project: project, coins: coins, gems: gems, orders_held: orders_held, extra: extra
-      )
+    def reships_allowed(project)
+      bell(project.user, :project, project, "You can ship #{project.title} again", nil, routes.project_path(project))
+      Notice.deliver(user: project.user, category: :verdict, template: :reships_allowed,
+                     path: routes.project_path(project), project: project)
     end
 
     # `repaid` is [coins before, coins after], or nil when the round's coins were unpaid or unchanged.
@@ -88,11 +79,15 @@ module Notices
 
     # Explicit about the amounts so nobody discovers a dip on the coins page unexplained.
     def reverted(project, reason:, coins: 0, gems: 0, extra: [])
-      bell(project.user, :coins, project, "An admin reversed the approval of #{project.title}",
+      title = if project.permanently_rejected?
+        "#{project.title} was permanently rejected"
+      else
+        "An admin reversed the approval of #{project.title}"
+      end
+      bell(project.user, :coins, project, title,
            [ removed(coins, gems), reason.presence ].compact.join(" "), routes.project_path(project))
       if coins.positive?
-        loops_project(project, :coins_removed,
-                      reason: LoopsEvent.coins_removed_reason(project, note: reason, reversed: true))
+        loops_project(project, :coins_removed, reason: LoopsEvent.coins_removed_reason(project, note: reason))
       end
       Notice.deliver(
         user: project.user, category: :verdict, template: :reverted, path: routes.project_path(project),

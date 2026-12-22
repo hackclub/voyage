@@ -91,22 +91,15 @@ class IntegrityCheckTest < ActionDispatch::IntegrationTest
     assert @project.reload.integrity_pending?
   end
 
-  test "a failed check flags the submission for an admin" do
+  test "a failed check on a draft flags it for an admin" do
+    @project.update_columns(status: Project.statuses[:draft])
     post_outcome(status: "rejected")
 
     @project.reload
     assert @project.integrity_failed?
     assert @project.flagged?
-    assert_not_includes Project.awaiting_review, @project
+    assert_not @project.permanently_rejected?
     assert_match(/integrity check did not pass/, @project.events.last.body)
-  end
-
-  test "a failed check keeps the reward held after an approval" do
-    post_outcome(status: "rejected")
-    approve!
-
-    assert_not paid?
-    assert_nil @project.reload.released_at
   end
 
   test "the same outcome twice pays once" do
@@ -254,7 +247,7 @@ class IntegrityCheckTest < ActionDispatch::IntegrationTest
     assert @project.integrity_pending?
     assert_nil @project.integrity_trust_score
     assert_nil @project.integrity_reason
-    assert_match(/reverted on Telescreen/, @project.events.last.body)
+    assert @project.events.any? { it.body.to_s.include?("reverted on Telescreen") }
 
     post_outcome(status: "rejected", reviewedAt: "2026-08-21T10:00:00Z")
     assert @project.reload.integrity_failed?

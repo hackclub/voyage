@@ -99,9 +99,8 @@ class ReviewOutcomeMessagesTest < ActionDispatch::IntegrationTest
     assert_match(/fraud check/, sent[:text])
   end
 
-  test "an approval after a failed check says staff are reviewing it again, without naming the check" do
-    hold_for_integrity
-    fail_integrity
+  test "an approval of a project whose check failed says staff are reviewing it again, without naming the check" do
+    @project.update_columns(integrity_status: Project.integrity_statuses[:failed])
 
     @reviewer = create_user(admin: true)
     sent = verdict_from { approve }.sole
@@ -122,10 +121,10 @@ class ReviewOutcomeMessagesTest < ActionDispatch::IntegrationTest
     text = sent.sole[:text]
     assert_equal "verdict", sent.sole[:category]
     assert_includes text, "Tide &lt;Clock&gt; &amp; Co"
-    assert_match(/double-checking/, text)
-    assert_no_match(/integrity|pass|scripted|trust|admin reverted/i, text)
-    assert_equal 1, bell_titles.grep(/needs another review/).size
-    assert_empty bell_titles.grep(/integrity/i)
+    assert_match(/permanently rejected/, text)
+    assert_match(/didn't pass its fraud check/, text)
+    assert_no_match(/scripted|trust|admin/i, text)
+    assert_equal 1, bell_titles.grep(/was permanently rejected/).size
   end
 
   test "a failed check after the reward is paid states the coins removed and blames no admin" do
@@ -140,11 +139,11 @@ class ReviewOutcomeMessagesTest < ActionDispatch::IntegrationTest
     text = sent.sole[:text]
     assert_includes text, "Tide &lt;Clock&gt; &amp; Co"
     assert_includes text, paid.to_s
-    assert_no_match(/admin|reverted|scripted|integrity/i, text)
-    assert @project.reload.approved?
-    assert_empty bell_titles.grep(/reverted/)
-    assert_equal 1, bell_titles.grep(/needs another review/).size
-    assert_no_match(/integrity/i, @user.ledger_entries.order(:id).last.reason.to_s)
+    assert_no_match(/admin|scripted|trust/i, text)
+    assert @project.reload.permanently_rejected?
+    assert_equal 0, @project.paid_coins
+    assert_equal 1, bell_titles.grep(/was permanently rejected/).size
+    assert_no_match(/scripted/i, @user.ledger_entries.pluck(:reason).join)
   end
 
   test "a failed check on a member with an open order says the order is on hold" do
@@ -163,7 +162,7 @@ class ReviewOutcomeMessagesTest < ActionDispatch::IntegrationTest
     assert_match(/order/i, sent.sole[:text])
   end
 
-  test "a failed check on a rejected project sends no review message, and a held order sends its own" do
+  test "a failed check on a rejected project sends one message that covers the held order" do
     hold_for_integrity
     sign_in_as @reviewer
     post review_project_decision_path(@project), params: {
@@ -177,21 +176,21 @@ class ReviewOutcomeMessagesTest < ActionDispatch::IntegrationTest
     sent = messages_from { fail_integrity }
     save("integrity-failed-after-rejection", sent.map { |m| m[:text] }.join("\n\n---\n\n"))
 
-    assert_equal %w[shop], sent.pluck(:category)
-    assert_no_match(/double-checking/, sent.sole[:text])
-    assert_empty bell_titles.grep(/needs another review/)
+    assert_equal "verdict", sent.sole[:category]
+    assert_match(/permanently rejected/, sent.sole[:text])
+    assert_match(/orders are on hold/, sent.sole[:text])
     assert order.reload.on_hold?
-    assert_equal 1, @user.notifications.where(subject: order).count
+    assert_empty @user.notifications.where(subject: order)
 
     passed = messages_from do
       post fraud_webhook_path, params: { event: "outcome.set", projectId: "joe-1",
                                          outcome: { status: "approved", reviewedAt: Time.current.iso8601 } }, as: :json
     end
     save("integrity-passed-after-rejection", passed.map { |m| m[:text] }.join("\n\n---\n\n"))
-    assert_empty passed
+    assert_match(/You can ship again/, passed.sole[:text])
   end
 
-  test "a failed check on a rejected reship of a paid project removes no coins and sends nothing" do
+  test "a failed check on a rejected reship of a paid project keeps the earlier coins" do
     approve
     sign_in_as @user
     post ship_project_path(@project),
@@ -212,10 +211,9 @@ class ReviewOutcomeMessagesTest < ActionDispatch::IntegrationTest
                               coins: @user.reload.coins, messages: sent.pluck(:text)))
 
     assert_equal false, @project.integrity_passed?
-    assert @project.flagged?
-    assert_empty sent
+    assert @project.permanently_rejected?
+    assert_match(/permanently rejected/, sent.sole[:text])
     assert_equal paid, @user.reload.coins
-    assert_empty bell_titles.grep(/needs another review/)
   end
 
   test "an hours correction on a paid round states both amounts, the reason and the balance" do

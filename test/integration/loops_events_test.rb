@@ -121,16 +121,16 @@ class LoopsEventsTest < ActionDispatch::IntegrationTest
     member = create_veteran(name: "Hornet")
     project = create_shipped_project(user: member, title: "Weather Bot")
 
-    row = pushed_rows { Notices.integrity_failed(project, coins: 0) }.last&.fetch(member.id.to_s)
+    row = pushed_rows { Notices.reverted(project, reason: "Idle editor time.", coins: 0) }.last&.fetch(member.id.to_s)
     assert_nil row&.dig(col("voyageCoinsRemoved"))
 
-    row = pushed_rows { Notices.integrity_failed(project, coins: 120, orders_held: 1) }.last.fetch(member.id.to_s)
-    assert_equal "Weather Bot failed an integrity check and needs another review. " \
-                 "Your open shop orders are on hold until then.", row[col("voyageCoinsRemovedReason")]
-
-    travel LoopsEvent::GAP + 1.second
     row = pushed_rows { Notices.reverted(project, reason: "Idle editor time.", coins: 120) }.last.fetch(member.id.to_s)
     assert_equal "Staff reversed the approval of Weather Bot: Idle editor time.", row[col("voyageCoinsRemovedReason")]
+
+    travel LoopsEvent::GAP + 1.second
+    project.update_columns(permanently_rejected_at: Time.current)
+    row = pushed_rows { Notices.reverted(project, reason: "It failed.", coins: 120) }.last.fetch(member.id.to_s)
+    assert_equal "Weather Bot was permanently rejected: It failed.", row[col("voyageCoinsRemovedReason")]
   end
 
   test "a circuit invitation emails the invitee with the circuit and who invited them" do
