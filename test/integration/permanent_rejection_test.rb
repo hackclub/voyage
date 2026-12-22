@@ -144,15 +144,29 @@ class PermanentRejectionTest < ActionDispatch::IntegrationTest
     assert @project.reload.permanently_rejected?
   end
 
+  test "a failed fraud check removes the coins paid for a deleted project" do
+    approve!(integrity: :passed)
+    paid = @project.paid_coins
+    assert_operator paid, :>, 0
+    before = @project.user.ledger_entries.sum(:coins)
+    @project.update_columns(deleted_at: Time.current)
+    post fraud_webhook_path, params: {
+      event: "outcome.set", projectId: "joe-1", outcome: { status: "rejected", reviewedAt: Time.current.iso8601 }
+    }, as: :json
+
+    project = Project.including_deleted.find(@project.id)
+    assert_equal before - paid, project.user.ledger_entries.sum(:coins)
+    assert project.flagged?
+  end
+
   test "Telescreen clearing the failed check lets the member ship again" do
     approve!
     post_outcome("rejected", at: 3.hours.ago)
-    clear_outcome(at: 2.hours.ago)
+    assert_enqueued_jobs(1, only: SlackDmJob) { clear_outcome(at: 2.hours.ago) }
 
     assert @project.rejected?
     assert_not @project.permanently_rejected?
     assert_equal 1, bell_titles.count("You can ship #{@project.title} again")
-    assert_enqueued_with(job: SlackDmJob) { Notices.reships_allowed(@project) }
 
     reship
     assert @project.submitted?

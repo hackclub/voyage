@@ -623,7 +623,11 @@ class Project < ApplicationRecord
       # The rejection message covers the held orders too.
       orders_held = user.hold_open_orders!(ShopOrder::FAILED_INTEGRITY, announce: !permanently_rejectable?)
       reason = [ FAILED_INTEGRITY_REASON, (ORDERS_HELD_NOTE if orders_held.positive?) ].compact.join(" ")
-      reject_permanently!(actor: nil, reason: reason) || flag_for_failed_integrity!
+      return if reject_permanently!(actor: nil, reason: reason)
+
+      # A deleted project can't be rejected, but its paid reward is still removed.
+      withhold_reward!(reason: "The integrity check did not pass after the reward was paid.")
+      flag_for_failed_integrity!
     end
   end
 
