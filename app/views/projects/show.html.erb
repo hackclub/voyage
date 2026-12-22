@@ -13,6 +13,7 @@
     <header class="project-head project-status">
       <div class="project-head__line">
         <h1 class="project-head__title"><%= @project.title %></h1>
+        <%= help_disclosure("shipping", label: "About shipping") unless tutorial %>
         <%= status_badge(@project, position: @queue_position, coins: @outcome&.coins.to_i, class: "chip--lg") %>
         <%= project_tag_badges(@project) %>
       </div>

@@ -1,6 +1,6 @@
 <% content_for :title, "Inventory · #{Keep::NAME}" %>
 
-<%= render Ui::PageHeaderComponent.new(title: "Inventory", dense: true) do |header| %>
+<%= render Ui::PageHeaderComponent.new(title: "Inventory", dense: true, help: "inventory") do |header| %>
   <% header.with_action do %>
     <%= render Ui::ButtonComponent.new(:secondary, size: :sm, href: coins_path, label: "Coin history") %>
   <% end %>

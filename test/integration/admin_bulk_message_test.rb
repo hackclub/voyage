@@ -34,7 +34,7 @@ class AdminBulkMessageTest < ActionDispatch::IntegrationTest
 
   test "an unfiltered list can't be messaged and an empty message is refused" do
     get admin_users_path
-    assert_select "summary", count: 0
+    assert_select "summary", text: /Message .* matching this filter/, count: 0
 
     post bulk_message_admin_users_path, params: { message: "Hello everyone" }
     assert_match(/Filter or search first/, flash[:alert])

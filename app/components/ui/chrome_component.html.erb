@@ -16,11 +16,13 @@
              data-action="keydown.esc@document->balance-popover#escape">
           <button type="button" class="chip chip--lg chip--gold band__chip band__chip--coins"
                   aria-label="<%= helpers.pluralize(spendable_coins, 'coin') %> to spend"
+                  data-help="coins"
                   aria-expanded="false" aria-controls="balance-popover"
                   data-controller="tally" data-tally-key-value="coins" data-tally-amount-value="<%= spendable_coins %>"
                   data-balance-popover-target="button" data-action="balance-popover#toggle">
             <%= helpers.currency_icon(:coin) %>
             <span class="tally" data-tally-target="count"><%= number_with_delimiter(spendable_coins) %></span>
+            <%= helpers.help_tip("coins") %>
           </button>
           <div id="balance-popover" class="plate balance-popover" role="group" aria-label="Balances"
                data-balance-popover-target="panel" hidden>
@@ -63,12 +65,22 @@
               </div>
               <% if shells %>
                 <div class="balance-popover__row">
-                  <dt>Silver shells</dt>
+                  <dt>
+                    Silver shells
+                    <%= render Ui::HintComponent.new(label: "About silver shells", id: "hint-silver-shells", inline: false) do %>
+                      <%= helpers.help_detail("shells") %>
+                    <% end %>
+                  </dt>
                   <dd class="tally"><%= helpers.currency_icon(:shell) %> <%= number_with_delimiter(shells) %></dd>
                 </div>
               <% end %>
               <div class="balance-popover__row">
-                <dt>Streak</dt>
+                <dt>
+                  Streak
+                  <%= render Ui::HintComponent.new(label: "About day streaks", id: "hint-day-streak", inline: false) do %>
+                    <%= helpers.help_summary("streak") %>
+                  <% end %>
+                </dt>
                 <dd class="tally"><%= helpers.currency_icon(:streak) %> <%= streak_text %></dd>
               </div>
             </dl>
@@ -77,22 +89,43 @@
                 Drops, rainbows, quests and circuits can pay up to <%= LedgerEntry::EXTRAS_PERCENT %>% of what projects and devlogs have paid you. The rest is held until more work passes the fraud check.
               </p>
             <% end %>
-            <p class="balance-popover__rule"><%= streak_rule %><%= helpers.guide_link "currency", "Currency guide", class: "mt-1 block" %></p>
+            <p class="balance-popover__rule">
+              <%= streak_rule %>
+            </p>
+            <p class="balance-popover__rule">
+              <%= helpers.help_detail("coins") %>
+              <%= helpers.guide_link "currency", "Currency guide", class: "mt-1 block" %>
+            </p>
           </div>
         </div>
         <% if spendable_gems.positive? %>
-          <%= render Ui::BadgeComponent.new(tone: :grape, class: "chip--lg band__chip band__chip--gems") do %>
-            <%= helpers.currency_icon(:gem) %>
-            <span class="tally"><%= number_with_delimiter(spendable_gems) %></span>
-            <span class="sr-only"><%= "gem".pluralize(spendable_gems) %></span>
-          <% end %>
+          <details class="chrome-help" name="chrome-help">
+            <summary class="chip chip--grape chip--lg band__chip band__chip--gems" data-help="gems">
+              <%= helpers.currency_icon(:gem) %>
+              <span class="tally"><%= number_with_delimiter(spendable_gems) %></span>
+              <span class="sr-only"><%= "gem".pluralize(spendable_gems) %></span>
+              <%= helpers.help_tip("gems") %>
+            </summary>
+            <div class="plate chrome-help__panel">
+              <p><%= helpers.help_detail("gems") %></p>
+              <%= link_to "More about gems", helpers.help_guide_path("gems"), class: "link" %>
+            </div>
+          </details>
         <% end %>
         <% if streak.positive? %>
-          <%= render Ui::BadgeComponent.new(class: "chip--lg band__chip band__chip--streak") do %>
-            <%= helpers.currency_icon(:streak) %>
-            <span class="tally"><%= streak_text %></span>
-            <span class="sr-only">streak</span>
-          <% end %>
+          <details class="chrome-help" name="chrome-help">
+            <summary class="chip chip--lg band__chip band__chip--streak" data-help="streak">
+              <%= helpers.currency_icon(:streak) %>
+              <span class="tally"><%= streak_text %></span>
+              <span class="sr-only">streak</span>
+              <%= helpers.help_tip("streak") %>
+            </summary>
+            <div class="plate chrome-help__panel">
+              <p><%= streak_rule %></p>
+              <p><%= helpers.help_detail("streak") %></p>
+              <%= link_to "More about streaks", helpers.help_guide_path("streak"), class: "link" %>
+            </div>
+          </details>
         <% end %>
       <% end %>
     </div>
@@ -105,8 +138,9 @@
       <div class="plate band__menu">
         <% if Ui::PaletteComponent.available_to?(current_user) %>
           <button type="button" class="band__button" aria-label="Search" aria-haspopup="dialog"
-                  aria-keyshortcuts="Control+K Meta+K" data-palette-open>
+                  aria-keyshortcuts="Control+K Meta+K" data-palette-open data-help="search">
             <%= render Ui::IconComponent.new(:magnifying_glass, class: "band__button-icon") %>
+            <%= helpers.help_tip("search") %>
           </button>
         <% end %>
         <% if current_user %>
@@ -123,9 +157,11 @@
           <% end %>
         <% end %>
         <% unless helpers.content_for?(:forced_theme) %>
-          <button type="button" class="band__button" aria-label="Switch theme" data-controller="theme" data-action="theme#toggle">
+          <button type="button" class="band__button" aria-label="Switch theme" data-help="theme"
+                  data-controller="theme" data-action="theme#toggle">
             <%= render Ui::IconComponent.new(:moon, class: "band__button-icon day-only") %>
             <%= render Ui::IconComponent.new(:sun, class: "band__button-icon night-only") %>
+            <%= helpers.help_tip("theme") %>
           </button>
         <% end %>
         <span class="band__slot">
@@ -135,26 +171,34 @@
 
         <% if signed_in_chrome? %>
           <span class="band__divider" aria-hidden="true"></span>
-          <% account_body = capture do %>
-            <%= image_tag current_user.portrait_url, class: "band__portrait", alt: "" %>
-            <span class="band__level">
-              <span class="band__level-line">
-                <span class="band__name"><%= account_name %></span>
-                <span class="band__level-number">Lv <%= current_user.level %></span>
-              </span>
-              <%= render Ui::MeterComponent.new(value: rung.progress, max: rung.span, tone: :gold, label: level_label) %>
-            </span>
-          <% end %>
-          <% if named? %>
-            <%= link_to account_href, class: "band__account", aria: { label: "#{account_name}, your profile" },
-                  data: { controller: "press" } do %>
-              <%= account_body %>
+          <div class="band__account <%= "band__account--waiting" unless named? %>">
+            <% if named? %>
+              <%= link_to account_href, aria: { label: "#{account_name}, your profile" }, data: { controller: "press" } do %>
+                <%= image_tag current_user.portrait_url, class: "band__portrait", alt: "" %>
+              <% end %>
+            <% else %>
+              <%= image_tag current_user.portrait_url, class: "band__portrait", alt: "", title: "Your page is being set up." %>
             <% end %>
-          <% else %>
-            <span class="band__account band__account--waiting" title="Your page is being set up.">
-              <%= account_body %>
-            </span>
-          <% end %>
+            <div class="band__level">
+              <% if named? %>
+                <%= link_to account_name, account_href, class: "band__name" %>
+              <% else %>
+                <span class="band__name"><%= account_name %></span>
+              <% end %>
+              <details class="help-disclosure">
+                <summary data-help="level" aria-label="About level <%= current_user.level %>">
+                  <span class="band__level-number">Lv <%= current_user.level %></span>
+                  <%= render Ui::MeterComponent.new(value: rung.progress, max: rung.span, tone: :gold, label: level_label) %>
+                  <%= helpers.help_tip("level") %>
+                </summary>
+                <div class="plate chrome-help__panel">
+                  <p><%= level_label %></p>
+                  <p><%= helpers.help_detail("level") %></p>
+                  <%= link_to "More about levels", helpers.help_guide_path("level"), class: "link" %>
+                </div>
+              </details>
+            </div>
+          </div>
         <% elsif chrome? %>
           <span class="band__divider" aria-hidden="true"></span>
           <%= render Ui::ButtonComponent.new(:primary, size: :sm, label: "Sign up", icon: :play,
@@ -263,6 +307,14 @@
                 <li><%= settings_link("Replay the devlog tutorial", helpers.project_path(latest_project, tour: "devlog")) %></li>
               <% end %>
             <% end %>
+            <li><%= settings_link("All guides", helpers.docs_path) %></li>
+            <li>
+              <details class="settings-help">
+                <summary>About settings</summary>
+                <p><%= helpers.help_detail("settings") %></p>
+                <%= link_to "Settings guide", helpers.help_guide_path("settings"), class: "link" %>
+              </details>
+            </li>
           </ul>
         </section>
 

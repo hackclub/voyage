@@ -1,7 +1,7 @@
 <% content_for :title, "Projects · #{Keep::NAME}" %>
 
 <div class="projects-page">
-<%= render Ui::PageHeaderComponent.new(title: "Projects") do |header| %>
+<%= render Ui::PageHeaderComponent.new(title: "Projects", help: "projects") do |header| %>
   <% if @projects.total >= 4 %>
     <% header.with_action do %>
       <%= render Ui::ViewSwitchComponent.new(current: list_view("gallery")) %>

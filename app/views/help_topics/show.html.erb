@@ -1,0 +1,16 @@
+<% content_for :title, "#{@help.fetch('label')} · Guides · #{Keep::NAME}" %>
+
+<%= render "docs/header", title: @help.fetch("label") %>
+
+<article class="plate doc help-topic">
+  <div class="doc__meta">
+    <%= link_to "All guides", docs_path, class: "link link--quiet" %>
+  </div>
+  <div class="doc-body">
+    <p><%= help_summary(@topic) %></p>
+    <p><%= help_detail(@topic) %></p>
+    <% if (action = help_action(@topic)) %>
+      <p><%= action %></p>
+    <% end %>
+  </div>
+</article>

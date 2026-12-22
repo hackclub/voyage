@@ -1,0 +1,142 @@
+{
+  "coins": {
+    "label": "Coins",
+    "summary": "Spend coins in the Voyage shop.",
+    "detail": "Approved work and activities earn coins. Your balance shows what you can spend and what is held."
+  },
+  "streak": {
+    "label": "Day streak",
+    "summary": "Count consecutive days of tracked work.",
+    "detail": "A day counts when you reach the daily Hackatime threshold. A streak freeze can save a missed day."
+  },
+  "gems": {
+    "label": "Gems",
+    "summary": "Gems are a separate Voyage reward.",
+    "detail": "Some rewards pay gems. Check the shop and your inventory to see how they can be used."
+  },
+  "shells": {
+    "label": "Silver shells",
+    "summary": "Silver shells are used at the arcade.",
+    "detail": "Use silver shells for arcade activities when they are available."
+  },
+  "map": {
+    "label": "Map",
+    "summary": "Explore Treasure Island and its campaigns.",
+    "detail": "Open a region to see its campaign, quests and available activities."
+  },
+  "weather": {
+    "label": "Map weather",
+    "summary": "Shows the current weather on Treasure Island.",
+    "detail": "Everyone on the map sees the same weather. It normally changes every 20 minutes, unless an admin has set a particular weather condition."
+  },
+  "projects": {
+    "label": "Projects",
+    "summary": "Manage projects, devlogs and submissions.",
+    "detail": "Add a project, record your progress in devlogs and submit it for review when it is ready."
+  },
+  "devlogs": {
+    "label": "Devlogs",
+    "summary": "Record the work you did on a project.",
+    "detail": "Post a devlog from your project page to share your progress. Linked Hackatime hours can count toward its payout."
+  },
+  "shipping": {
+    "label": "Shipping",
+    "summary": "Submit a finished project for review.",
+    "detail": "Use Ship on your project page when the required information is ready. Review results appear on the project."
+  },
+  "shop": {
+    "label": "Shop",
+    "summary": "Browse rewards you can buy with Voyage currency.",
+    "detail": "Open an item to check its price and availability before ordering."
+  },
+  "inventory": {
+    "label": "Inventory",
+    "summary": "See your rewards and shop orders.",
+    "detail": "Open your inventory to view items and the status of your orders."
+  },
+  "feed": {
+    "label": "Feed",
+    "summary": "See what other Voyagers are building.",
+    "detail": "Browse recent projects and devlogs from the community."
+  },
+  "guides": {
+    "label": "Guides",
+    "summary": "Read instructions for using Voyage.",
+    "detail": "Find guides on getting started, tracking time and shipping projects."
+  },
+  "settings": {
+    "label": "Settings",
+    "summary": "Change your account and playback preferences.",
+    "detail": "Open Settings for profile, notifications, map and playback options."
+  },
+  "notifications": {
+    "label": "Notifications",
+    "summary": "Read updates about your activity.",
+    "detail": "Review results and other updates appear here. Open a notification to see its details."
+  },
+  "theme": {
+    "label": "Theme",
+    "summary": "Switch between light and dark appearance.",
+    "detail": "Use the theme control to change the site appearance."
+  },
+  "level": {
+    "label": "Level",
+    "summary": "Your level reflects your Voyage XP.",
+    "detail": "The bar shows your progress toward the next level. Your name and avatar open your profile."
+  },
+  "search": {
+    "label": "Search",
+    "summary": "Find pages, members, projects and devlogs.",
+    "detail": "Open search or press Ctrl+K (Cmd+K on Mac). Type a name or page to see matching results."
+  },
+  "guestbook": {
+    "label": "Guestbook",
+    "summary": "Leave a sticker on someone's profile.",
+    "detail": "Choose a sticker from the tray to place it on the page. You can move or rotate your own stickers."
+  },
+  "referral": {
+    "label": "Referral link",
+    "summary": "Invite someone to Voyage with your link.",
+    "detail": "Copy and share this link. When a new member signs up through it, their signup is linked to you."
+  },
+  "yay": {
+    "label": "Yay reaction",
+    "summary": "Celebrate something with a yay reaction.",
+    "detail": "While exploring the map, click this reaction or press its numbered key to show it by your cursor."
+  },
+  "tw_sparkling_heart": {
+    "label": "Heart reaction",
+    "summary": "Show appreciation with a sparkling heart.",
+    "detail": "While exploring the map, click this reaction or press its numbered key to show it by your cursor."
+  },
+  "heavysob": {
+    "label": "Crying reaction",
+    "summary": "Express sadness with a crying reaction.",
+    "detail": "While exploring the map, click this reaction or press its numbered key to show it by your cursor."
+  },
+  "upvote": {
+    "label": "Upvote reaction",
+    "summary": "Show approval with an upvote reaction.",
+    "detail": "While exploring the map, click this reaction or press its numbered key to show it by your cursor."
+  },
+  "peefest": {
+    "label": "Peefest reaction",
+    "summary": "Send a playful peefest reaction.",
+    "detail": "While exploring the map, click this reaction or press its numbered key to show it by your cursor."
+  },
+  "map_chat": {
+    "label": "Map chat",
+    "summary": "Chat with people exploring the map.",
+    "detail": "Open chat or press T while pointing at the map. Your message appears by your cursor for a few seconds."
+  },
+  "admin": {
+    "label": "Admin",
+    "summary": "Open staff tools and review queues.",
+    "detail": "Available tools depend on your staff permissions."
+  },
+  "fulfilment": {
+    "label": "Fulfilment",
+    "summary": "Open the shop order fulfilment queue.",
+    "detail": "Staff can review orders and record fulfilment in the queue."
+  }
+}

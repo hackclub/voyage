@@ -13,6 +13,8 @@ module V2
   class Application < Rails::Application
     config.load_defaults 8.1
 
+    config.watchable_files << config.root.join("config/help_topics.json")
+
     # `omniauth` ignored: Zeitwerk would camelize it to `Omniauth`, but the
     # gem's namespace is `OmniAuth`. Required explicitly from
     # config/initializers/omniauth.rb instead (needed anyway since the

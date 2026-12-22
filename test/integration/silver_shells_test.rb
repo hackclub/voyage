@@ -66,7 +66,9 @@ class SilverShellsTest < ActionDispatch::IntegrationTest
     @player.shell_entries.create!(kind: :arcade_reward, amount: 12, week: Date.new(2026, 12, 7))
 
     get coins_path
-    assert_select ".balance-popover__row", text: /Silver shells\s*12/
+    assert_select ".balance-popover__row", text: /Silver shells/ do
+      assert_select "dd", text: "12"
+    end
     File.write(BODIES.join("shells-popover.html"), css_select(".balance-popover").to_s)
 
     Flipper.disable(:silver_shells)

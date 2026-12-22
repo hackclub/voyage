@@ -126,11 +126,12 @@ module Ui
     end
 
     def icon_button(icon, panel:, label:, **data)
+      topic = { "alerts" => "notifications", "settings" => "settings" }[panel]
       tag.button(type: "button", class: "band__button",
                  aria: { label: label, expanded: false, haspopup: "dialog" },
-                 data: { menu_target: "button", panel: panel, action: "menu#toggle",
+                 data: { help: topic, menu_target: "button", panel: panel, action: "menu#toggle",
                          menu_panel_param: panel, **data }) do
-        render IconComponent.new(icon, class: "band__button-icon")
+        safe_join([ render(IconComponent.new(icon, class: "band__button-icon")), (helpers.help_tip(topic) if topic) ].compact)
       end
     end
 
@@ -150,8 +151,10 @@ module Ui
 
     def render_dock_item(link)
       link_to link.href, class: dock_item_classes(link),
-                        aria: { current: link.active ? "page" : nil }, data: dock_item_data(link) do
-        render(IconComponent.new(link.icon, class: "dock__icon")) + tag.span(link.label, class: "dock__label")
+                        aria: { current: link.active ? "page" : nil },
+                        data: dock_item_data(link).merge(help: link.key) do
+        safe_join([ render(IconComponent.new(link.icon, class: "dock__icon")),
+                    tag.span(link.label, class: "dock__label"), helpers.help_tip(link.key.to_s) ])
       end
     end
 

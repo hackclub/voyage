@@ -4,7 +4,7 @@
   <% categories = @items.group_by(&:kind) %>
 
   <div class="shop-screen__top">
-    <%= render Ui::PageHeaderComponent.new(title: "Shop", dense: true) %>
+    <%= render Ui::PageHeaderComponent.new(title: "Shop", dense: true, help: "shop") %>
 
     <% if @tutorial_stickers %>
       <%= render Ui::PanelComponent.new(tone: :sunken, dense: true, class: "tutorial-stickers shrink-0") do %>

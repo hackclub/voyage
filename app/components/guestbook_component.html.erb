@@ -1,7 +1,10 @@
 <section id="guestbook" class="plate profile__section guestbook <%= "is-locked" if owner? %>" aria-labelledby="profile-guestbook" data-testid="profile-guestbook"
          data-controller="guestbook" data-guestbook-tilt-min-value="<%= TILT_RANGE.min %>" data-guestbook-tilt-max-value="<%= TILT_RANGE.max %>" data-guestbook-margin-value="<%= GuestbookSticker::MARGIN %>">
   <div class="profile__section-head">
-    <h2 id="profile-guestbook" class="pill-heading profile__heading">Guestbook</h2>
+    <div class="flex items-center gap-2">
+      <h2 id="profile-guestbook" class="pill-heading profile__heading">Guestbook</h2>
+      <%= helpers.help_disclosure("guestbook", label: "About the guestbook") %>
+    </div>
     <% if owner? %>
       <button type="button" class="guestbook__lock" aria-pressed="false" aria-label="Move stickers" title="Move stickers"
               data-action="guestbook#toggleLock">

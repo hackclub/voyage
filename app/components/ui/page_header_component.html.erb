@@ -7,6 +7,9 @@
       <h1 class="pill-heading pill-heading--inline headline text-3xl sm:text-4xl">
         <%= title %>
       </h1>
+      <% if help %>
+        <%= helpers.help_disclosure(help, label: "About #{title.downcase}") %>
+      <% end %>
       <% if description.present? %>
         <p class="mt-2 max-w-2xl text-sm font-semibold text-ink-700 <%= "mx-auto" if centered %>"><%= description %></p>
       <% end %>

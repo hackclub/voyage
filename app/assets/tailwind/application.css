@@ -15314,3 +15314,176 @@
     }
   }
 }
+@layer components {
+  [data-help] {
+    position: relative;
+  }
+
+  @media (hover: hover) {
+    [data-help]:not([aria-expanded="true"]):hover > .context-help__tip {
+      opacity: 1;
+      visibility: visible;
+    }
+  }
+
+  [data-help]:not([aria-expanded="true"]):focus-visible > .context-help__tip {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .context-help__tip {
+    position: absolute;
+    top: calc(100% + 0.4rem);
+    left: 0;
+    z-index: 50;
+    width: max-content;
+    max-width: min(16rem, calc(100vw - 2rem));
+    padding: 0.5rem 0.7rem;
+    border: var(--line) solid var(--color-well-300);
+    border-radius: 0.6rem;
+    background: var(--color-paper-50);
+    box-shadow: var(--shadow-soft-sm);
+    color: var(--color-ink-700);
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.4;
+    text-align: left;
+    white-space: normal;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  .band__menu .context-help__tip {
+    right: 0;
+    left: auto;
+  }
+
+  .dock .context-help__tip {
+    top: auto;
+    bottom: calc(100% + 0.4rem);
+  }
+
+  .dock [data-help]:last-child > .context-help__tip {
+    right: 0;
+    left: auto;
+  }
+
+  @media (width < 52rem) {
+    .chrome-help {
+      display: none;
+    }
+  }
+
+  @media (width < 40rem) {
+    .map-weather-help {
+      display: none;
+    }
+  }
+
+  .chrome-help,
+  .map-weather-help {
+    position: relative;
+  }
+
+  .chrome-help > summary,
+  .map-weather-help > summary {
+    list-style: none;
+    cursor: var(--cursor-help);
+  }
+
+  .chrome-help > summary::-webkit-details-marker,
+  .map-weather-help > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .chrome-help[open] > summary > .context-help__tip,
+  .map-weather-help[open] > summary > .context-help__tip {
+    display: none;
+  }
+
+  .chrome-help__panel {
+    position: absolute;
+    top: calc(100% + 0.4rem);
+    left: 0;
+    z-index: 50;
+    display: grid;
+    gap: 0.6rem;
+    width: min(18rem, calc(100vw - 2rem));
+    padding: 0.8rem;
+    color: var(--color-ink-700);
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+
+  .settings-help {
+    color: var(--color-ink-700);
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+
+  .settings-help summary {
+    cursor: var(--cursor-help);
+    font-weight: 600;
+  }
+
+  .settings-help p {
+    margin-block: 0.4rem;
+  }
+
+  .help-disclosure {
+    position: relative;
+    display: inline-block;
+  }
+
+  .help-disclosure > summary {
+    list-style: none;
+    cursor: var(--cursor-help);
+    color: var(--color-ink-700);
+  }
+
+  .help-disclosure > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .help-disclosure[open] > summary > .context-help__tip {
+    display: none;
+  }
+
+  .band__level {
+    position: relative;
+  }
+
+  .band__level .help-disclosure,
+  .band__level .help-disclosure > summary {
+    position: static;
+    display: block;
+  }
+
+  .band__level .band__name {
+    padding-right: 3rem;
+  }
+
+  .band__level .band__level-number {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+
+  .band__level .meter {
+    width: 100%;
+  }
+
+  .band__level .chrome-help__panel,
+  .band__level .context-help__tip {
+    right: 0;
+    left: auto;
+  }
+
+  .emote-bar .context-help__tip {
+    top: 50%;
+    right: calc(100% + 0.5rem);
+    left: auto;
+    transform: translateY(-50%);
+  }
+}

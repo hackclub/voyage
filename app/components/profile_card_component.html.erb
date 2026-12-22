@@ -105,7 +105,10 @@
   </div>
   <% if owner %>
     <div class="profile-card__referral" data-testid="referral-link" data-controller="clipboard" data-clipboard-done-value="Link copied">
-      <span class="caps-label">Referral link</span>
+      <div class="flex items-center gap-2">
+        <span class="caps-label">Referral link</span>
+        <%= helpers.help_disclosure("referral", label: "About your referral link") %>
+      </div>
       <div class="profile-card__referral-field">
         <span class="min-w-0 flex-1 truncate" data-clipboard-target="source"><%= helpers.root_url(ref: user.username) %></span>
         <button type="button" class="profile-card__copy" data-action="clipboard#copy">Copy</button>
