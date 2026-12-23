@@ -3,7 +3,11 @@
 class CommentsComponent < Ui::BaseComponent
   def initialize(comments:, form_url:, remove_path:, field_id:, viewer:, mentioned: ->(_) { [] },
                  total: nil, more_href: nil, compact: false, collapse_after: nil,
-                 maxlength: 500, empty_message: "No comments yet!")
+                 maxlength: 500, empty_message: "No comments yet!", prompt: "Add a comment",
+                 submit_label: "Comment", focus_submit: false)
+    @focus_submit = focus_submit
+    @prompt = prompt
+    @submit_label = submit_label
     @maxlength = maxlength
     @empty_message = empty_message
     @comments = comments
@@ -21,7 +25,7 @@ class CommentsComponent < Ui::BaseComponent
   private
 
   attr_reader :comments, :form_url, :remove_path, :field_id, :viewer, :more_href, :compact,
-              :maxlength, :empty_message
+              :maxlength, :empty_message, :prompt, :submit_label, :focus_submit
 
   def can_write? = viewer.present? && viewer.onboarded?
 

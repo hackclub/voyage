@@ -83,7 +83,8 @@
       <% @unanswered_comments.each do |comment| %>
         <li class="break-words text-sm">
           <%= link_to comment.project.title, review_project_path(comment.project, anchor: dom_id(comment)), class: "link" %>
-          <span class="text-ink-500">· <%= comment.author.display_name %>: <%= comment.body.truncate(120) %></span>
+          <span class="text-ink-500">· <%= comment.author.display_name %>: <%= comment.body.truncate(120) %> ·
+            <time datetime="<%= comment.created_at.iso8601 %>" title="<%= l comment.created_at, format: :long %>"><%= time_ago_in_words(comment.created_at) %> ago</time></span>
         </li>
       <% end %>
     </ul>

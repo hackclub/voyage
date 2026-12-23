@@ -13,15 +13,23 @@ class ReviewCommentsSystemTest < ApplicationSystemTestCase
 
   test "the owner asks under a rejection and a reviewer answers after a reship" do
     sign_in_as @owner
-    visit project_path(@project, anchor: @decision.anchor)
+    visit project_path(@project)
+    screenshot("review_comments_owner_card")
+    within(".outcome") { click_link "Reply" }
     within "#thread_project_event_#{@decision.id}" do
-      find("summary", text: "Add comment").click
-      fill_in "Add a comment", with: "It works on my phone. Which browser did you use?"
-      click_button "Comment"
+      assert_field "Reply", focused: true
+      send_keys "It works on my phone. Which browser did you use?"
+      click_button "Reply"
       assert_text "Which browser did you use?"
       assert_selector "summary", text: "1 comment"
+      assert_button "Reply", focused: true
+      assert_text "Only you and reviewers can read this."
     end
     screenshot("review_comments_owner")
+
+    visit project_path(@project)
+    within(".outcome") { click_link "1 comment" }
+    assert_field "Reply", focused: true
 
     # The reship folds everything before it, which must not hide a thread that needs a reply.
     @project.events.create!(actor: @owner, kind: :reshipped, visibility: :shared, created_at: 1.minute.from_now)
@@ -34,8 +42,9 @@ class ReviewCommentsSystemTest < ApplicationSystemTestCase
     within "#thread_project_event_#{@decision.id}" do
       assert_text "Needs reply"
       screenshot("review_comments_reviewer")
-      fill_in "Add a comment", with: "Firefox."
-      click_button "Comment"
+      assert_text "Only @bramric and reviewers can read this."
+      fill_in "Reply", with: "Firefox."
+      click_button "Reply"
       assert_text "Firefox."
       assert_no_text "Needs reply"
     end
@@ -53,5 +62,11 @@ class ReviewCommentsSystemTest < ApplicationSystemTestCase
     page.execute_script("arguments[0].scrollIntoView({ block: 'center' })", thread)
     screenshot("review_comments_mobile_dark")
     assert page.evaluate_script("arguments[0].scrollWidth <= arguments[0].clientWidth", thread)
+
+    sign_in_as @owner
+    visit project_path(@project)
+    find(".outcome").click_link("1 comment")
+    assert_field "Reply", focused: true
+    screenshot("review_comments_owner_mobile")
   end
 end

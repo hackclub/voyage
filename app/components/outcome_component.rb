@@ -21,7 +21,14 @@ class OutcomeComponent < Ui::BaseComponent
 
   delegate :tier, :glyph, :tone, :headline, :key, :verdict_words,
            :coins, :paid?, :coins_total, :xp_total, :level, :leveled_up?,
-           :badges, :reveal?, :rung, to: :outcome
+           :badges, :reveal?, :rung, :marker, to: :outcome
+
+  def discussable? = marker.discussable_by?(helpers.current_user)
+
+  def reply_label
+    count = marker.review_comments.count
+    count.zero? ? "Reply" : pluralize(count, "comment")
+  end
 
   def wrapper_attrs
     { class: "outcome plate plate__body",

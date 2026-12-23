@@ -46,7 +46,7 @@ class ReviewCommentsController < ApplicationController
   def replace_thread(anchor = @decision.anchor)
     respond_to do |format|
       format.turbo_stream do
-        thread = ReviewThreadComponent.new(decision: @decision, viewer: current_user, open: true)
+        thread = ReviewThreadComponent.new(decision: @decision, viewer: current_user, updated: true)
         render turbo_stream: turbo_stream.replace(helpers.dom_id(@decision, :thread), thread)
       end
       format.html { redirect_to decision_page(anchor) }

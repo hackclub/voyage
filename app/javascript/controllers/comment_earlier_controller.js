@@ -21,5 +21,6 @@ export default class extends Controller {
 
     this.element.open = true
     target.scrollIntoView({ block: "center" })
+    if (target.matches("textarea")) target.focus({ preventScroll: true })
   }
 }

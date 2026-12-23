@@ -13,6 +13,12 @@
           <blockquote class="plate plate--sunken mt-3 whitespace-pre-line px-4 py-3 text-sm
                              leading-relaxed text-ink-700"><%= verdict_words %></blockquote>
         <% end %>
+        <% if discussable? %>
+          <div class="pt-2">
+            <%= render Ui::ButtonComponent.new(:secondary, size: :sm, label: reply_label,
+                  href: "##{ReviewThreadComponent.field_id(marker)}") %>
+          </div>
+        <% end %>
       </div>
     </div>
 
