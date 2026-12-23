@@ -9,7 +9,7 @@ module NotificationsHelper
   }.freeze
 
   def notification_icon(note)
-    tag.span(render(Ui::IconComponent.new(NOTIFICATION_ICONS.fetch(note.kind, :bell))),
+    tag.span(render(Ui::IconComponent.new(NOTIFICATION_ICONS.fetch(note.kind, :bell), width: 18, height: 18)),
              class: "alerts__icon alerts__icon--#{note.kind}", aria: { hidden: true })
   end
 end

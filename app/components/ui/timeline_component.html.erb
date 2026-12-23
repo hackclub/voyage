@@ -36,6 +36,7 @@
             <ol class="mt-4 space-y-0">
               <% older_events.each do |event| %>
                 <%= render Ui::TimelineEntryComponent.new(event: event, reviewable: reviewable?, owner: @owner,
+                      replies: review_replies.fetch(event.id, []),
                       devlogs: devlogs, hour_reviews: hour_reviews,
                       paid_ids: paid_devlog_ids, latest_answered_id: latest_answered_devlog_id) %>
               <% end %>
@@ -46,6 +47,7 @@
 
       <% recent_events.each_with_index do |event, index| %>
         <%= render Ui::TimelineEntryComponent.new(event: event, reviewable: reviewable?, owner: @owner,
+              replies: review_replies.fetch(event.id, []),
               devlogs: devlogs, hour_reviews: hour_reviews,
               paid_ids: paid_devlog_ids, latest_answered_id: latest_answered_devlog_id,
               connected: index != recent_events.size - 1) %>

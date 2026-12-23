@@ -1,0 +1,19 @@
+<% content_for :title, "Edit review note" %>
+<%= render Ui::PanelComponent.new(title: "Edit review note", padded: true) do %>
+  <p class="mb-4 text-sm text-ink-700">
+    This message is visible to the participant. Editing it keeps the original verdict and rewards unchanged.
+  </p>
+  <%= form_with url: review_project_review_note_path(@project, @note), method: :patch,
+        scope: :review_note, class: "space-y-3" do |f| %>
+    <% if @note.errors.any? %>
+      <p role="alert" class="text-sm text-red-700"><%= @note.errors.full_messages.to_sentence %></p>
+    <% end %>
+    <%= render Ui::FieldComponent.new(form: f, name: :body, as: :text_area, rows: 5,
+          label: "Message to participant", required: true, required_note: false, value: @note.body) %>
+    <div class="flex flex-wrap gap-2">
+      <%= render Ui::ButtonComponent.new(:primary, label: "Save note", type: :submit) %>
+      <%= render Ui::ButtonComponent.new(:secondary, label: "Cancel",
+            href: review_project_path(@project, anchor: @note.anchor)) %>
+    </div>
+  <% end %>
+<% end %>

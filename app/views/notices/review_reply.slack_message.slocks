@@ -1,0 +1,3 @@
+header "💬 Reply to a review"
+section "New reply about #{slack_title(project)}:", markdown: true
+section slack_quote(message), markdown: true

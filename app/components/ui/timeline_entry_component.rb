@@ -28,11 +28,12 @@ module Ui
     FIELD_ORDER = %w[title description repo_url demo_url screenshot].freeze
 
     def initialize(event:, connected: true, reviewable: false, devlogs: nil,
-                   hour_reviews: nil, paid_ids: nil, latest_answered_id: nil, owner: nil)
+                   hour_reviews: nil, paid_ids: nil, latest_answered_id: nil, owner: nil, replies: [])
       @event = event
       @connected = connected
       @reviewable = reviewable
       @owner = owner
+      @replies = replies
       @devlogs = devlogs
       @hour_reviews = hour_reviews
       @paid_ids = paid_ids
@@ -42,6 +43,8 @@ module Ui
     private
 
     attr_reader :event
+
+    def can_reply? = event.replyable_by?(helpers.current_user)
 
     def connected? = @connected
 

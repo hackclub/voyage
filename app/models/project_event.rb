@@ -41,6 +41,45 @@ class ProjectEvent < ApplicationRecord
 
   def decision? = approved? || rejected?
 
+  def review_reply? = commented? && shared? && details&.key?("review_event_id")
+
+  def replyable_by?(user)
+    return false unless decision? && shared? && user.present?
+
+    user.id == project.user_id || (user.can_review? && (user.id == actor_id || user.admin?))
+  end
+
+  def note_editable_by?(user)
+    decision? && shared? && user.present? && user.can_review? &&
+      project.user_id != user.id && (actor_id == user.id || user.admin?)
+  end
+
+  # Events are otherwise immutable. Keep the previous text in the audit log and
+  # leave the verdict, timestamp, hours and payout references untouched.
+  def edit_note!(by:, body:)
+    transaction do
+      entry = self.class.lock.find(id)
+      return false unless entry.note_editable_by?(by)
+
+      replacement = entry.dup
+      replacement.body = body.to_s.strip
+      unless replacement.valid?
+        errors.merge!(replacement.errors)
+        self.body = replacement.body
+        return false
+      end
+      return true if entry.body == replacement.body
+
+      details = (entry.details || {}).merge("note_edited_at" => Time.current.iso8601)
+      self.class.where(id: id).update_all(body: replacement.body, details: details)
+      AdminAction.record(actor: by, target: entry, action: "review.note_edited",
+                         changes: { "body" => { "from" => entry.body, "to" => replacement.body } })
+      true
+    end
+  end
+
+  def note_edited? = details&.key?("note_edited_at")
+
   private
 
   def body_required? = commented? || decision? || justified? || flagged? || hours? ||

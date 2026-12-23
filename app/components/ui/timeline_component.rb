@@ -48,7 +48,14 @@ module Ui
                 timeline_filter_groups_value: GROUPS.to_h { |g| [ g.key, g.kinds ] }.to_json } }
     end
 
-    def events = @loaded ||= @events.to_a
+    def loaded_events = @loaded_events ||= @events.to_a
+
+    def events = @loaded ||= loaded_events.reject(&:review_reply?)
+
+    def review_replies
+      @review_replies ||= loaded_events.select(&:review_reply?).sort_by { |event| [ event.created_at, event.id ] }
+                                       .group_by { |event| event.details["review_event_id"] }
+    end
 
     def devlogs
       @devlogs ||= begin

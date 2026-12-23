@@ -21,6 +21,14 @@
       <% if event.internal? %>
         <%= render Ui::BadgeComponent.new("Internal", tone: :grape) %>
       <% end %>
+      <% if event.decision? && event.note_edited? %>
+        <time datetime="<%= event.details["note_edited_at"] %>" class="text-xs text-ink-500"
+              title="<%= l Time.iso8601(event.details["note_edited_at"]), format: :long %>">Edited</time>
+      <% end %>
+      <% if @reviewable && event.note_editable_by?(helpers.current_user) %>
+        <%= link_to "Edit note", helpers.edit_review_project_review_note_path(event.project_id, event),
+              class: "link text-xs" %>
+      <% end %>
       <% if unanswered? %>
         <%= render Ui::BadgeComponent.new("Unreviewed", tone: :gold) %>
       <% end %>
@@ -53,6 +61,33 @@
         Approved for <%= hour_review.approved_hours %>h of the
         <%= hour_review.tracked_hours %>h tracked in this ship.
       </p>
+    <% end %>
+
+    <% if @replies.any? %>
+      <ol class="mt-3 space-y-3 border-l border-ink-200 pl-3">
+        <% @replies.each do |reply| %>
+          <li id="<%= reply.anchor %>">
+            <p class="text-xs text-ink-500">
+              <span class="font-semibold"><%= reply.actor ? helpers.user_link(reply.actor) : Keep::NAME %></span>
+              · <%= time_ago_in_words(reply.created_at) %> ago
+            </p>
+            <p class="mt-1 whitespace-pre-line text-sm text-ink-700"><%= reply.body %></p>
+          </li>
+        <% end %>
+      </ol>
+    <% end %>
+
+    <% if can_reply? %>
+      <details class="mt-3">
+        <summary class="link cursor-pointer text-sm">Reply to review</summary>
+        <%= form_with url: helpers.project_review_replies_path(event.project_id), class: "mt-2 space-y-2" do |f| %>
+          <%= hidden_field_tag :review_event_id, event.id, id: nil %>
+          <%= f.label :body, "Reply", for: "review_reply_#{event.id}", class: "caps-label block" %>
+          <%= text_area_tag :body, nil, id: "review_reply_#{event.id}", rows: 3, maxlength: 5000,
+                required: true, class: "field w-full" %>
+          <%= render Ui::ButtonComponent.new(:secondary, size: :sm, type: :submit, label: "Send reply") %>
+        <% end %>
+      </details>
     <% end %>
 
     <% if event.edited? && diff_rows.any? %>

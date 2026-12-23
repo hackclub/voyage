@@ -187,6 +187,7 @@ Rails.application.routes.draw do
       post :ship
     end
     resources :devlogs, only: [ :create, :edit, :update, :destroy ]
+    resources :review_replies, only: [ :create ]
     resource :devlog_draft, only: :update do
       resources :attachments, only: [ :create, :destroy ], controller: "devlog_draft_attachments"
       resource :preview, only: :show, controller: "devlog_draft_previews"
@@ -207,6 +208,7 @@ Rails.application.routes.draw do
     resources :projects, only: [ :index, :show ] do
       member { post :fetch_hours }
       resources :comments, only: [ :create ]
+      resources :review_notes, only: [ :edit, :update ]
       resource :lapses, only: [ :show ]
       resources :lapse_classifications, only: [ :create ]
       # Drafts too: a reviewer can let a false positive through before the owner ships.
