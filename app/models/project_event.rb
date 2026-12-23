@@ -4,6 +4,7 @@
 class ProjectEvent < ApplicationRecord
   belongs_to :project
   belongs_to :actor, class_name: "User", optional: true
+  has_many :review_comments, inverse_of: :project_event
 
   enum :kind, {
     shipped: 0,      # shipped for the first time
@@ -40,6 +41,13 @@ class ProjectEvent < ApplicationRecord
   def readonly? = persisted?
 
   def decision? = approved? || rejected?
+
+  # project is nil once it's deleted. A tutorial approval is automatic, so no reviewer is behind it.
+  def discussable? = decision? && shared? && project.present? && !project.tutorial?
+
+  def discussable_by?(user)
+    user.present? && discussable? && (user.id == project.user_id || user.can_review?)
+  end
 
   private
 

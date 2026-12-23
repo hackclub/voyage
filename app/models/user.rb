@@ -68,6 +68,8 @@ class User < ApplicationRecord
   has_many :sticker_grants, dependent: :destroy
   has_many :authored_devlog_comments, class_name: "DevlogComment", foreign_key: :author_id,
            dependent: :destroy, inverse_of: :author
+  has_many :authored_review_comments, class_name: "ReviewComment", foreign_key: :author_id,
+           dependent: :destroy, inverse_of: :author
 
   include StoredShareCard
 

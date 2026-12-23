@@ -1,0 +1,23 @@
+<div class="mt-2" id="<%= helpers.dom_id(decision, :thread) %>">
+  <details <%= "open" if open %>>
+    <summary class="cursor-pointer text-sm">
+      <span class="link"><%= label %></span>
+      <% if needs_reply? %>
+        <%= render Ui::BadgeComponent.new("Needs reply", tone: :gold) %>
+      <% end %>
+    </summary>
+    <div class="mt-3">
+      <%= render CommentsComponent.new(
+            comments: comments, viewer: viewer, compact: true,
+            form_url: helpers.review_decision_comments_path(decision),
+            remove_path: ->(comment) { helpers.review_decision_comment_path(decision, comment) },
+            field_id: "review_decision_#{decision.id}_comment_body",
+            maxlength: ReviewComment::MAX_LENGTH, empty_message: nil,
+            placeholder: "Only reviewers and the member can read this") %>
+    </div>
+  </details>
+  <% if needs_reply? %>
+    <%= render Ui::ButtonComponent.new(:ghost, size: :sm, method: :patch, label: "No reply needed",
+          href: helpers.dismiss_review_decision_comment_path(decision, comments.last)) %>
+  <% end %>
+</div>

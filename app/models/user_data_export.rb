@@ -57,6 +57,7 @@ class UserDataExport
       coin_history: rows(user.ledger_entries.order(:id), LEDGER_FIELDS),
       shop_orders: rows(user.shop_orders.order(:id), ORDER_FIELDS),
       devlog_comments: rows(user.authored_devlog_comments.order(:id), COMMENT_FIELDS + %w[devlog_id]),
+      review_comments: rows(user.authored_review_comments.order(:id), COMMENT_FIELDS + %w[project_event_id]),
       profile_notes_written: rows(user.authored_profile_comments.order(:id), COMMENT_FIELDS + %w[user_id]),
       follows: user.follows.order(:id).map { { type: it.followable_type, id: it.followable_id, at: it.created_at } },
       likes: user.likes.order(:id).map { { type: it.likeable_type, id: it.likeable_id, at: it.created_at } },

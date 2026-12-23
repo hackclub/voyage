@@ -1,0 +1,7 @@
+header "💬 New review comment"
+if to_owner
+  section "Psst... a reviewer left you a private comment on the review of #{slack_title(project)}:", markdown: true
+else
+  section "Psst... #{slack_escape(author.display_name)} left a comment on the review of #{slack_title(project)}:", markdown: true
+end
+section slack_quote(message), markdown: true

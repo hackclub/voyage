@@ -28,8 +28,10 @@ module Ui
     FIELD_ORDER = %w[title description repo_url demo_url screenshot].freeze
 
     def initialize(event:, connected: true, reviewable: false, devlogs: nil,
-                   hour_reviews: nil, paid_ids: nil, latest_answered_id: nil, owner: nil)
+                   hour_reviews: nil, paid_ids: nil, latest_answered_id: nil, owner: nil,
+                   review_comments: {})
       @event = event
+      @review_comments = review_comments
       @connected = connected
       @reviewable = reviewable
       @owner = owner

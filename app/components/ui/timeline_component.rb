@@ -65,6 +65,11 @@ module Ui
       end
     end
 
+    def review_comments
+      @review_comments ||= ReviewComment.where(project_event_id: events.select(&:decision?).map(&:id))
+                                        .with_authors.includes(project_event: :project).oldest_first.group_by(&:project_event_id)
+    end
+
     def paid_devlog_ids
       @paid_devlog_ids ||= Devlog.paid_ids(devlogs.keys)
     end
@@ -82,15 +87,17 @@ module Ui
 
     def older_events
       @older_events ||= if @since.present?
-        events.select { |event| event.created_at < @since }.reject { |event| pending_devlog?(event) }
+        events.select { |event| event.created_at < @since }.reject { |event| unfolded?(event) }
       elsif @recent.present? && events.size > @recent
-        events[0...-@recent].reject { |event| pending_devlog?(event) }
+        events[0...-@recent].reject { |event| unfolded?(event) }
       else
         []
       end
     end
 
     def recent_events = events - older_events
+
+    def unfolded?(event) = pending_devlog?(event) || review_comments[event.id]&.last&.awaiting_reply?
 
     def pending_devlog?(event)
       event.devlogged? && devlogs[event.details&.dig("devlog_id")]&.pending?

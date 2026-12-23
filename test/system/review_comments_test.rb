@@ -1,0 +1,43 @@
+# frozen_string_literal: true
+
+require "application_system_test_case"
+
+class ReviewCommentsSystemTest < ApplicationSystemTestCase
+  setup do
+    @owner = create_user(username: "bramric")
+    @reviewer = create_reviewer(username: "hornet")
+    @project = create_shipped_project(user: @owner, title: "Tide Clock")
+    @project.reject!(reviewer: @reviewer, reason: "The demo link is broken.")
+    @decision = @project.events.rejected.sole
+  end
+
+  test "the owner asks under a rejection and a reviewer answers after a reship" do
+    sign_in_as @owner
+    visit project_path(@project, anchor: @decision.anchor)
+    within "#thread_project_event_#{@decision.id}" do
+      find("summary", text: "Add comment").click
+      fill_in "Add a comment", with: "It works on my phone. Which browser did you use?"
+      click_button "Comment"
+      assert_text "Which browser did you use?"
+      assert_selector "summary", text: "1 comment"
+    end
+    screenshot("review_comments_owner")
+
+    # The reship folds everything before it, which must not hide a thread that needs a reply.
+    @project.events.create!(actor: @owner, kind: :reshipped, visibility: :shared, created_at: 1.minute.from_now)
+    sign_in_as @reviewer
+    visit review_root_path
+    assert_text "Unanswered comments"
+    screenshot("review_comments_queue")
+    click_link "Tide Clock", match: :first
+
+    within "#thread_project_event_#{@decision.id}" do
+      assert_text "Needs reply"
+      screenshot("review_comments_reviewer")
+      fill_in "Add a comment", with: "Firefox."
+      click_button "Comment"
+      assert_text "Firefox."
+      assert_no_text "Needs reply"
+    end
+  end
+end
