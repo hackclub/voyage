@@ -30,7 +30,7 @@
     <%= form_with url: form_url, method: :post, class: "comment-form" do %>
       <label class="sr-only" for="<%= field_id %>">Add a comment</label>
       <%= render Ui::InputComponent.new(name: :body, as: :text_area, id: field_id, rows: compact ? 1 : 2,
-            maxlength: maxlength, placeholder: placeholder) %>
+            maxlength: maxlength, placeholder: "Add a comment…") %>
       <%= render Ui::ButtonComponent.new(:secondary, size: :sm, label: "Comment", type: :submit, burst: 1) %>
     <% end %>
   <% end %>

@@ -40,4 +40,18 @@ class ReviewCommentsSystemTest < ApplicationSystemTestCase
       assert_no_text "Needs reply"
     end
   end
+
+  test "the thread fits a phone in dark mode" do
+    @decision.review_comments.create!(author: @owner, body: "It works on my phone. #{'verylongword' * 12}")
+    sign_in_as @reviewer
+    execute_script("document.cookie = 'theme=dark; path=/'")
+    page.current_window.resize_to(MobileViewport::WIDTH, MobileViewport::HEIGHT)
+    visit review_project_path(@project, anchor: @decision.anchor)
+
+    assert_selector "html[data-theme='dark']"
+    thread = find("#thread_project_event_#{@decision.id}")
+    page.execute_script("arguments[0].scrollIntoView({ block: 'center' })", thread)
+    screenshot("review_comments_mobile_dark")
+    assert page.evaluate_script("arguments[0].scrollWidth <= arguments[0].clientWidth", thread)
+  end
 end

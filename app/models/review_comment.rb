@@ -31,14 +31,17 @@ class ReviewComment < ApplicationRecord
 
   def removable_by?(someone) = someone.present? && (someone.id == author_id || someone.admin?)
 
-  # True when the same person wrote the comment before this one and nobody has dealt with it yet.
+  # True when the same person wrote the comment before this one within the hour and nobody has dealt with it yet.
   def follow_up?
     previous = project_event.review_comments.where.not(id: id).oldest_first.last
-    previous.present? && previous.author_id == author_id && previous.dismissed_at.nil?
+    previous.present? && previous.author_id == author_id && previous.dismissed_at.nil? &&
+      previous.created_at > 1.hour.ago
   end
 
+  def mentioned_ids = @mentioned_ids ||= Mentions.users_in(body).ids
+
   def recipients
-    reviewer_ids = Mentions.users_in(body).ids
+    reviewer_ids = mentioned_ids
     if by_owner?
       reviewer_ids += [ project_event.actor_id, *project_event.review_comments.pluck(:author_id) ]
     end

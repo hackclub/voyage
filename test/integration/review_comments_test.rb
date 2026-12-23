@@ -46,6 +46,32 @@ class ReviewCommentsTest < ActionDispatch::IntegrationTest
 
     assert_empty slack_categories { comment_on(@decision, "And on my laptop.") }
     assert_equal 2, @reviewer.notifications.count
+    assert_equal [ "reviewer" ], slack_categories { comment_on(@decision, "@quirrel can you check?") }
+
+    travel 2.days do
+      sign_in_as @owner
+      assert_equal %w[reviewer reviewer], slack_categories { comment_on(@decision, "Any news? @quirrel") }
+    end
+  end
+
+  test "a removed comment leaves the bell, and so does every comment once the project is deleted" do
+    sign_in_as @owner
+    comment_on(@decision, "Wrong thread, sorry.")
+    comment_on(@decision, "Is the demo fine now?")
+    delete review_decision_comment_path(@decision, @decision.review_comments.oldest_first.first)
+
+    sign_in_as @reviewer
+    get notifications_path
+    assert_no_match(/Wrong thread/, response.body)
+    assert_match(/Is the demo fine now/, response.body)
+
+    @project.update_columns(deleted_at: Time.current)
+    get notifications_path
+    assert_response :success
+    assert_no_match(/Is the demo fine now/, response.body)
+    assert_unanswered(nil)
+    comment_on(@decision, "Too late.")
+    assert_response :not_found
   end
 
   test "other members can't read, write or be told about a thread" do
@@ -63,7 +89,6 @@ class ReviewCommentsTest < ActionDispatch::IntegrationTest
     patch dismiss_review_decision_comment_path(@decision, comment)
     assert_response :not_found
     assert_equal [ comment ], @decision.review_comments.to_a
-
   end
 
   test "the public page of an approved project shows no thread" do

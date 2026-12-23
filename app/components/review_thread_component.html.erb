@@ -12,8 +12,8 @@
             form_url: helpers.review_decision_comments_path(decision),
             remove_path: ->(comment) { helpers.review_decision_comment_path(decision, comment) },
             field_id: "review_decision_#{decision.id}_comment_body",
-            maxlength: ReviewComment::MAX_LENGTH, empty_message: nil,
-            placeholder: "Only reviewers and the member can read this") %>
+            maxlength: ReviewComment::MAX_LENGTH, empty_message: nil) %>
+      <p class="mt-1 text-xs text-ink-500">Only reviewers and the member can read this.</p>
     </div>
   </details>
   <% if needs_reply? %>

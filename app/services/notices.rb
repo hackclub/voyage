@@ -130,7 +130,7 @@ module Notices
                      project: project, message: text, to_reviewer: to_reviewer)
     end
 
-    # The bell row is written for every comment, but Slack only hears the first of several in a row.
+    # The bell row is written for every comment. Slack only hears the first of several in a row, unless one mentions the reader.
     def review_comment(comment)
       project = comment.project
       quiet = comment.follow_up?
@@ -141,8 +141,8 @@ module Notices
         path = to_owner ? routes.project_path(project, anchor: anchor) : routes.review_project_path(project, anchor: anchor)
         title = "#{to_owner ? 'A reviewer' : comment.author.display_name} commented on the review of #{project.title}"
 
-        bell(user, :message, project, title, comment.body, path)
-        next if quiet
+        bell(user, :message, comment, title, comment.body, path)
+        next if quiet && comment.mentioned_ids.exclude?(user.id)
 
         Notice.deliver(user: user, category: to_owner ? :verdict : :reviewer, template: :review_comment, path: path,
                        project: project, author: comment.author, message: comment.body, to_owner: to_owner)

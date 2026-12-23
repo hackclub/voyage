@@ -81,7 +81,7 @@
   <%= render Ui::PanelComponent.new(title: "Unanswered comments", class: "mt-4", padded: true) do %>
     <ul class="space-y-3">
       <% @unanswered_comments.each do |comment| %>
-        <li class="text-sm">
+        <li class="break-words text-sm">
           <%= link_to comment.project.title, review_project_path(comment.project, anchor: dom_id(comment)), class: "link" %>
           <span class="text-ink-500">· <%= comment.author.display_name %>: <%= comment.body.truncate(120) %></span>
         </li>
