@@ -43,7 +43,7 @@ class MarkdownText
   def self.render_announcement(text)
     return "".html_safe if text.blank?
 
-    sanitize_admin(announcement_parser.render(text.to_s))
+    HackclubEmoji.render_html(sanitize_admin(announcement_parser.render(text.to_s)))
   end
 
   # filter_html is not a sanitizer, so the output is also allowlisted.
@@ -61,7 +61,8 @@ class MarkdownText
   def self.render(text)
     return "".html_safe if text.blank?
 
-    SANITIZER.sanitize(parser.render(text.to_s), tags: SAFE_TAGS, attributes: SAFE_ATTRIBUTES).html_safe
+    html = SANITIZER.sanitize(parser.render(text.to_s), tags: SAFE_TAGS, attributes: SAFE_ATTRIBUTES)
+    HackclubEmoji.render_html(html)
   end
 
   # `safe_links_only` drops relative links, so a link to another imported file (`setup.md`) becomes the
@@ -72,7 +73,7 @@ class MarkdownText
     return "".html_safe if text.blank?
 
     linked = text.to_s.gsub(DOC_LINK) { "[#{$1}](/guides/#{File.basename($2).downcase}#{$3})" }
-    sanitize_admin(document_parser.render(linked))
+    HackclubEmoji.render_html(sanitize_admin(document_parser.render(linked)))
   end
 
   def self.document_headings(text)

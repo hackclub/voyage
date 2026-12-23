@@ -31,10 +31,10 @@
   <% end %>
   <%= content_tag (preview ? :p : :h1), "@#{user.username}", class: "profile-card__name" %>
   <% if preview || user.tagline.present? %>
-    <%= tag.p user.tagline, class: "profile-card__tagline", hidden: user.tagline.blank?, data: preview_target("tagline") %>
+    <%= tag.p HackclubEmoji.render(user.tagline), class: "profile-card__tagline", hidden: user.tagline.blank?, data: preview_target("tagline") %>
   <% end %>
   <% if preview || user.bio.present? %>
-    <%= tag.p user.bio, class: "profile-card__bio", hidden: user.bio.blank?, data: preview_target("bio") %>
+    <%= tag.p HackclubEmoji.render(user.bio), class: "profile-card__bio", hidden: user.bio.blank?, data: preview_target("bio") %>
   <% end %>
 
   <div class="profile-card__level">
