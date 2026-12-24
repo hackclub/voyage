@@ -89,6 +89,7 @@ class ArcadeSystemTest < ApplicationSystemTestCase
     assert_selector ".map-panel[data-region=arcade]", text: "Fairgrounds"
     assert_framed WorldMap::ARCADE_FRAME
     assert_equal [ "Not played" ] * 4, all(".arcade__tile [data-field=best]").map(&:text)
+    assert_selector ".arcade__limit", text: "0 / #{ShellEntry::WEEKLY_CAP}"
     screenshot "arcade/islet-1440-list"
 
     stub_games
@@ -140,6 +141,8 @@ class ArcadeSystemTest < ApplicationSystemTestCase
     board.execute_script("this.dispatchEvent(new CustomEvent('arcade:finished', { bubbles: true, detail: arguments[0] }))", detail)
     assert_selector ".arcade__game[data-game=tide] [data-field=best]", visible: :all, text: "730"
     assert_selector ".toast.toast--success", text: "+7 silver shells"
+    assert_selector ".band__chip--shells", text: "7"
+    assert_selector ".arcade__limit", visible: :all, text: "7 / #{ShellEntry::WEEKLY_CAP}"
     screenshot "arcade/islet-1440-shells-toast"
     run = @player.arcade_runs.sole
     assert_equal [ "tide", 730, 19, true ], [ run.game, run.score, run.moves, run.won ]
@@ -246,8 +249,8 @@ class ArcadeSystemTest < ApplicationSystemTestCase
 end
 
 class ArcadeMobileSystemTest < ApplicationSystemTestCase
-  setup { Flipper.enable(:fairgrounds) }
-  teardown { Flipper.disable(:fairgrounds) }
+  setup { [ :fairgrounds, :silver_shells ].each { Flipper.enable(it) } }
+  teardown { [ :fairgrounds, :silver_shells ].each { Flipper.disable(it) } }
 
   include ArcadeSteps
 
@@ -262,6 +265,7 @@ class ArcadeMobileSystemTest < ApplicationSystemTestCase
     visit "/map/arcade"
     assert_framed WorldMap::ARCADE_NARROW
     assert_selector ".arcade__tile", count: 4
+    assert_selector ".arcade__limit", text: "0 / #{ShellEntry::WEEKLY_CAP}"
     find(".arcade__tile[data-game=tide]").execute_script("this.scrollIntoView({ block: 'center' })")
     screenshot "arcade/islet-390-list"
 

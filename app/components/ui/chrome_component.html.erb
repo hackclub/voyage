@@ -64,7 +64,7 @@
               <% if shells %>
                 <div class="balance-popover__row">
                   <dt>Silver shells</dt>
-                  <dd class="tally"><%= helpers.currency_icon(:shell) %> <%= number_with_delimiter(shells) %></dd>
+                  <dd class="tally"><%= helpers.currency_icon(:shell) %> <span data-shell-balance><%= number_with_delimiter(shells) %></span></dd>
                 </div>
               <% end %>
               <div class="balance-popover__row">
@@ -80,11 +80,16 @@
             <p class="balance-popover__rule"><%= streak_rule %><%= helpers.guide_link "currency", "Currency guide", class: "mt-1 block" %></p>
           </div>
         </div>
-        <% if spendable_gems.positive? %>
-          <%= render Ui::BadgeComponent.new(tone: :grape, class: "chip--lg band__chip band__chip--gems") do %>
-            <%= helpers.currency_icon(:gem) %>
-            <span class="tally"><%= number_with_delimiter(spendable_gems) %></span>
-            <span class="sr-only"><%= "gem".pluralize(spendable_gems) %></span>
+        <%= render Ui::BadgeComponent.new(tone: :grape, class: "chip--lg band__chip band__chip--gems") do %>
+          <%= helpers.currency_icon(:gem) %>
+          <span class="tally"><%= number_with_delimiter(spendable_gems) %></span>
+          <span class="sr-only"><%= "gem".pluralize(spendable_gems) %></span>
+        <% end %>
+        <% if shells %>
+          <%= render Ui::BadgeComponent.new(tone: :sky, class: "chip--lg band__chip band__chip--shells") do %>
+            <%= helpers.currency_icon(:shell) %>
+            <span class="tally" data-shell-balance><%= number_with_delimiter(shells) %></span>
+            <span class="sr-only">silver shells</span>
           <% end %>
         <% end %>
         <% if streak.positive? %>

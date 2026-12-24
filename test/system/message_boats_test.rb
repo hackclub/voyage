@@ -185,7 +185,7 @@ class MessageBoatsSystemTest < ApplicationSystemTestCase
     within("#boat-purchase") { click_on "Buy" }
     assert_text "You bought a message boat."
     assert_selector "#arcade-panel-booth", text: "Owned: 1"
-    assert_selector ".map-panel[data-region=arcade] [data-arcade-target=balance]", text: "40"
+    assert_selector ".map-panel[data-region=arcade] [data-shell-balance]", text: "40"
     assert_equal [ 40, 1 ], [ @member.shells, @member.reload.message_boats_owned ]
     screenshot "message-boats/prize-booth-1440"
     resize_viewport(MobileViewport::WIDTH, MobileViewport::HEIGHT)

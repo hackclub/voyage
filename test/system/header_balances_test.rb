@@ -27,7 +27,8 @@ class HeaderBalancesTest < ApplicationSystemTestCase
 
     visit shop_path
     assert_selector ".band__chip--coins", text: earned.to_s
-    assert_no_selector ".band__chip--gems"
+    assert_selector ".band__chip--gems", text: "0"
+    assert_no_selector ".band__chip--shells"
     assert_no_selector ".band__chip--streak"
     shot "before_1440", 1440, 900
     shot "before_390", 390, 844
@@ -144,7 +145,25 @@ class HeaderBalancesTest < ApplicationSystemTestCase
     visit shop_path
     open_popover
     within(".balance-popover") { assert_row "Silver shells", 42 }
+    assert_selector ".band__chip--shells", text: "42"
     shot "popover_shells_1440", 1440, 900
+
+    LedgerEntry.grant!(user: @buyer, kind: :granted, coins: 500, reason: "Wide balance")
+    @buyer.update_columns(streak_days: 120)
+    # The map adds the weather chip to the menu's side of the bar.
+    visit overview_path
+    assert_selector ".band .map-weather__chip"
+    [ 1440, 1280, 1152, 1024, 960, 832, 390 ].each do |width|
+      shot "shells_#{width}", width, 900
+      left, right = page.evaluate_script(<<~JS)
+        [...document.querySelectorAll(".band__side")].map((side) => {
+          const boxes = [...side.children].map((child) => child.getBoundingClientRect()).filter((box) => box.width)
+          return { left: Math.min(...boxes.map((box) => box.left)), right: Math.max(...boxes.map((box) => box.right)) }
+        })
+      JS
+      assert_operator left["right"], :<=, right["left"], "the balances overlap the menu at #{width}px"
+      assert_operator right["right"], :<=, width, "the menu leaves the page at #{width}px"
+    end
   ensure
     Flipper.disable(:fairgrounds)
     Flipper.disable(:silver_shells)

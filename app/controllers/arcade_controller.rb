@@ -49,8 +49,9 @@ class ArcadeController < ApplicationController
              best: best && { score: best.score, moves: best.moves, won: best.won } }
     body[:outcome] = saved.outcome if saved.outcome
     if shells
-      body.merge!(shells: shells, shell_balance: current_user.shells,
-                  shells_left_this_week: ShellEntry::WEEKLY_CAP - ShellEntry.earned_this_week(current_user))
+      earned = ShellEntry.earned_this_week(current_user)
+      body.merge!(shells: shells, shell_balance: current_user.shells, shells_earned_this_week: earned,
+                  shells_left_this_week: ShellEntry::WEEKLY_CAP - earned)
     end
     render json: body
   rescue ArcadePlay::Conflict, ActiveRecord::RecordNotUnique
