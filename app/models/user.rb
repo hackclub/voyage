@@ -112,7 +112,7 @@ class User < ApplicationRecord
     available = sanitize_sql_array([ <<~SQL.squish, { returned: returned, tutorial: ShopItem::TUTORIAL_PRICE } ])
       ((SELECT COALESCE(SUM(ledger_entries.coins), 0) FROM ledger_entries WHERE ledger_entries.user_id = users.id)
       - (SELECT COALESCE(SUM(shop_orders.total_coins), 0) FROM shop_orders
-         WHERE shop_orders.user_id = users.id AND shop_orders.status NOT IN (:returned)
+         WHERE shop_orders.user_id = users.id AND (shop_orders.status NOT IN (:returned) OR shop_orders.coins_kept)
            AND shop_orders.shop_item_id NOT IN (#{TUTORIAL_ITEM_IDS_SQL}))
       - CASE WHEN users.tutorial_reward_declined_at IS NOT NULL OR EXISTS (
           SELECT 1 FROM shop_orders WHERE shop_orders.user_id = users.id

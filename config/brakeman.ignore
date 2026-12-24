@@ -129,20 +129,20 @@
     {
       "warning_type": "SQL Injection",
       "warning_code": 0,
-      "fingerprint": "b61c40dd287fb5908ade1197e261a0a2d9a154486b41a3276ecfccab8961622d",
+      "fingerprint": "99d0b807c90029d3f3f665b8818c5cf50384a552aaabaa22c62a081d1649c10b",
       "check_name": "SQL",
       "message": "Possible SQL injection",
       "file": "app/models/user.rb",
-      "line": 114,
+      "line": 125,
       "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
-      "code": "Arel.sql(\"#{available} - LEAST(#{over}, GREATEST(#{available}, 0))\")",
+      "code": "Arel.sql(\"#{sanitize_sql_array([\"((SELECT COALESCE(SUM(ledger_entries.coins), 0) FROM ledger_entries WHERE ledger_entries.user_id = users.id)\\n- (SELECT COALESCE(SUM(shop_orders.total_coins), 0) FROM shop_orders\\n   WHERE shop_orders.user_id = users.id AND (shop_orders.status NOT IN (:returned) OR shop_orders.coins_kept)\\n     AND shop_orders.shop_item_id NOT IN (#{\"SELECT shop_items.id FROM shop_items WHERE shop_items.tutorial_reward\"}))\\n- CASE WHEN users.tutorial_reward_declined_at IS NOT NULL OR EXISTS (\\n    SELECT 1 FROM shop_orders WHERE shop_orders.user_id = users.id\\n      AND shop_orders.shop_item_id IN (#{\"SELECT shop_items.id FROM shop_items WHERE shop_items.tutorial_reward\"})) THEN :tutorial ELSE 0 END)\\n\".squish, { :returned => ([:BRAKEMAN_SAFE_LITERAL, :BRAKEMAN_SAFE_LITERAL, :BRAKEMAN_SAFE_LITERAL]), :tutorial => (ShopItem::TUTORIAL_PRICE) }])} - LEAST(#{\"(SELECT GREATEST(#{LedgerEntry.sum_of_kinds_sql([\"slack_drop\", \"rainbow_pot\", \"weekly_quest\", \"weekly_quest_reversed\", \"circuit_completed\", \"circuit_reversed\"])} - FLOOR(#{LedgerEntry.sum_of_kinds_sql([\"approved\", \"approval_reversed\", \"devlogged\", \"devlog_reversed\"])} * #{15} / 100.0)::integer, 0) FROM ledger_entries WHERE ledger_entries.user_id = users.id)\"}, GREATEST(#{sanitize_sql_array([\"((SELECT COALESCE(SUM(ledger_entries.coins), 0) FROM ledger_entries WHERE ledger_entries.user_id = users.id)\\n- (SELECT COALESCE(SUM(shop_orders.total_coins), 0) FROM shop_orders\\n   WHERE shop_orders.user_id = users.id AND (shop_orders.status NOT IN (:returned) OR shop_orders.coins_kept)\\n     AND shop_orders.shop_item_id NOT IN (#{\"SELECT shop_items.id FROM shop_items WHERE shop_items.tutorial_reward\"}))\\n- CASE WHEN users.tutorial_reward_declined_at IS NOT NULL OR EXISTS (\\n    SELECT 1 FROM shop_orders WHERE shop_orders.user_id = users.id\\n      AND shop_orders.shop_item_id IN (#{\"SELECT shop_items.id FROM shop_items WHERE shop_items.tutorial_reward\"})) THEN :tutorial ELSE 0 END)\\n\".squish, { :returned => ([:BRAKEMAN_SAFE_LITERAL, :BRAKEMAN_SAFE_LITERAL, :BRAKEMAN_SAFE_LITERAL]), :tutorial => (ShopItem::TUTORIAL_PRICE) }])}, 0))\")",
       "render_path": null,
       "location": {
         "type": "method",
         "class": "User",
         "method": "User.spendable_coins_sql"
       },
-      "user_input": "LedgerEntry.sum_of_kinds_sql(LedgerEntry::EXTRA_KINDS)",
+      "user_input": "LedgerEntry.sum_of_kinds_sql([\"slack_drop\", \"rainbow_pot\", \"weekly_quest\", \"weekly_quest_reversed\", \"circuit_completed\", \"circuit_reversed\"])",
       "confidence": "High",
       "cwe_id": [
         89

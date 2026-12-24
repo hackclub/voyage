@@ -52,6 +52,42 @@ class ShopOrderStatusTest < ApplicationSystemTestCase
     screenshot "inventory_order_rejected"
   end
 
+  test "rejecting returns the coins unless the do-not-return box is ticked" do
+    LedgerEntry.grant!(user: @buyer, kind: :approved, coins: 100)
+    assert_equal 40, spendable_coins_of(@buyer)
+
+    sign_in_as create_user(name: "Iselda", role: :fulfiller)
+    visit fulfilment_order_path(@order)
+    assert_unchecked_field "keep_coins"
+    fill_in "reject_note", with: "Duplicate order."
+    accept_confirm { click_on "Reject order" }
+    assert_text "Rejected."
+
+    assert @order.reload.rejected?
+    refute @order.coins_kept
+    assert_equal 0, @buyer.reload.spent_coins
+    assert_equal 100, spendable_coins_of(@buyer)
+  end
+
+  test "rejecting with the do-not-return box ticked keeps the coins spent" do
+    LedgerEntry.grant!(user: @buyer, kind: :approved, coins: 100)
+
+    sign_in_as create_user(name: "Iselda", role: :fulfiller)
+    visit fulfilment_order_path(@order)
+    fill_in "reject_note", with: "Address is undeliverable."
+    check "Do not return coins"
+    find("#reject_form").scroll_to(:center)
+    screenshot "fulfilment_order_reject_keep_coins"
+    accept_confirm { click_on "Reject order" }
+    assert_text "Rejected."
+
+    assert @order.reload.rejected?
+    assert @order.coins_kept
+    assert_equal 60, @buyer.reload.spent_coins
+    assert_equal 40, spendable_coins_of(@buyer)
+    screenshot "fulfilment_order_rejected_coins_kept"
+  end
+
   test "a member without a verified ID sees why they can't buy, not a checkout" do
     item = ShopItem.create!(name: "Trail Compass", tier: :micro, kind: :fun)
     item.shop_item_regions.create!(region: :usa, hours: 1)
@@ -91,5 +127,9 @@ class ShopOrderStatusTest < ApplicationSystemTestCase
     click_on "Next order →"
     assert_current_path fulfilment_order_path(later)
     assert_button "Mark fulfilled"
+  end
+
+  def spendable_coins_of(user)
+    User.with_spendable_coins.find(user.id).selected_spendable_coins
   end
 end

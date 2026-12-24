@@ -143,7 +143,7 @@ module Fulfilment
       note = params.expect(shop_order: [ :external_note ])[:external_note].to_s.strip
       return redirect_to fulfilment_order_path(@order), alert: "Give a reason for the rejection." if note.empty?
 
-      rejected = @order.reject!(actor: current_user, note: note)
+      rejected = @order.reject!(actor: current_user, note: note, keep_coins: params[:keep_coins] == "1")
       Notices.order_rejected(@order) if rejected
       transition(rejected, "Rejected.", "That order is already closed.")
     end
