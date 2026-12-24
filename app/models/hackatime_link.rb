@@ -12,8 +12,6 @@ class HackatimeLink < ApplicationRecord
   validates :hackatime_project_name, presence: true, length: { maximum: 255 },
             uniqueness: { scope: :project_id, case_sensitive: true,
                           message: "is already linked to this project" }
-  # Hackatime's stats endpoint reads a comma as a separator between project names.
-  validates :hackatime_project_name, format: { without: /,/, message: "cannot contain a comma" }
   validates :counted_seconds, numericality: { greater_than_or_equal_to: 0, only_integer: true }
   validate :not_linked_to_another_project
   before_destroy :keep_if_reviewed

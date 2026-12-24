@@ -64,7 +64,7 @@ module Hackatime
 
       params = { total_seconds: true }
       params[:filter_by_category] = Array(categories).join(",") if categories.present?
-      params[:filter_by_project] = Array(projects).join(",") if projects.present?
+      params[:filter_by_project] = project_filter(projects) if projects.present?
       params[:start_date] = bound(start_date) if start_date.present?
       params[:end_date] = bound(end_date) if end_date.present?
 
@@ -79,7 +79,7 @@ module Hackatime
     def language_seconds(account, projects:, start_date: nil, end_date: nil)
       raise Error, "no Hackatime account id" if account.blank?
 
-      params = { features: "languages", filter_by_project: Array(projects).join(",") }
+      params = { features: "languages", filter_by_project: project_filter(projects) }
       params[:start_date] = bound(start_date) if start_date.present?
       params[:end_date] = bound(end_date) if end_date.present?
 
@@ -108,6 +108,13 @@ module Hackatime
     private
 
     def bound(value) = value.respond_to?(:hour) ? value.utc.iso8601 : value.to_date.iso8601
+
+    # Hackatime splits a string filter on commas, but matches each name in a list (`filter_by_project[]`) whole.
+    # The list form isn't in its docs, so it is only sent when a name needs it.
+    def project_filter(projects)
+      names = Array(projects)
+      names.any? { |name| name.include?(",") } ? names : names.join(",")
+    end
 
     def extract_projects(body)
       case body
