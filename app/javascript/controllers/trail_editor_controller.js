@@ -99,7 +99,7 @@ export default class extends Controller {
     this.selected.fields.querySelector("input[type=text]")?.focus()
   }
 
-  // Publishing needs two ship steps per route.
+  // Publishing needs one ship step per route.
   randomize() {
     const existing = this.visible(this.stepTargets).length + this.visible(this.pathTargets).length
     if (existing && !confirm("Replace the whole trail with random steps?")) return
@@ -120,10 +120,10 @@ export default class extends Controller {
     const [before, ...rest] = this.lists()
     if (pathCount) {
       this.fillList(before, 1, this.between(0, 2), extras)
-      rest.slice(0, -1).forEach((list) => this.fillList(list, 1, this.between(1, 2), extras))
+      rest.slice(0, -1).forEach((list) => this.fillList(list, 0, this.between(1, 2), extras))
       this.fillList(rest.at(-1), 0, this.between(0, 2), extras)
     } else {
-      this.fillList(before, 2, this.between(2, 4), extras)
+      this.fillList(before, 1, this.between(2, 4), extras)
     }
     this.changed()
   }
@@ -299,7 +299,7 @@ export default class extends Controller {
 
     const problems = []
     if (paths.length === 1) problems.push("A fork needs at least two paths.")
-    if (fewest < 2) problems.push("Every route needs at least two ship-a-project steps.")
+    if (fewest < 1) problems.push("Every route needs at least one ship-a-project step.")
     if (this.visible(this.stepTargets).some((step) => step.dataset.prize === "true" &&
       step.querySelector("[data-trail-editor-title]").textContent === "Empty prize")) {
       problems.push("A prize has nothing in it.")

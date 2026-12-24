@@ -15,7 +15,13 @@ class AdminCampaignEditorTest < ApplicationSystemTestCase
   test "a new path and a step moved onto it save in one submit" do
     visit edit_admin_campaign_path(@campaign)
     assert_no_selector ".trail-branch"
-    assert_selector ".trail-inspector__problems", text: "at least two ship-a-project steps"
+    assert_no_selector ".trail-inspector__problems li"
+
+    find(".trail-node", text: "Ship a game").click
+    select "Write devlogs", from: "Action"
+    assert_selector ".trail-inspector__problems", text: "at least one ship-a-project step"
+    select "Ship a project", from: "Action"
+    assert_no_selector ".trail-inspector__problems li"
 
     click_on "Add fork"
     assert_selector ".trail-branch", count: 2
@@ -48,7 +54,7 @@ class AdminCampaignEditorTest < ApplicationSystemTestCase
     assert_equal [ "Ship a game" ], @campaign.steps_before_fork.map(&:descriptor)
   end
 
-  # Ways it could go wrong: a route left with fewer than two ship steps, a single-path fork, an empty path,
+  # Ways it could go wrong: a route left without a ship step, a single-path fork, an empty path,
   # two new steps sharing a form index so one is lost on save, a step without a title, a circuit step without
   # a size, or the old steps surviving next to the new ones.
   test "randomize replaces the trail with steps that save as a valid trail" do
@@ -69,7 +75,7 @@ class AdminCampaignEditorTest < ApplicationSystemTestCase
       assert_not_equal 1, campaign.paths.size
       assert campaign.paths.all? { campaign.steps_on(it).any? }
       routes = campaign.forked? ? campaign.paths.map { campaign.route(it) } : [ campaign.route(nil) ]
-      assert routes.all? { |route| route.count(&:ship_project?) >= 2 }
+      assert routes.all? { |route| route.any?(&:ship_project?) }
     end
   end
 

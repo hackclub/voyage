@@ -128,7 +128,7 @@ class Campaign < ApplicationRecord
 
     problems = []
     problems << "A fork needs at least two paths." if kept_paths.size == 1
-    problems << "It needs at least two ship-a-project steps on every path." if ships < 2
+    problems << "It needs at least one ship-a-project step on every path." if ships < 1
     problems << "Every path needs at least one step." if kept_paths.any? { |path| on.(path).empty? }
     problems << "It needs a badge name and glyph." if badge_name.blank? || badge_glyph.blank?
     problems << "It needs a merch reward with a picture." if reward_item.nil? || !reward_item.pictured?
