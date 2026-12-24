@@ -24,7 +24,7 @@ class ShopOrder < ApplicationRecord
   belongs_to :rejected_by, class_name: "User", optional: true
 
   scope :newest_first, -> { order(created_at: :desc, id: :desc) }
-  scope :counted, -> { where.not(status: RETURNED_STATUSES) }
+  scope :counted, -> { where.not(status: RETURNED_STATUSES).or(where(coins_kept: true)) }
   scope :unfinished, -> { where(status: OPEN_STATUSES) }
   scope :shipping_to, lambda { |country|
     where("lower(btrim(substring(shipping_address from '[^\\n]*$'))) = ?", country.to_s.squish.downcase)
@@ -353,16 +353,18 @@ class ShopOrder < ApplicationRecord
     true
   end
 
-  # `note:` is the reason the buyer sees.
-  def reject!(actor:, note: nil)
+  # `note:` is the reason the buyer sees. `keep_coins:` leaves the order's coins spent.
+  def reject!(actor:, note: nil, keep_coins: false)
     held_for_hackatime = false
     with_lock do
       return false unless status.in?(OPEN_STATUSES)
 
       held_for_hackatime = on_hold? && hold_reason == NO_HACKATIME
-      update!(status: :rejected, rejected_by: actor, rejected_at: Time.current, external_note: note.presence)
+      update!(status: :rejected, rejected_by: actor, rejected_at: Time.current, external_note: note.presence,
+              coins_kept: keep_coins)
       return_stock!
-      AdminAction.record(actor: actor, target: self, action: "order.rejected")
+      AdminAction.record(actor: actor, target: self, action: "order.rejected",
+                         changes: (keep_coins ? { "coins_kept" => true } : {}))
     end
     user.sync_hackatime_notice! if held_for_hackatime
     true

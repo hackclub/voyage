@@ -231,9 +231,16 @@
           <%= render Ui::PanelComponent.new(title: "Reject", accent: :plain, dense: true) do %>
             <%= form_with model: @order, url: reject_fulfilment_order_path(@order), method: :post,
                   id: "reject_form", class: "space-y-2",
-                  data: { turbo_confirm: "Reject this order and return #{@order.price_line} to #{@order.user.display_name}?" } do |f| %>
+                  data: { turbo_confirm: "Reject this order?" } do |f| %>
               <%= render Ui::FieldComponent.new(form: f, name: :external_note, as: :text_area, rows: 2,
                     label: "Reason", note: "shown to the buyer", maxlength: 500, id: "reject_note", required: true) %>
+              <label class="flex items-center gap-2 text-sm font-semibold">
+                <%= check_box_tag :keep_coins, "1", false, id: "reject_keep_coins", class: "tick" %>
+                Do not return coins
+              </label>
+              <p class="text-xs text-ink-500">
+                Unticked returns the <%= @order.price_line %> to <%= @order.user.display_name %>. Ticked leaves them spent.
+              </p>
               <%= render Ui::ButtonComponent.new(:secondary, size: :sm, type: :submit, label: "Reject order") %>
             <% end %>
           <% end %>
