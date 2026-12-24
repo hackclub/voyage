@@ -50,6 +50,50 @@ class DevlogWritingSystemTest < ApplicationSystemTestCase
     assert_not Devlog.exists?(devlog.id)
   end
 
+  test "an edit is previewed with its media before it is saved" do
+    devlog = create_devlog(@project)
+    devlog.media.attach(screenshot_upload(as: "one.png"))
+    written = devlog.body
+    visit edit_project_devlog_path(@project, devlog)
+    box.fill_in with: "Got the **inventory grid** saving between runs, drag and drop included."
+    screenshot "devlog_edit_with_preview_button"
+
+    click_on "Preview"
+    within "dialog#devlog_edit_preview_dialog" do
+      assert_selector ".devlog-body strong", text: "inventory grid"
+      assert_selector ".devlog-card__media img:not([src^='blob:'])", count: 1
+      screenshot "devlog_edit_preview"
+      click_on "Close"
+    end
+
+    attach_file "devlog_media", [ file_fixture("screenshot.png").to_s ] * 2, make_visible: true
+    box.send_keys " Sorting comes next."
+    click_on "Preview"
+    within "dialog#devlog_edit_preview_dialog" do
+      assert_selector ".devlog-body", text: "Sorting comes next."
+      assert_selector ".devlog-card__media img[src^='blob:']", count: 2
+      assert_no_selector ".devlog-card__media img:not([src^='blob:'])"
+      assert page.evaluate_async_script(<<~JS), "a chosen file didn't display"
+        const done = arguments[0]
+        const images = [...document.querySelectorAll("#devlog_edit_preview_dialog .devlog-card__media img")]
+        Promise.all(images.map((image) => image.decode())).then(() => done(true), () => done(false))
+      JS
+      screenshot "devlog_edit_preview_new_files"
+      click_on "Close"
+    end
+    assert_equal written, devlog.reload.body
+    assert_equal 1, devlog.media.count
+
+    page.current_window.resize_to(MobileViewport::WIDTH, MobileViewport::HEIGHT)
+    scroll_to find_button("Save devlog"), align: :center
+    assert page.evaluate_script("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+    screenshot "devlog_edit_with_preview_button_mobile"
+
+    click_on "Save devlog"
+    assert_text "was updated"
+    assert_equal 2, devlog.reload.media.count
+  end
+
   test "a draft follows the member to another device until it is posted" do
     create_devlog(@project)
     draft = "Halfway through the inventory screen, the drag and drop still snaps back."

@@ -2,18 +2,7 @@
   <% if @draft.nil? %>
     <p class="text-sm text-ink-700">Nothing to preview yet.</p>
   <% else %>
-    <article class="devlog-card">
-      <p class="devlog-card__when">
-        <time datetime="<%= Time.current.iso8601 %>"><%= time_ago_in_words(Time.current) %> ago</time>
-        <span class="devlog-card__hours" title="Time this devlog covers"><%= number_with_precision(@devlog.covered_hours, precision: 1, strip_insignificant_zeros: true) %>h</span>
-      </p>
-
-      <%= render DevlogContentComponent.new(
-            body_html: MarkdownText.render(Mentions.link(@devlog.body, @mentioned)),
-            link: @devlog.link, media: @media, media_url: ->(item) { @draft.display_url(item, :display) }) %>
-    </article>
-    <% if @lapse_notice %>
-      <p class="mt-2 text-sm font-semibold text-red-700"><%= @lapse_notice %></p>
-    <% end %>
+    <%= render "devlogs/preview", devlog: @devlog, mentioned: @mentioned, media: @media, lapse_notice: @lapse_notice,
+          media_url: ->(item) { @draft.display_url(item, :display) } %>
   <% end %>
 <% end %>

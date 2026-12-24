@@ -6,16 +6,25 @@
 <%= render Ui::PanelComponent.new(title: @project.title,
       subtitle: (@devlog.edited? ? "Last edited #{time_ago_in_words(@devlog.edited_at)} ago." : "Posted #{time_ago_in_words(@devlog.created_at)} ago.")) do %>
   <%= form_with model: @devlog, url: project_devlog_path(@project, @devlog), method: :patch, class: "space-y-3",
-                data: { controller: "markdown-toolbar" } do |f| %>
+                data: { controller: "markdown-toolbar devlog-preview",
+                        devlog_preview_url_value: project_devlog_preview_path(@project, @devlog) } do |f| %>
     <%= render "devlogs/fields", f: f, devlog: @devlog %>
 
     <div class="flex flex-wrap items-center justify-between gap-3">
       <%= render Ui::ButtonComponent.new(:danger, type: :submit, label: "Delete devlog", form_id: "delete_devlog") %>
-      <div class="flex gap-3">
+      <div class="flex flex-wrap gap-3">
         <%= render Ui::ButtonComponent.new(:ghost, href: project_path(@project, anchor: "devlog_#{@devlog.id}"), label: "Cancel") %>
+        <%= render Ui::ButtonComponent.new(:secondary, label: "Preview", aria: { haspopup: "dialog" },
+              data: { action: "devlog-preview#open" }) %>
         <%= render Ui::ButtonComponent.new(:gold, type: :submit, label: "Save devlog", icon: :pencil) %>
       </div>
     </div>
+
+    <%= render Ui::DialogComponent.new(id: "devlog_edit_preview_dialog", title: "Preview", close: true, wide: true,
+          scrolls: true, panel_class: "space-y-3 text-left",
+          data: { devlog_preview_target: "dialog", action: "close->devlog-preview#clear" }) do %>
+      <%= turbo_frame_tag "devlog_edit_preview", target: "_top", data: { devlog_preview_target: "frame" } %>
+    <% end %>
   <% end %>
 <% end %>
 
