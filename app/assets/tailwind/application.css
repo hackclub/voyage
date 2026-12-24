@@ -6270,9 +6270,7 @@
 
   .devlog-body > * + * { margin-top: 0.65rem; }
 
-  .devlog-body h1,
-  .devlog-body h2,
-  .devlog-body h3 {
+  .devlog-body :is(h1, h2, h3, h4, h5, h6) {
     font-family: var(--font-heading);
     font-size: 1.05rem;
     font-weight: 700;

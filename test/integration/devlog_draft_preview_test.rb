@@ -61,6 +61,42 @@ class DevlogDraftPreviewTest < ActionDispatch::IntegrationTest
     assert_select ".devlog-body a[href='#{profile_path(other.username)}']", text: "@#{other.username}"
   end
 
+  test "markdown that members commonly mistype still renders, and nothing they wrote is dropped" do
+    other = create_user(username: "maplebrook")
+    draft(body: <<~MARKDOWN)
+      #1 on the list was the **save bug **that wiped runs, and ~~old ~~code is gone. ~Slack style~ works.
+
+      Drew it on a <canvas> with Vec<String>, about ~5 to ~6 hours, in ~/code and ~/art, and **a** b **c**.
+
+      Run `pay @maplebrook **now **ok` or ask @maplebrook.
+
+      ```
+      **kept **as @maplebrook typed ~it~
+      ```
+
+      <script>alert(1)</script> <img src=x onerror=alert(1)>
+
+      ## Real heading
+    MARKDOWN
+
+    get project_devlog_draft_preview_path(@project)
+
+    assert_response :success
+    save_artifact "devlog_preview_markdown_cases"
+    assert_select ".devlog-body" do |(body)|
+      assert_select "h1", count: 0
+      assert_select "h2", text: "Real heading"
+      assert_equal [ "save bug", "a", "c" ], body.css("strong").map(&:text)
+      assert_equal [ "old", "Slack style" ], body.css("del").map(&:text)
+      assert_includes body.text, "#1 on the list was the save bug that wiped runs, and old code is gone."
+      assert_includes body.text, "Drew it on a <canvas> with Vec<String>, about ~5 to ~6 hours, in ~/code and ~/art"
+      assert_equal "pay @maplebrook **now **ok", body.at_css("p code").text
+      assert_equal "**kept **as @maplebrook typed ~it~\n", body.at_css("pre code").text
+      assert_select "a[href='#{profile_path(other.username)}']", text: "@maplebrook", count: 1
+      assert_select "script, img, canvas, [onerror]", count: 0
+    end
+  end
+
   test "an empty draft says there is nothing to preview" do
     get project_devlog_draft_preview_path(@project)
 

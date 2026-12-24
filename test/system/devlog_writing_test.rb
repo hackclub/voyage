@@ -199,6 +199,31 @@ class DevlogWritingSystemTest < ApplicationSystemTestCase
     screenshot "devlog_preview_formatting_mobile"
   end
 
+  test "formatting several lines at once marks each line and keeps list markers" do
+    written = "Shipped the ledger page today.\n\n- faster saves\n- **new icons**\n\n1. next up: sorting"
+    formatted = "**Shipped the ledger page today.**\n\n- **faster saves**\n- **new icons**\n\n1. **next up: sorting**"
+    visit project_path(@project)
+
+    box.fill_in with: written
+    select_in_box written
+    click_on "Bold"
+    assert_equal formatted, box.value
+
+    click_on "Preview"
+    within "dialog#devlog_draft_preview_dialog" do
+      assert_selector ".devlog-body strong", count: 4
+      assert_selector ".devlog-body ul li strong", text: "faster saves"
+      assert_selector ".devlog-body ol li strong", text: "next up: sorting"
+      assert_no_text "**"
+      screenshot "devlog_preview_several_lines"
+      click_on "Close"
+    end
+
+    select_in_box formatted
+    click_on "Bold"
+    assert_equal written.delete("*"), box.value
+  end
+
   def select_in_box(text)
     page.execute_script(<<~JS, text)
       const field = document.getElementById("devlog_body")
