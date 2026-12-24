@@ -26,4 +26,18 @@ namespace :streaks do
 
     puts "refetched #{done} members, #{failed} failed, recounted #{recounted}"
   end
+
+  desc "Top every member up to the maximum number of streak freezes, for days missed from today on"
+  task award_freezes: :environment do
+    awarded = unchanged = failed = 0
+
+    User.find_each do |user|
+      Streaks::AwardFreezes.call(user).positive? ? awarded += 1 : unchanged += 1
+    rescue StandardError => e
+      failed += 1
+      Rails.logger.warn("[streaks] freeze award raised for user #{user.id}: #{e.message}")
+    end
+
+    puts "awarded #{awarded} members, #{unchanged} already had the maximum, #{failed} failed"
+  end
 end

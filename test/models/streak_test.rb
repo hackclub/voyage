@@ -13,6 +13,7 @@ class StreakTest < ActiveSupport::TestCase
   end
 
   def recount = Streaks::Recount.call(@user)
+  def award = Streaks::AwardFreezes.call(@user)
 
   test "ten hours is worth exactly what fifteen minutes is worth" do
     long = create_user
@@ -246,5 +247,70 @@ class StreakTest < ActiveSupport::TestCase
 
     assert_equal recount, recount
     assert_equal 6, @user.reload.streak_days
+  end
+
+  test "an award tops up to two freezes without reviving a streak that already ended" do
+    travel_to Time.utc(2026, 12, 25, 12) do
+      [ 0, 1, 4 ].each { |n| worked(n) }
+      assert_equal 2, recount
+      assert_equal 1, @user.reload.streak_freezes
+
+      award
+      recount
+
+      assert_equal 2, @user.reload.streak_days
+      assert_equal 2, @user.streak_freezes
+      assert_equal 0, @user.activity_days.day_frozen.count
+    end
+  end
+
+  test "an awarded freeze covers a day missed after the award and is not refilled once spent" do
+    travel_to Time.utc(2026, 12, 21, 12) do
+      worked(0)
+      award
+      assert_equal 2, @user.reload.streak_freezes
+    end
+
+    travel_to Time.utc(2026, 12, 24, 12) do
+      worked(0)
+      2.times { assert_equal 4, recount }
+      assert_equal 0, @user.reload.streak_freezes
+    end
+
+    travel_to Time.utc(2026, 12, 26, 12) do
+      worked(0)
+      assert_equal 1, recount
+      assert_equal 0, @user.reload.streak_freezes
+    end
+  end
+
+  test "an award reaches two freezes when more were spent than earned" do
+    travel_to Time.utc(2026, 12, 25, 12) do
+      worked(4)
+      (1..3).each { |n| ActivityDay.record!(user: @user, on: @user.today - n, source: :frozen) }
+
+      award
+
+      assert_equal 2, @user.reload.streak_freezes
+    end
+  end
+
+  test "an award gives nothing to a member who already has two freezes" do
+    (0..13).each { |n| worked(n) }
+
+    award
+
+    assert_equal 2, @user.reload.streak_freezes
+    assert_equal 0, @user.streak_freezes_awarded
+    assert_nil @user.streak_freezes_awarded_on
+  end
+
+  test "running the award twice gives a member with no activity two freezes" do
+    2.times { award }
+
+    assert_equal 2, @user.reload.streak_freezes
+    assert_equal 2, @user.streak_freezes_awarded
+    assert_equal 0, @user.streak_days
+    assert_equal 0, @user.activity_days.count
   end
 end
