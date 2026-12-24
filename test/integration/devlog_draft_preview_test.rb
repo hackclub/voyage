@@ -97,6 +97,54 @@ class DevlogDraftPreviewTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "tables, dividers, numbered lists and checkboxes render the way they were typed" do
+    draft(body: <<~MARKDOWN.gsub("\n", "\r\n"))
+      Benchmarks:
+      | run | `ms` |
+      |---|---|
+      | cold | 40 |
+
+      First half
+      ---
+      - last bullet
+      ---
+
+      3. third https://example.com/a
+         1. nested
+      4. fourth
+
+      - [ ] sorting
+      - [x] **saving**
+      - [link](https://example.com/b)
+
+      ```
+      text
+      ---
+      3. kept
+      | a | b |
+      |---|---|
+      ```
+    MARKDOWN
+
+    get project_devlog_draft_preview_path(@project)
+
+    assert_response :success
+    save_artifact "devlog_preview_blocks"
+    assert_select ".devlog-body" do |(body)|
+      assert_equal [ "Benchmarks:", "First half" ], body.css("> p").map(&:text)
+      assert_equal %w[run ms cold 40], body.css("table th, table td").map(&:text)
+      assert_select "hr", count: 2
+      assert_select "h1, h2", count: 0
+      assert_equal [ "3", nil ], body.css("ol").map { |list| list["start"] }
+      assert_select "ol[start='3'] > li", count: 2
+      assert_select "a[href='https://example.com/a']", text: "https://example.com/a"
+      assert_equal [ false, true ], body.css("li > input[type=checkbox][disabled]").map { |box| box.key?("checked") }
+      assert_equal [ "sorting", "saving" ], body.css("li:has(> input)").map { |item| item.text.strip }
+      assert_equal "text\n---\n3. kept\n| a | b |\n|---|---|\n", body.at_css("pre code").text
+      assert_no_match(/[\u{E000}\u{E001}]/, body.to_html)
+    end
+  end
+
   test "an empty draft says there is nothing to preview" do
     get project_devlog_draft_preview_path(@project)
 

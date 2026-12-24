@@ -244,8 +244,8 @@ class DevlogWritingSystemTest < ApplicationSystemTestCase
   end
 
   test "formatting several lines at once marks each line and keeps list markers" do
-    written = "Shipped the ledger page today.\n\n- faster saves\n- **new icons**\n\n1. next up: sorting"
-    formatted = "**Shipped the ledger page today.**\n\n- **faster saves**\n- **new icons**\n\n1. **next up: sorting**"
+    written = "Shipped the ledger page today.\n\n- faster saves\n- **new icons**\n- [ ] docs\n\n1. next up: sorting"
+    formatted = "**Shipped the ledger page today.**\n\n- **faster saves**\n- **new icons**\n- [ ] **docs**\n\n1. **next up: sorting**"
     visit project_path(@project)
 
     box.fill_in with: written
@@ -255,7 +255,7 @@ class DevlogWritingSystemTest < ApplicationSystemTestCase
 
     click_on "Preview"
     within "dialog#devlog_draft_preview_dialog" do
-      assert_selector ".devlog-body strong", count: 4
+      assert_selector ".devlog-body strong", count: 5
       assert_selector ".devlog-body ul li strong", text: "faster saves"
       assert_selector ".devlog-body ol li strong", text: "next up: sorting"
       assert_no_text "**"
@@ -266,6 +266,48 @@ class DevlogWritingSystemTest < ApplicationSystemTestCase
     select_in_box formatted
     click_on "Bold"
     assert_equal written.delete("*"), box.value
+  end
+
+  test "tables, dividers, numbered lists and checkboxes fit in the preview on desktop and phones" do
+    cells = %w[operation baseline_ms optimised_ms allocations retained_objects]
+    visit project_path(@project)
+    box.fill_in with: <<~MARKDOWN
+      Benchmarks from today:
+      | #{cells.join(" | ")} |
+      |#{"---|" * cells.size}
+      | save | 40 | 12 | 900 | 10 |
+      | load | 35 | 11 | 700 | 8 |
+
+      Next up
+      ---
+      98. sorting
+      99. filters
+
+      100. search
+
+      - [ ] write docs
+      - [x] fix saving, which took far longer than it should have because the ledger kept losing rows
+      - plain bullet
+    MARKDOWN
+    click_on "Preview"
+
+    within "dialog#devlog_draft_preview_dialog" do
+      assert_selector ".devlog-body table td", text: "save"
+      assert_selector ".devlog-body hr"
+      assert_selector ".devlog-body ol[start='98'] li", count: 3
+      assert_selector ".devlog-body input[type=checkbox]:disabled", count: 2
+      screenshot "devlog_preview_blocks"
+    end
+
+    page.current_window.resize_to(MobileViewport::WIDTH, MobileViewport::HEIGHT)
+    assert page.evaluate_script(<<~JS), "the preview scrolls sideways"
+      (() => {
+        const panel = document.querySelector("#devlog_draft_preview_dialog .gate__panel")
+        return panel.scrollWidth <= panel.clientWidth
+      })()
+    JS
+    page.execute_script("document.querySelector('#devlog_draft_preview_dialog hr').scrollIntoView({ block: 'center' })")
+    screenshot "devlog_preview_blocks_mobile"
   end
 
   def select_in_box(text)
