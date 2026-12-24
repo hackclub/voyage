@@ -49,16 +49,42 @@ class ApprovedProjectEditTest < ActionDispatch::IntegrationTest
     assert_not project.hackatime_links.sole.destroy
   end
 
-  test "a Hackatime name with a comma or missing from the member's account is refused" do
+  test "a Hackatime name with a comma is linked and its time is asked for by its whole name" do
+    user = connected_user
+    sign_in_as(user)
+    project = create_shipped_project(user: user)
+    project.approve!(reviewer: create_reviewer, message: "Good.", justification: nil)
+    stub_hackatime_projects([ { name: "Elements, Period!", total_seconds: 3240 } ])
+    stub_hackatime_hours(3240)
+    stub_hackatime_ai_seconds(600)
+
+    patch project_path(project), params: { project: { hackatime_project_names: [ "Elements, Period!" ] } }
+    assert_redirected_to project_path(project)
+    HackatimeRefreshJob.perform_now(project.id)
+
+    link = project.hackatime_links.reload.sole
+    assert_equal [ "Elements, Period!", 3240, 600 ],
+                 [ link.hackatime_project_name, link.counted_seconds, link.ai_seconds ]
+    assert_requested :get, hackatime_url("/api/v1/users/#{user.hackatime_user_id}/stats"), at_least_times: 1,
+                     query: hash_including("filter_by_project" => [ "Elements, Period!" ])
+
+    get project_path(project)
+    assert_match(/Elements, Period!/, response.body)
+    File.write(Rails.root.join("tmp/screenshots/hackatime-comma-name-linked.html").tap { |p| p.dirname.mkpath },
+               response.body)
+
+    sign_in_as(create_reviewer)
+    get review_project_path(project)
+    telescreen = css_select("a[href*='/workbench/hackatime/overview']").first["href"]
+    assert_not_includes Rack::Utils.parse_query(URI(telescreen).query), "p"
+  end
+
+  test "a Hackatime name missing from the member's account is refused" do
     user = connected_user
     sign_in_as(user)
     project = create_shipped_project(user: user)
     project.approve!(reviewer: create_reviewer, message: "Good.", justification: nil)
     stub_hackatime_projects([ { name: "alpha", total_seconds: 3600 } ])
-
-    patch project_path(project), params: { project: { hackatime_project_names: [ "alpha,beta" ] } }
-    assert_response :unprocessable_content
-    assert_match(/cannot contain a comma/, response.body)
 
     patch project_path(project), params: { project: { hackatime_project_names: [ "gamma" ] } }
     assert_response :unprocessable_content

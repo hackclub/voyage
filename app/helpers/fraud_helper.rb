@@ -7,7 +7,9 @@ module FraudHelper
     return nil if id.blank?
 
     names = project.hackatime_links.map(&:hackatime_project_name)
-    query = { u: id, p: names.join(","), d: telescreen_range(from, to) }.compact_blank
+    # Telescreen splits `p` on commas, so a name with a comma would filter to projects that don't exist.
+    filter = names.join(",") if names.none? { |name| name.include?(",") }
+    query = { u: id, p: filter, d: telescreen_range(from, to) }.compact_blank
 
     "#{Rails.application.config.fraud.telescreen_url}/workbench/hackatime/overview?#{query.to_query}"
   end
