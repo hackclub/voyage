@@ -102,6 +102,56 @@ class DevlogEditTest < ActionDispatch::IntegrationTest
     assert_not_equal "Changed " * 20, @devlog.reload.body
   end
 
+  test "the edit preview shows the typed text with the current media, and saves nothing" do
+    @devlog.media.attach(screenshot_upload(as: "one.png"))
+    saved = @devlog.reload.attributes
+
+    post project_devlog_preview_path(@project, @devlog),
+         params: { devlog: { body: "Got the **inventory grid** saving.", link: "https://example.com/releases/1" } }
+
+    assert_response :success
+    File.write(Rails.root.join("tmp/screenshots/devlog_edit_preview.html"), response.body)
+    assert_select "turbo-frame#devlog_edit_preview[target=_top] .devlog-card" do
+      assert_select ".devlog-body strong", text: "inventory grid"
+      assert_select "a[href='https://example.com/releases/1']"
+      assert_select ".devlog-card__media img", count: 1
+      assert_select ".devlog-card__deck", count: 0
+    end
+    assert_equal saved, @devlog.reload.attributes
+  end
+
+  test "the edit preview leaves out media that new files replace, and links that aren't http URLs" do
+    @devlog.media.attach(screenshot_upload(as: "one.png"))
+
+    post project_devlog_preview_path(@project, @devlog),
+         params: { replaces_media: "1", devlog: { body: "Got the inventory grid saving.", link: "javascript:alert(1)" } }
+
+    assert_response :success
+    assert_select ".devlog-card__media", count: 0
+    assert_not_includes response.body, "javascript:alert"
+    assert_equal 1, @devlog.reload.media.count
+  end
+
+  test "the edit preview keeps current timelapses until the picker sends a choice" do
+    DevlogTimelapse.create!(devlog: @devlog, lapse_id: "tl-one", name: "Encoder wiring", hackatime_project: "thing",
+                            playback_url: "https://cdn.lapse.example/tl-one.mp4", duration: 754, recorded_at: 2.hours.ago)
+
+    post project_devlog_preview_path(@project, @devlog), params: { devlog: { body: @devlog.body } }
+    assert_select ".devlog-card__media video[src='https://cdn.lapse.example/tl-one.mp4']"
+
+    post project_devlog_preview_path(@project, @devlog), params: { devlog: { body: @devlog.body, lapse_ids: [ "" ] } }
+    assert_select ".devlog-card__media", count: 0
+    assert_equal 1, @devlog.timelapses.count
+  end
+
+  test "another member's devlog can't be previewed" do
+    sign_in_as(create_user)
+
+    post project_devlog_preview_path(@project, @devlog), params: { devlog: { body: "Got the inventory grid saving." } }
+
+    assert_response :not_found
+  end
+
   test "someone else cannot edit it" do
     sign_in_as(create_user)
 

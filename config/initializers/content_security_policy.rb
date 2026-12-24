@@ -20,7 +20,7 @@ Rails.application.configure do
     policy.img_src          :self, :data, :blob, Rails.application.config.x.storage_public_url, "https://assets.hackclub.com",
                             *Rails.application.config.lapse.media_hosts
     policy.font_src         :self
-    policy.media_src        :self, :data, Rails.application.config.x.storage_public_url,
+    policy.media_src        :self, :data, :blob, Rails.application.config.x.storage_public_url,
                             *Rails.application.config.lapse.media_hosts
     policy.connect_src      :self, Rails.application.config.app_url.sub(/\Ahttps?/, config.force_ssl ? "wss" : "ws")
     policy.form_action      :self, *auth_hosts

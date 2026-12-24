@@ -28,8 +28,22 @@ class MarkdownText
   # Announcements are written by admins, so images they chose are allowed.
   ANNOUNCEMENT_OPTIONS = OPTIONS.merge(no_images: false).freeze
 
+  # Members type things like `<canvas>` and `#1` as plain text, so tags are escaped instead of dropped.
+  MEMBER_OPTIONS = OPTIONS.except(:filter_html).merge(escape_html: true).freeze
+  MEMBER_EXTENSIONS = EXTENSIONS.merge(space_after_headers: true).freeze
+
+  CODE = /^ {0,3}```[^`\n]*\n.*?(?:^ {0,3}```|\z)|^ {0,3}~~~[^~\n]*\n.*?(?:^ {0,3}~~~|\z)|``[^\n]+?``|`[^`\n]+`/m
+
+  # `**text **` and `~~text ~~`, which Redcarpet leaves unformatted because of the space before the closing marker.
+  SPACE_BEFORE_CLOSER = /(?<![^\s(*_~])(\*\*|~~)(?=\S)(?!\1)((?:(?!\1)[^\n])+?)([ \t]{1,4})\1(?!\1)/
+  SINGLE_TILDES = /(?<![^\s(])~(?=[^\s~])([^~\n]*[^\s~])~(?![\w~])/
+
+  def self.outside_code(text)
+    text.split(/(#{CODE})/).each_with_index.map { |part, i| i.odd? ? part : yield(part) }.join
+  end
+
   def self.parser
-    @parser ||= Redcarpet::Markdown.new(Redcarpet::Render::HTML.new(**OPTIONS), **EXTENSIONS)
+    @parser ||= Redcarpet::Markdown.new(Redcarpet::Render::HTML.new(**MEMBER_OPTIONS), **MEMBER_EXTENSIONS)
   end
 
   def self.document_parser
@@ -61,7 +75,10 @@ class MarkdownText
   def self.render(text)
     return "".html_safe if text.blank?
 
-    SANITIZER.sanitize(parser.render(text.to_s), tags: SAFE_TAGS, attributes: SAFE_ATTRIBUTES).html_safe
+    source = outside_code(text.to_s) do |prose|
+      prose.gsub(SPACE_BEFORE_CLOSER, '\1\2\1\3').gsub(SINGLE_TILDES, '~~\1~~')
+    end
+    SANITIZER.sanitize(parser.render(source), tags: SAFE_TAGS, attributes: SAFE_ATTRIBUTES).html_safe
   end
 
   # `safe_links_only` drops relative links, so a link to another imported file (`setup.md`) becomes the

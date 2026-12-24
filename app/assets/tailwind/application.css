@@ -6270,9 +6270,7 @@
 
   .devlog-body > * + * { margin-top: 0.65rem; }
 
-  .devlog-body h1,
-  .devlog-body h2,
-  .devlog-body h3 {
+  .devlog-body :is(h1, h2, h3, h4, h5, h6) {
     font-family: var(--font-heading);
     font-size: 1.05rem;
     font-weight: 700;
@@ -8469,6 +8467,9 @@
     max-height: calc(100dvh - 3rem);
     overflow-y: auto;
     overscroll-behavior: contain;
+  }
+
+  .gate:not(.gate--inline) .gate__panel--scroll:has(.gate__actions) {
     padding-bottom: 0;
   }
 
@@ -14385,6 +14386,8 @@
     }
     .gate:not(.gate--inline, .palette) > .gate__panel--scroll {
       max-height: calc(100dvh - 3rem - var(--safe-top));
+    }
+    .gate:not(.gate--inline, .palette) > .gate__panel--scroll:has(.gate__actions) {
       padding-bottom: 0;
     }
     .gate:not(.gate--inline, .palette) > .gate__panel--scroll .gate__actions {

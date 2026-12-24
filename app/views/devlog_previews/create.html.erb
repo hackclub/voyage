@@ -1,0 +1,4 @@
+<%= turbo_frame_tag "devlog_edit_preview", target: "_top" do %>
+  <%= render "devlogs/preview", devlog: @devlog, mentioned: @mentioned, media: @media, lapse_notice: @lapse_notice,
+        media_url: ->(item) { @devlog.media_for_display(item) } %>
+<% end %>

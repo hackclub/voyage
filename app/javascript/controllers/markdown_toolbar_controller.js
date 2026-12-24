@@ -27,12 +27,25 @@ export default class extends Controller {
   inline(event) {
     const { prefix, suffix = event.params.prefix, placeholder = "text" } = event.params
     const field = this.fieldTarget
-    const { selectionStart: from, selectionEnd: to } = field
-    const selected = field.value.slice(from, to)
+    const { selectionStart, selectionEnd } = field
+    const highlighted = field.value.slice(selectionStart, selectionEnd)
+    const selected = highlighted.trim()
+    // Markdown ignores markers with a space just inside them.
+    const from = selectionStart + highlighted.length - highlighted.trimStart().length
+    const to = from + selected.length
+    field.setSelectionRange(from, to)
 
-    if (selected.startsWith(prefix) && selected.endsWith(suffix) &&
-        selected.length > prefix.length + suffix.length) {
-      this.write(selected.slice(prefix.length, selected.length - suffix.length))
+    // Markdown also ignores markers that span list items or paragraphs, so each line gets its own pair.
+    const lines = selected.split("\n").map((line) => {
+      const [, lead, text, trail] = line.match(/^(\s*(?:(?:[-*+>]|\d+\.|#{1,6})\s+)*)(.*?)(\s*)$/)
+      const marked = text.startsWith(prefix) && text.endsWith(suffix) && text.length > prefix.length + suffix.length
+      return { lead, text, trail, marked }
+    })
+    const filled = lines.filter(({ text }) => text)
+
+    if (filled.length > 0 && filled.every(({ marked }) => marked)) {
+      this.write(lines.map(({ lead, text, trail, marked }) =>
+        lead + (marked ? text.slice(prefix.length, text.length - suffix.length) : text) + trail).join("\n"))
       return
     }
 
@@ -44,12 +57,15 @@ export default class extends Controller {
       return
     }
 
-    const body = selected || placeholder
-    this.write(prefix + body + suffix)
-
-    if (!selected) {
-      field.setSelectionRange(from + prefix.length, from + prefix.length + body.length)
+    if (filled.length > 0) {
+      this.write(lines.map(({ lead, text, trail, marked }) =>
+        lead + (text && !marked ? prefix + text + suffix : text) + trail).join("\n"))
+      return
     }
+
+    this.write(selected + prefix + placeholder + suffix)
+    const start = to + prefix.length
+    field.setSelectionRange(start, start + placeholder.length)
   }
 
   block(event) {

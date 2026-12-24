@@ -50,6 +50,50 @@ class DevlogWritingSystemTest < ApplicationSystemTestCase
     assert_not Devlog.exists?(devlog.id)
   end
 
+  test "an edit is previewed with its media before it is saved" do
+    devlog = create_devlog(@project)
+    devlog.media.attach(screenshot_upload(as: "one.png"))
+    written = devlog.body
+    visit edit_project_devlog_path(@project, devlog)
+    box.fill_in with: "Got the **inventory grid** saving between runs, drag and drop included."
+    screenshot "devlog_edit_with_preview_button"
+
+    click_on "Preview"
+    within "dialog#devlog_edit_preview_dialog" do
+      assert_selector ".devlog-body strong", text: "inventory grid"
+      assert_selector ".devlog-card__media img:not([src^='blob:'])", count: 1
+      screenshot "devlog_edit_preview"
+      click_on "Close"
+    end
+
+    attach_file "devlog_media", [ file_fixture("screenshot.png").to_s ] * 2, make_visible: true
+    box.send_keys " Sorting comes next."
+    click_on "Preview"
+    within "dialog#devlog_edit_preview_dialog" do
+      assert_selector ".devlog-body", text: "Sorting comes next."
+      assert_selector ".devlog-card__media img[src^='blob:']", count: 2
+      assert_no_selector ".devlog-card__media img:not([src^='blob:'])"
+      assert page.evaluate_async_script(<<~JS), "a chosen file didn't display"
+        const done = arguments[0]
+        const images = [...document.querySelectorAll("#devlog_edit_preview_dialog .devlog-card__media img")]
+        Promise.all(images.map((image) => image.decode())).then(() => done(true), () => done(false))
+      JS
+      screenshot "devlog_edit_preview_new_files"
+      click_on "Close"
+    end
+    assert_equal written, devlog.reload.body
+    assert_equal 1, devlog.media.count
+
+    page.current_window.resize_to(MobileViewport::WIDTH, MobileViewport::HEIGHT)
+    scroll_to find_button("Save devlog"), align: :center
+    assert page.evaluate_script("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+    screenshot "devlog_edit_with_preview_button_mobile"
+
+    click_on "Save devlog"
+    assert_text "was updated"
+    assert_equal 2, devlog.reload.media.count
+  end
+
   test "a draft follows the member to another device until it is posted" do
     create_devlog(@project)
     draft = "Halfway through the inventory screen, the drag and drop still snaps back."
@@ -166,6 +210,80 @@ class DevlogWritingSystemTest < ApplicationSystemTestCase
     click_on "Bold"
 
     assert_equal "shipped the **ledger**", box.value
+  end
+
+  test "formatting a selection that ends in a space still renders in the preview" do
+    visit project_path(@project)
+
+    box.fill_in with: "Please suggest things to add next, not the old ledger page at all."
+    select_in_box "suggest things "
+    click_on "Bold"
+    assert_equal "Please **suggest things** to add next, not the old ledger page at all.", box.value
+
+    select_in_box "**suggest things** "
+    click_on "Bold"
+    assert_equal "Please suggest things to add next, not the old ledger page at all.", box.value
+
+    select_in_box "suggest things "
+    click_on "Bold"
+    select_in_box " old ledger "
+    click_on "Strikethrough"
+    click_on "Preview"
+
+    within "dialog#devlog_draft_preview_dialog" do
+      assert_selector ".devlog-body strong", text: "suggest things"
+      struck = find(".devlog-body del", text: "old ledger")
+      assert_equal "line-through", struck.style("text-decoration-line")["text-decoration-line"]
+      assert_operator preview_bottom_gap, :>=, 24
+      screenshot "devlog_preview_formatting"
+    end
+
+    page.current_window.resize_to(MobileViewport::WIDTH, MobileViewport::HEIGHT)
+    assert_operator preview_bottom_gap, :>=, 24
+    screenshot "devlog_preview_formatting_mobile"
+  end
+
+  test "formatting several lines at once marks each line and keeps list markers" do
+    written = "Shipped the ledger page today.\n\n- faster saves\n- **new icons**\n\n1. next up: sorting"
+    formatted = "**Shipped the ledger page today.**\n\n- **faster saves**\n- **new icons**\n\n1. **next up: sorting**"
+    visit project_path(@project)
+
+    box.fill_in with: written
+    select_in_box written
+    click_on "Bold"
+    assert_equal formatted, box.value
+
+    click_on "Preview"
+    within "dialog#devlog_draft_preview_dialog" do
+      assert_selector ".devlog-body strong", count: 4
+      assert_selector ".devlog-body ul li strong", text: "faster saves"
+      assert_selector ".devlog-body ol li strong", text: "next up: sorting"
+      assert_no_text "**"
+      screenshot "devlog_preview_several_lines"
+      click_on "Close"
+    end
+
+    select_in_box formatted
+    click_on "Bold"
+    assert_equal written.delete("*"), box.value
+  end
+
+  def select_in_box(text)
+    page.execute_script(<<~JS, text)
+      const field = document.getElementById("devlog_body")
+      const from = field.value.indexOf(arguments[0])
+      field.setSelectionRange(from, from + arguments[0].length)
+    JS
+  end
+
+  def preview_bottom_gap
+    page.evaluate_script(<<~JS)
+      (() => {
+        const panel = document.querySelector("#devlog_draft_preview_dialog .gate__panel")
+        const card = panel.querySelector(".devlog-card")
+        return panel.getBoundingClientRect().bottom - card.getBoundingClientRect().bottom
+      })()
+    JS
   end
 
   test "the composer previews chosen media, counts characters and opens the link field" do

@@ -186,7 +186,9 @@ Rails.application.routes.draw do
       post :refresh
       post :ship
     end
-    resources :devlogs, only: [ :create, :edit, :update, :destroy ]
+    resources :devlogs, only: [ :create, :edit, :update, :destroy ] do
+      resource :preview, only: :create, controller: "devlog_previews"
+    end
     resource :devlog_draft, only: :update do
       resources :attachments, only: [ :create, :destroy ], controller: "devlog_draft_attachments"
       resource :preview, only: :show, controller: "devlog_draft_previews"

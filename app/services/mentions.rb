@@ -23,9 +23,11 @@ module Mentions
     return text.to_s if users.blank?
 
     by_name = users.select(&:profile_visible?).index_by(&:username)
-    text.to_s.gsub(PATTERN) do |match|
-      user = by_name[Usernames.normalize(Regexp.last_match(1))]
-      user ? "[@#{user.username}](#{routes.profile_path(user.username)})" : match
+    MarkdownText.outside_code(text.to_s) do |prose|
+      prose.gsub(PATTERN) do |match|
+        user = by_name[Usernames.normalize(Regexp.last_match(1))]
+        user ? "[@#{user.username}](#{routes.profile_path(user.username)})" : match
+      end
     end
   end
 
