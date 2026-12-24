@@ -109,7 +109,7 @@ class AdminCampaignsTest < ActionDispatch::IntegrationTest
     patch admin_campaign_path(campaign), params: {
       campaign: { steps_attributes: {
         "0" => { id: first.id, descriptor: first.descriptor, path_key: low.id.to_s },
-        "1" => { id: last.id, descriptor: last.descriptor, path_key: high.id.to_s }
+        "1" => { id: last.id, kind: "write_devlogs", descriptor: last.descriptor, path_key: high.id.to_s }
       } }
     }
     assert_redirected_to edit_admin_campaign_path(campaign)
@@ -117,7 +117,7 @@ class AdminCampaignsTest < ActionDispatch::IntegrationTest
     post publish_admin_campaign_path(campaign)
     assert_not campaign.reload.published?
     follow_redirect!
-    assert_select ".toast-stack", text: /at least two ship-a-project steps on every path/
+    assert_select ".toast-stack", text: /at least one ship-a-project step on every path/
 
     patch admin_campaign_path(campaign), params: {
       campaign: { paths_attributes: { "0" => { id: low.id, name: low.name, _destroy: "1" } } }
@@ -303,13 +303,19 @@ class AdminCampaignsTest < ActionDispatch::IntegrationTest
 
   test "edits to a published campaign can't break what publishing checked" do
     campaign = create_published_campaign
-    ship = campaign.steps.first
+    other, ship = campaign.steps.to_a
+
+    patch admin_campaign_path(campaign), params: { campaign: {
+      steps_attributes: { "0" => { id: other.id, kind: "write_devlogs" } }
+    } }
+    assert_redirected_to edit_admin_campaign_path(campaign), "one ship step is enough"
+    assert other.reload.write_devlogs?
 
     patch admin_campaign_path(campaign), params: { campaign: {
       steps_attributes: { "0" => { id: ship.id, kind: "write_devlogs" } }
     } }
     assert_response :unprocessable_content
-    assert_includes response.body, "at least two ship-a-project steps"
+    assert_includes response.body, "at least one ship-a-project step"
     assert ship.reload.ship_project?
     File.write(Rails.root.join("tmp/screenshots/admin_campaign_published_edit.html"), response.body)
 
