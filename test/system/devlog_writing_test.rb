@@ -168,6 +168,55 @@ class DevlogWritingSystemTest < ApplicationSystemTestCase
     assert_equal "shipped the **ledger**", box.value
   end
 
+  test "formatting a selection that ends in a space still renders in the preview" do
+    visit project_path(@project)
+
+    box.fill_in with: "Please suggest things to add next, not the old ledger page at all."
+    select_in_box "suggest things "
+    click_on "Bold"
+    assert_equal "Please **suggest things** to add next, not the old ledger page at all.", box.value
+
+    select_in_box "**suggest things** "
+    click_on "Bold"
+    assert_equal "Please suggest things to add next, not the old ledger page at all.", box.value
+
+    select_in_box "suggest things "
+    click_on "Bold"
+    select_in_box " old ledger "
+    click_on "Strikethrough"
+    click_on "Preview"
+
+    within "dialog#devlog_draft_preview_dialog" do
+      assert_selector ".devlog-body strong", text: "suggest things"
+      struck = find(".devlog-body del", text: "old ledger")
+      assert_equal "line-through", struck.style("text-decoration-line")["text-decoration-line"]
+      assert_operator preview_bottom_gap, :>=, 24
+      screenshot "devlog_preview_formatting"
+    end
+
+    page.current_window.resize_to(MobileViewport::WIDTH, MobileViewport::HEIGHT)
+    assert_operator preview_bottom_gap, :>=, 24
+    screenshot "devlog_preview_formatting_mobile"
+  end
+
+  def select_in_box(text)
+    page.execute_script(<<~JS, text)
+      const field = document.getElementById("devlog_body")
+      const from = field.value.indexOf(arguments[0])
+      field.setSelectionRange(from, from + arguments[0].length)
+    JS
+  end
+
+  def preview_bottom_gap
+    page.evaluate_script(<<~JS)
+      (() => {
+        const panel = document.querySelector("#devlog_draft_preview_dialog .gate__panel")
+        const card = panel.querySelector(".devlog-card")
+        return panel.getBoundingClientRect().bottom - card.getBoundingClientRect().bottom
+      })()
+    JS
+  end
+
   test "the composer previews chosen media, counts characters and opens the link field" do
     page.driver.browser.manage.window.resize_to(2100, 1100)
     visit project_path(@project)

@@ -27,8 +27,13 @@ export default class extends Controller {
   inline(event) {
     const { prefix, suffix = event.params.prefix, placeholder = "text" } = event.params
     const field = this.fieldTarget
-    const { selectionStart: from, selectionEnd: to } = field
-    const selected = field.value.slice(from, to)
+    const { selectionStart, selectionEnd } = field
+    const highlighted = field.value.slice(selectionStart, selectionEnd)
+    const selected = highlighted.trim()
+    // Markdown ignores markers with a space just inside them.
+    const from = selectionStart + highlighted.length - highlighted.trimStart().length
+    const to = from + selected.length
+    field.setSelectionRange(from, to)
 
     if (selected.startsWith(prefix) && selected.endsWith(suffix) &&
         selected.length > prefix.length + suffix.length) {
