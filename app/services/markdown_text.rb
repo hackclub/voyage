@@ -42,7 +42,7 @@ class MarkdownText
 
   # Redcarpet drops the typed number of a list item, so it goes through as a marker that `finish_lists` removes.
   # Lines with a pipe are skipped because the marker would add a cell to a table row.
-  NUMBERED_ITEM = /^([ \t]*(\d{1,9})\.[ \t]+(?!```|~~~)[^|\n]*\S)[ \t]*$/
+  NUMBERED_ITEM = /^([ \t>]*(\d{1,9})\.[ \t]+(?!```|~~~)[^|\n]*[^|\s])(?=[ \t]*$)/
   NUMBER_MARKER = / ?\u{E000}(\d+)\u{E001}/
   CHECKBOX = /\A\s*\[([ xX])\](?:\s+|\z)/
 
@@ -105,7 +105,7 @@ class MarkdownText
 
     fragment = Nokogiri::HTML5.fragment(html)
     fragment.css("ol").each do |list|
-      number = list.at_xpath("./li[1]")&.text.to_s[NUMBER_MARKER, 1]
+      number = list.xpath("./li[1]/node()[not(self::ol or self::ul)]").text[NUMBER_MARKER, 1]
       list["start"] = number.to_i.to_s if number && number.to_i != 1
     end
     fragment.css("li").each { |item| add_checkbox(item) }

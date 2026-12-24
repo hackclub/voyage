@@ -282,6 +282,7 @@ class DevlogWritingSystemTest < ApplicationSystemTestCase
       ---
       98. sorting
       99. filters
+         4. by name
 
       100. search
 
@@ -294,9 +295,12 @@ class DevlogWritingSystemTest < ApplicationSystemTestCase
     within "dialog#devlog_draft_preview_dialog" do
       assert_selector ".devlog-body table td", text: "save"
       assert_selector ".devlog-body hr"
-      assert_selector ".devlog-body ol[start='98'] li", count: 3
+      assert_selector ".devlog-body ol[start='98'] > li", count: 3
       assert_selector ".devlog-body input[type=checkbox]:disabled", count: 2
       screenshot "devlog_preview_blocks"
+      page.execute_script("document.documentElement.dataset.theme = 'dark'")
+      screenshot "devlog_preview_blocks_dark"
+      page.execute_script("delete document.documentElement.dataset.theme")
     end
 
     page.current_window.resize_to(MobileViewport::WIDTH, MobileViewport::HEIGHT)

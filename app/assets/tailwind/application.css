@@ -6300,6 +6300,7 @@
     list-style-position: inside;
   }
 
+  .devlog-body li > ol[start] { padding-left: 1.25rem; }
   .devlog-body ol[start] > li > p:first-child { display: inline; }
 
   .devlog-body .task-item { list-style: none; }

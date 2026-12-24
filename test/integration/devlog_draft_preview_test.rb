@@ -145,6 +145,20 @@ class DevlogDraftPreviewTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "list numbers stay with their own list, inside quotes and next to line breaks" do
+    draft(body: "1. a | b\n   5. nested\n\ntext\n\n3. first  \n   second\n\n> 7. quoted")
+
+    get project_devlog_draft_preview_path(@project)
+
+    assert_response :success
+    save_artifact "devlog_preview_list_numbers"
+    assert_select ".devlog-body" do |(body)|
+      assert_equal [ nil, "5", "3", "7" ], body.css("ol").map { |list| list["start"] }
+      assert_select "ol[start='3'] > li > br", count: 1
+      assert_select "blockquote ol[start='7'] > li", text: "quoted"
+    end
+  end
+
   test "an empty draft says there is nothing to preview" do
     get project_devlog_draft_preview_path(@project)
 
