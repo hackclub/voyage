@@ -37,3 +37,5 @@ en:
       project:
         repo_url: "Repository URL"
         demo_url: "Demo URL"
+      project/hackatime_links:
+        hackatime_project_name: "Hackatime project"
