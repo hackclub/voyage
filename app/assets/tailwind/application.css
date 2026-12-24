@@ -6295,6 +6295,26 @@
   .devlog-body ol { list-style: decimal; }
   .devlog-body li + li { margin-top: 0.25rem; }
 
+  .devlog-body ol[start] {
+    padding-left: 0;
+    list-style-position: inside;
+  }
+
+  .devlog-body li > ol[start] { padding-left: 1.25rem; }
+  .devlog-body ol[start] > li > p:first-child { display: inline; }
+
+  .devlog-body .task-item { list-style: none; }
+
+  .devlog-body .task-item input {
+    width: 0.9rem;
+    height: 0.9rem;
+    margin-right: 0.35rem;
+    margin-left: -1.25rem;
+    vertical-align: -0.1rem;
+  }
+
+  .devlog-body hr { border-color: var(--color-ink-300); }
+
   .devlog-body blockquote {
     padding: 0.4rem 0.75rem;
     border-radius: var(--radius-field);
@@ -6317,7 +6337,13 @@
   }
 
   .devlog-body pre code { padding: 0; background: none; }
-  .devlog-body table { width: 100%; }
+
+  .devlog-body table {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    overflow-x: auto;
+  }
 
   .devlog-body th,
   .devlog-body td {

@@ -37,7 +37,7 @@ export default class extends Controller {
 
     // Markdown also ignores markers that span list items or paragraphs, so each line gets its own pair.
     const lines = selected.split("\n").map((line) => {
-      const [, lead, text, trail] = line.match(/^(\s*(?:(?:[-*+>]|\d+\.|#{1,6})\s+)*)(.*?)(\s*)$/)
+      const [, lead, text, trail] = line.match(/^(\s*(?:(?:[-*+>]|\d+\.|#{1,6}|\[[ xX]\])\s+)*)(.*?)(\s*)$/)
       const marked = text.startsWith(prefix) && text.endsWith(suffix) && text.length > prefix.length + suffix.length
       return { lead, text, trail, marked }
     })
