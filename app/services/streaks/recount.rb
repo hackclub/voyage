@@ -21,8 +21,9 @@ module Streaks
         by_date = days.index_by(&:on)
         qualified = days.select { worked?(it) }.map(&:on).to_set
 
-        available = freezes_available(days, by_date)
-        current, available = walk(by_date, qualified, available)
+        earned = earned_balance(days, by_date)
+        available = (earned + @user.streak_freezes_awarded).clamp(0, MAX_FREEZES)
+        current, available = walk(by_date, qualified, available, earned)
 
         @user.update_columns(
           streak_days: current,
@@ -37,14 +38,20 @@ module Streaks
       end
     end
 
+    # Unclamped, so it can be negative or above the maximum.
+    def freeze_balance
+      days = @user.activity_days.reload.to_a
+      earned_balance(days, days.index_by(&:on)) + @user.streak_freezes_awarded
+    end
+
     private
 
     # Derived, not incremented, so running twice can't double-pay.
-    def freezes_available(days, by_date)
+    def earned_balance(days, by_date)
       earned = days.select { worked?(it) }.map { |day| day.on.strftime("%G-%V") }.uniq.size
       spent = days.count { it.day_frozen? && !worked?(it) && follows_worked_day?(it, by_date) }
 
-      (earned - spent).clamp(0, MAX_FREEZES)
+      earned - spent
     end
 
     # Site activity once counted as a streak day, so some frozen rows have no worked day behind them.
@@ -60,7 +67,8 @@ module Streaks
     def worked?(day) = day.seconds >= @threshold
 
     # A gap is held, not spent, until qualified, or a first week would spend freezes before signup.
-    def walk(by_date, qualified, available)
+    # Days missed before an award can use only earned freezes, or the award would revive an ended streak.
+    def walk(by_date, qualified, available, earned)
       date = @today
       date -= 1 unless qualified.include?(date)
       count = 0
@@ -69,11 +77,13 @@ module Streaks
       while in_window?(date)
         if qualified.include?(date)
           count += 1 + gaps.size
-          available -= spend(gaps)
+          spent = spend(gaps)
+          available -= spent
+          earned -= spent
           gaps = []
         elsif by_date[date]&.day_frozen?
           gaps << [ date, true ]
-        elsif gaps.count { |_, already| !already } < available
+        elsif gaps.count { |_, already| !already } < (award_covers?(date) ? available : [ available, earned ].min)
           gaps << [ date, false ]
         else
           break
@@ -93,6 +103,8 @@ module Streaks
         true
       end
     end
+
+    def award_covers?(date) = @user.streak_freezes_awarded_on.present? && date >= @user.streak_freezes_awarded_on
 
     def in_window?(date) = @start_on.blank? || date >= @start_on
   end
