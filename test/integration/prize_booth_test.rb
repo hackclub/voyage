@@ -27,7 +27,7 @@ class PrizeBoothTest < ActionDispatch::IntegrationTest
     get map_region_path("arcade")
     assert_response :success
     assert_select "#arcade-panel-booth form[action=?] input[name=quantity][max='10']", boat_purchases_path
-    assert_select "[data-arcade-target=balance]", text: "150"
+    assert_select ".map-panel__status [data-shell-balance]", text: "150"
     File.write(BODIES.join("booth.html"), response.body)
 
     post boat_purchases_path, params: { quantity: "2" }
@@ -39,7 +39,7 @@ class PrizeBoothTest < ActionDispatch::IntegrationTest
 
     follow_redirect!
     assert_select "#arcade-panel-booth", text: /Owned: 2/
-    assert_select "[data-arcade-target=balance]", text: "30"
+    assert_select ".map-panel__status [data-shell-balance]", text: "30"
     File.write(BODIES.join("booth-after.html"), response.body)
   end
 

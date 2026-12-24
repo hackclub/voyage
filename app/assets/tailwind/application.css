@@ -11855,6 +11855,16 @@
     border-radius: var(--radius-plate-sm);
     background-color: var(--color-soft-fill);
   }
+  .arcade__limit {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.125rem 0.375rem;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--color-ink-700);
+  }
   .arcade__tile {
     display: grid;
     gap: 0.125rem;
@@ -14145,7 +14155,7 @@
   }
 
 
-  @media (40rem <= width < 64rem) {
+  @media (40rem <= width < 80rem) {
     .band__level,
     .band__divider {
       display: none;
@@ -14155,9 +14165,15 @@
     }
   }
 
-  @media (40rem <= width < 52rem) {
-    .band__chip--gems,
+  @media (40rem <= width < 72rem) {
     .band__chip--streak {
+      display: none;
+    }
+  }
+
+  @media (40rem <= width < 60rem) {
+    .band__chip--gems,
+    .band__chip--shells {
       display: none;
     }
   }
@@ -14192,6 +14208,7 @@
       height: 2rem;
     }
     .band__chip--gems,
+    .band__chip--shells,
     .band__chip--streak,
     .band__level,
     .band__divider,

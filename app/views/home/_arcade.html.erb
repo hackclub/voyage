@@ -1,7 +1,7 @@
 <%# locals: (records:) %>
 <% best = records.index_by { |run| [ run.game, run.variant ] } %>
 <% status = capture do %>
-  <span class="tally boat__balance map-panel__status" title="Silver shells"><%= currency_icon(:shell) %> <span data-arcade-target="balance"><%= number_with_delimiter(current_user.shells) %></span><span class="sr-only"> silver shells</span></span>
+  <span class="tally boat__balance map-panel__status" title="Silver shells"><%= currency_icon(:shell) %> <span data-shell-balance><%= number_with_delimiter(current_user.shells) %></span><span class="sr-only"> silver shells</span></span>
 <% end %>
 <%= render layout: "map/panel", locals: { region: "arcade", title: "Fairgrounds", status: (status if silver_shells?),
       root: { data: { arcade_target: "panel" } }, scroll: { class: "arcade-panel" } } do %>
@@ -11,6 +11,12 @@
             id: "arcade", label: "Fairgrounds", size: :sm) %>
       <div class="arcade__well" role="tabpanel" data-tabs-target="panel" data-tab="games" id="arcade-panel-games"
            aria-labelledby="arcade-tab-games">
+        <% if silver_shells? %>
+          <p class="arcade__limit">
+            Weekly shell limit
+            <span class="tally boat__balance"><%= currency_icon(:shell) %> <span><span data-arcade-target="earned"><%= ShellEntry.earned_this_week(current_user) %></span> / <%= ShellEntry::WEEKLY_CAP %></span><span class="sr-only"> silver shells earned from games this week</span></span>
+          </p>
+        <% end %>
         <% Arcade::GAMES.each do |key, game| %>
           <% variants = game[:variants].presence || [ nil ] %>
           <% shown = variants.map { |variant| best[[ key, variant ]] }.compact.first %>
