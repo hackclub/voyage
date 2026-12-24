@@ -76,7 +76,7 @@ class ApprovedProjectEditTest < ActionDispatch::IntegrationTest
     sign_in_as(create_reviewer)
     get review_project_path(project)
     telescreen = css_select("a[href*='/workbench/hackatime/overview']").first["href"]
-    assert_not_includes Rack::Utils.parse_query(URI(telescreen).query), "p"
+    assert_equal "Elements%2C Period!", Rack::Utils.parse_query(URI(telescreen).query)["p"]
   end
 
   test "a Hackatime name missing from the member's account is refused" do
