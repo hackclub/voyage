@@ -55,6 +55,11 @@
       </p>
     <% end %>
 
+    <% if event.decision? %>
+      <%= render ReviewThreadComponent.new(decision: event, viewer: helpers.current_user,
+            comments: @review_comments.fetch(event.id, [])) %>
+    <% end %>
+
     <% if event.edited? && diff_rows.any? %>
       <dl class="plate plate--sunken mt-2 space-y-2 px-3 py-2 text-xs">
         <% diff_rows.each do |field, change| %>

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_140111) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -774,6 +774,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
     t.index ["slot"], name: "index_rainbows_on_slot", unique: true
   end
 
+  create_table "review_comments", force: :cascade do |t|
+    t.bigint "project_event_id", null: false
+    t.bigint "author_id", null: false
+    t.text "body", null: false
+    t.datetime "dismissed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["author_id"], name: "index_review_comments_on_author_id"
+    t.index ["project_event_id", "created_at"], name: "index_review_comments_on_project_event_id_and_created_at"
+  end
+
   create_table "review_payouts", force: :cascade do |t|
     t.bigint "reviewer_id", null: false
     t.bigint "project_id", null: false
@@ -1479,6 +1490,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
   add_foreign_key "projects", "users"
   add_foreign_key "projects", "users", column: "claimed_by_id", on_delete: :nullify
   add_foreign_key "quest_completions", "users"
+  add_foreign_key "review_comments", "project_events", on_delete: :cascade
+  add_foreign_key "review_comments", "users", column: "author_id"
   add_foreign_key "review_payouts", "hour_reviews", on_delete: :nullify
   add_foreign_key "review_payouts", "project_events", on_delete: :cascade
   add_foreign_key "review_payouts", "projects", on_delete: :cascade

@@ -71,6 +71,12 @@ Rails.application.routes.draw do
     resources :likers, only: :index, controller: "devlog_likers"
   end
 
+  resources :review_decisions, only: [] do
+    resources :comments, only: %i[create destroy], controller: "review_comments" do
+      patch :dismiss, on: :member
+    end
+  end
+
   get "/feed", to: "feed#show", as: :feed
   get "/feed/popular", to: "feed#popular", as: :popular_feed
   get "/feed/for-you", to: "feed#for_you", as: :for_you_feed

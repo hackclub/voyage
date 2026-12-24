@@ -77,6 +77,20 @@
   <% end %>
 <% end %>
 
+<% if @unanswered_comments.any? %>
+  <%= render Ui::PanelComponent.new(title: "Unanswered comments", class: "mt-4", padded: true) do %>
+    <ul class="space-y-3">
+      <% @unanswered_comments.each do |comment| %>
+        <li class="break-words text-sm">
+          <%= link_to comment.project.title, review_project_path(comment.project, anchor: dom_id(comment)), class: "link" %>
+          <span class="text-ink-500">· <%= comment.author.display_name %>: <%= comment.body.truncate(120) %> ·
+            <time datetime="<%= comment.created_at.iso8601 %>" title="<%= l comment.created_at, format: :long %>"><%= time_ago_in_words(comment.created_at) %> ago</time></span>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+<% end %>
+
 <% gallery = list_view("gallery") == "gallery"
    waiting = @list == "waiting" %>
 <%= render Ui::PanelComponent.new(class: "mt-4", padded: false, data: { list: @list }) do %>

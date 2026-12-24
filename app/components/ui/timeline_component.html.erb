@@ -29,14 +29,14 @@
     <ol class="space-y-0">
       <% if folded? %>
         <li>
-          <details class="mb-5">
+          <details class="mb-5" data-controller="comment-earlier">
             <summary class="caps-label cursor-pointer hover:text-ink-900 focus-visible:text-ink-900">
               <%= fold_label %> (<%= older_events.size %>)
             </summary>
             <ol class="mt-4 space-y-0">
               <% older_events.each do |event| %>
                 <%= render Ui::TimelineEntryComponent.new(event: event, reviewable: reviewable?, owner: @owner,
-                      devlogs: devlogs, hour_reviews: hour_reviews,
+                      devlogs: devlogs, hour_reviews: hour_reviews, review_comments: review_comments,
                       paid_ids: paid_devlog_ids, latest_answered_id: latest_answered_devlog_id) %>
               <% end %>
             </ol>
@@ -46,7 +46,7 @@
 
       <% recent_events.each_with_index do |event, index| %>
         <%= render Ui::TimelineEntryComponent.new(event: event, reviewable: reviewable?, owner: @owner,
-              devlogs: devlogs, hour_reviews: hour_reviews,
+              devlogs: devlogs, hour_reviews: hour_reviews, review_comments: review_comments,
               paid_ids: paid_devlog_ids, latest_answered_id: latest_answered_devlog_id,
               connected: index != recent_events.size - 1) %>
       <% end %>

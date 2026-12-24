@@ -20,18 +20,19 @@
         <%= render comment_item(comment) %>
       <% end %>
     </ol>
-  <% else %>
+  <% elsif empty_message %>
     <p class="text-sm text-ink-500">
-      No comments yet!
+      <%= empty_message %>
     </p>
   <% end %>
 
   <% if can_write? %>
     <%= form_with url: form_url, method: :post, class: "comment-form" do %>
-      <label class="sr-only" for="<%= field_id %>">Add a comment</label>
+      <label class="sr-only" for="<%= field_id %>"><%= prompt %></label>
       <%= render Ui::InputComponent.new(name: :body, as: :text_area, id: field_id, rows: compact ? 1 : 2,
-            maxlength: 500, placeholder: "Add a comment…") %>
-      <%= render Ui::ButtonComponent.new(:secondary, size: :sm, label: "Comment", type: :submit, burst: 1) %>
+            maxlength: maxlength, placeholder: "#{prompt}…") %>
+      <%= render Ui::ButtonComponent.new(:secondary, size: :sm, label: submit_label, type: :submit, burst: 1,
+            autofocus: focus_submit) %>
     <% end %>
   <% end %>
 </div>

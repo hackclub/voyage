@@ -1,0 +1,28 @@
+<div class="mt-2" id="<%= helpers.dom_id(decision, :thread) %>">
+  <%= tag.details(open: open, data: { controller: ("comment-earlier" unless open) }) do %>
+    <summary class="cursor-pointer text-sm">
+      <span class="link"><%= label %></span>
+      <% if needs_reply? %>
+        <%= render Ui::BadgeComponent.new("Needs reply", tone: :gold) %>
+      <% end %>
+    </summary>
+    <div class="mt-3">
+      <%= render CommentsComponent.new(
+            comments: comments, viewer: viewer,
+            form_url: helpers.review_decision_comments_path(decision),
+            remove_path: ->(comment) { helpers.review_decision_comment_path(decision, comment) },
+            field_id: self.class.field_id(decision), prompt: "Reply", submit_label: "Reply",
+            focus_submit: updated,
+            maxlength: ReviewComment::MAX_LENGTH, empty_message: nil) %>
+      <div class="mt-1 flex flex-wrap items-center justify-between gap-x-3">
+        <p class="text-xs text-ink-500"><%= readers_note %></p>
+        <% if needs_reply? %>
+          <div class="ml-auto">
+            <%= render Ui::ButtonComponent.new(:ghost, size: :sm, method: :patch, label: "No reply needed",
+                  href: helpers.dismiss_review_decision_comment_path(decision, comments.last)) %>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+</div>

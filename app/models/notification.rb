@@ -97,6 +97,7 @@ class Notification < ApplicationRecord
     return true if subject_type.blank?
     return false if subject.nil?
     return false if (comment? || mention?) && subject.try(:mention_author)&.hidden_from_public?
+    return false if subject.is_a?(ReviewComment) && subject.project.nil?
     # Project's default scope hides deleted projects, so a devlog on one finds no project.
     devlog = subject.is_a?(DevlogComment) ? subject.devlog : subject
     return false if devlog.is_a?(Devlog) && devlog.project.nil?
