@@ -25,7 +25,7 @@ class StreakSweepJob < ApplicationJob
     sync = hackatime_sync_due?(user)
     return if was.zero? && !sync
 
-    Streaks::Backfill.call(user) if sync
+    Streaks::Backfill.call(user, recheck_days: recheck_days_for(user)) if sync
     # Recount first, since it knows about freezes: otherwise this could nudge someone whose gap was already covered.
     now = Streaks::Recount.call(user)
     return if was.zero?
@@ -50,9 +50,13 @@ class StreakSweepJob < ApplicationJob
   end
 
   def hackatime_sync_due?(user)
-    user.hackatime_connected? &&
-      HACKATIME_SYNC_HOURS.include?(Time.current.in_time_zone(user.time_zone_or_default).hour)
+    user.hackatime_connected? && HACKATIME_SYNC_HOURS.include?(local_hour(user))
   end
+
+  # Once a day, since every rechecked day costs a Hackatime request.
+  def recheck_days_for(user) = local_hour(user).zero? ? Streaks::Backfill::RECHECK_DAYS : 0
+
+  def local_hour(user) = Time.current.in_time_zone(user.time_zone_or_default).hour
 
   # The job runs hourly, so every evening hour would otherwise nudge again.
   def nudged_today?(user)
@@ -61,7 +65,7 @@ class StreakSweepJob < ApplicationJob
 
   # Checks `qualified?`, not row presence: 5 minutes tracked creates a row but doesn't save the streak.
   def at_risk?(user)
-    return false if Time.current.in_time_zone(user.time_zone_or_default).hour < NUDGE_FROM_HOUR
+    return false if local_hour(user) < NUDGE_FROM_HOUR
 
     today = user.activity_days.find_by(on: user.today)
     today.blank? || !today.qualified?

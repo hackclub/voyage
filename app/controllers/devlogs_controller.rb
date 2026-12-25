@@ -22,7 +22,7 @@ class DevlogsController < ApplicationController
       classify_timelapses
       draft&.destroy_keeping_media!
       # The streak sweep only pulls today's time at 18:00 and 23:00 local, so a late-night devlog would show no time until evening.
-      StreaksBackfillJob.perform_later(current_user.id) if current_user.hackatime_connected?
+      StreaksBackfillJob.perform_later(current_user.id, recheck: true) if current_user.hackatime_connected?
       redirect_to @project, notice: "Devlog posted on #{@project.title.truncate(60)}."
     else
       @tour = false
