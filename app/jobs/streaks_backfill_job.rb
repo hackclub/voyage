@@ -6,9 +6,7 @@ class StreaksBackfillJob < ApplicationJob
 
   discard_on ActiveRecord::RecordNotFound
 
-  RECHECK_DAYS = 7
-
   def perform(user_id, recheck: false)
-    Streaks::Backfill.call(User.find(user_id), recheck_days: recheck ? RECHECK_DAYS : 0)
+    Streaks::Backfill.call(User.find(user_id), recheck_days: recheck ? Streaks::Backfill::RECHECK_DAYS : 0)
   end
 end
