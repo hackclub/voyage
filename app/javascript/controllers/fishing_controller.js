@@ -313,6 +313,7 @@ export default class extends Controller {
     this.reelTarget.hidden = true
     const catchData = await this.request("POST", this.reelUrlValue, { token: this.line.token, toggles: this.game.toggles })
     if (catchData) this.log(catchData)
+    if (catchData?.campaign_progress) this.dispatch("counted")
     if (this.state !== "sending") return
 
     this.state = "done"
