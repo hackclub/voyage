@@ -230,8 +230,9 @@ export default class extends Controller {
   }
 
   recolour = () => {
+    // The probe stays hidden: "Reduced animation" puts a transition on every rendered element, and a
+    // transitioning colour reads back as the previous one.
     const probe = this.root.querySelector(".tide__probe")
-    probe.hidden = false
     const read = (token) => {
       probe.style.color = `var(--color-${token})`
       return getComputedStyle(probe).color
@@ -240,7 +241,6 @@ export default class extends Controller {
       ceiling: read(COLOURS.ceiling), line: read(COLOURS.line), aim: read(COLOURS.aim),
       paper: read(COLOURS.paper), ink: read(COLOURS.ink), kinds: COLOURS.kinds.map(read)
     }
-    probe.hidden = true
     this.tintGlyphs()
     this.draw()
   }
