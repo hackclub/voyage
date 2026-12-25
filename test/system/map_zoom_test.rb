@@ -36,30 +36,21 @@ class MapZoomTest < ApplicationSystemTestCase
     assert_selector ".emote-bar", visible: :visible
   end
 
-  test "islands unlock in story order, and a newly opened island plays its unlock once" do
-    ferris = create_published_campaign(region_id: WorldMap.region_id("ferris-city"), title: "Lost-and-found",
-                                       lore: "Someone left a ticket stub under the wheel.")
-    pyrospokes = create_published_campaign(region_id: WorldMap.region_id("pyrospokes"), title: "Forged with friends")
+  test "an island opens when its campaign is published, and plays its unlock once" do
+    ferris_id = WorldMap.region_id("ferris-city")
 
     visit "/home"
-    assert_selector "a.map-region--locked[href='/map/#{ferris.region_id}']"
-    visit "/map/#{ferris.region_id}"
-    assert_text "Finish Quicksand Island to unlock this island."
-    assert_text "Someone left a ticket stub under the wheel."
-    assert_text "Road patch"
-    screenshot "map-locked-panel"
-    visit "/map/#{pyrospokes.region_id}"
-    assert_text "Finish Ferris City to unlock this island."
-    visit "/map/#{WorldMap.region_id("hotspot")}"
+    assert_selector "a.map-region--locked[href='/map/#{ferris_id}']"
+    visit "/map/#{ferris_id}"
     assert_text "Secret prize"
-    assert CampaignEnrollment.start!(user: @user, campaign: ferris).errors.any?
+    screenshot "map-locked-panel"
 
-    CampaignEnrollment.create!(user: @user, campaign: @campaign, started_at: 1.day.ago, status: :completed)
+    create_published_campaign(region_id: ferris_id, title: "Lost-and-found")
     visit "/home"
-    assert_selector ".map-unlock.is-opening[data-region='#{ferris.region_id}']", visible: :all
+    assert_selector ".map-unlock.is-opening[data-region='#{ferris_id}']", visible: :all
     screenshot "map-unlock"
-    assert_no_selector ".map-unlock[data-region='#{ferris.region_id}']", visible: :all, wait: 5
-    assert_selector "a.map-region--locked[href='/map/#{pyrospokes.region_id}']"
+    assert_no_selector ".map-unlock[data-region='#{ferris_id}']", visible: :all, wait: 5
+    assert_selector "a.map-region:not(.map-region--locked)[href='/map/#{ferris_id}']"
 
     visit "/home"
     assert_no_selector ".map-unlock.is-opening", visible: :all

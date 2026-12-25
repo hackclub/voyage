@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_25_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_25_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -155,6 +155,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_090000) do
     t.datetime "updated_at", null: false
     t.index ["campaign_id", "position"], name: "index_campaign_paths_on_campaign_id_and_position", unique: true
     t.index ["campaign_id"], name: "index_campaign_paths_on_campaign_id"
+  end
+
+  create_table "campaign_pauses", force: :cascade do |t|
+    t.bigint "campaign_enrollment_id", null: false
+    t.datetime "started_at", null: false
+    t.datetime "ended_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["campaign_enrollment_id"], name: "index_campaign_pauses_on_campaign_enrollment_id"
   end
 
   create_table "campaign_step_actions", force: :cascade do |t|
@@ -900,6 +909,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_090000) do
     t.integer "art_seconds"
     t.integer "lapse_seconds"
     t.integer "art_overlap_seconds"
+    t.bigint "campaign_enrollment_id"
+    t.index ["campaign_enrollment_id"], name: "index_ship_snapshots_on_campaign_enrollment_id"
     t.index ["project_id", "created_at"], name: "index_ship_snapshots_on_project_id_and_created_at"
     t.index ["verdict", "project_id"], name: "index_ship_snapshots_on_verdict_and_project_id"
   end
@@ -1419,6 +1430,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_090000) do
   add_foreign_key "campaign_enrollments", "shop_orders", column: "reward_order_id"
   add_foreign_key "campaign_enrollments", "users"
   add_foreign_key "campaign_paths", "campaigns"
+  add_foreign_key "campaign_pauses", "campaign_enrollments"
   add_foreign_key "campaign_step_actions", "campaign_enrollments"
   add_foreign_key "campaign_step_actions", "campaign_steps"
   add_foreign_key "campaign_step_completions", "campaign_enrollments"
@@ -1496,6 +1508,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_090000) do
   add_foreign_key "saved_shop_items", "shop_items"
   add_foreign_key "saved_shop_items", "users"
   add_foreign_key "shell_entries", "users"
+  add_foreign_key "ship_snapshots", "campaign_enrollments", on_delete: :nullify
   add_foreign_key "shop_item_options", "shop_items"
   add_foreign_key "shop_item_regions", "shop_items"
   add_foreign_key "shop_item_sources", "shop_items"

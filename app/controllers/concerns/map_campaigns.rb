@@ -3,8 +3,7 @@
 module MapCampaigns
   extend ActiveSupport::Concern
 
-  Panel = Data.define(:region, :campaign, :locked_campaign, :enrollment, :crowds, :layout, :blocker, :frame, :narrow,
-                      :side, :bounds, :sprite)
+  Panel = Data.define(:region, :campaign, :enrollment, :crowds, :layout, :frame, :narrow, :side, :bounds, :sprite)
 
   private
 
@@ -16,26 +15,22 @@ module MapCampaigns
       { paths: { npc_portrait_attachment: AttachedMedia::DISPLAY_PRELOAD } },
       { npc_portrait_attachment: AttachedMedia::DISPLAY_PRELOAD },
       { steps: :path }, { reward_item: { image_attachment: AttachedMedia::DISPLAY_PRELOAD } }
-    ).to_a
-    unlocked = Campaign.unlocked_for(current_user, published)
-    campaigns = unlocked.index_by(&:region_id)
+    ).in_story_order
+    campaigns = published.index_by(&:region_id)
     @unlocked_region_ids = campaigns.keys.to_set
-    # Regions opened by finishing an earlier campaign; the map plays their unlock animation once.
-    @progress_unlocked_region_ids = signed_in? ? unlocked.drop(1).map(&:region_id) : []
-    previous = published.sort_by { |campaign| WorldMap.unlock_rank(campaign.region_id) }
-                        .each_cons(2).to_h { |before, after| [ after.id, before ] }
-    locked = (published - unlocked).index_by(&:region_id)
+    # The map plays each of these regions' unlock animation once, on the first visit after its campaign is published.
+    @progress_unlocked_region_ids = signed_in? ? published.drop(1).map(&:region_id) : []
     crowds = CampaignCrowds.for(campaigns.values.map(&:id), except: current_user&.id)
     enrollments = {}
     if signed_in?
       @active_enrollment = current_user.campaign_enrollments.active.includes(:campaign).first
       enrollments = current_user.campaign_enrollments.where(campaign_id: campaigns.values.map(&:id)).index_by(&:campaign_id)
       if @active_enrollment.nil?
-        @next_campaign_region_id = unlocked.find { |campaign| enrollments.exclude?(campaign.id) }&.region_id
+        @next_campaign_region_id = published.find { |campaign| enrollments.exclude?(campaign.id) }&.region_id
       end
       # The first region stays drawn as locked until the home tour ends, which plays its unlock animation.
       touring = current_user.tour_seen_at.nil? || params[:tour].present?
-      first_region_id = unlocked.first&.region_id
+      first_region_id = published.first&.region_id
       first_is_next = first_region_id.present? && @next_campaign_region_id == first_region_id
       if touring
         @tour_unlock_region_id = first_region_id if first_is_next
@@ -53,9 +48,7 @@ module MapCampaigns
       enrollment = campaign && enrollments[campaign.id]
       layout = campaign && WorldMap.trail_layout(region, campaign)
       side, frame = zoom_frame(region)
-      locked_campaign = locked[region["id"]]
-      Panel.new(region: region, campaign: campaign, locked_campaign: locked_campaign, enrollment: enrollment,
-                crowds: crowds, layout: layout, blocker: locked_campaign && previous[locked_campaign.id],
+      Panel.new(region: region, campaign: campaign, enrollment: enrollment, crowds: crowds, layout: layout,
                 frame: frame, narrow: narrow_frame(region), side: side,
                 bounds: region_bounds(region).values_at(0, 2, 1, 3).join(" "),
                 sprite: sprite_start(region, campaign, enrollment, layout))

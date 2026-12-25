@@ -50,23 +50,8 @@ class Campaign < ApplicationRecord
 
   def region_name = region&.fetch("name", nil) || "Region #{region_id}"
 
-  # Published campaigns in unlock order, up to and including the first one the user hasn't completed.
-  # A campaign the user has already started stays open even if an earlier one was published after.
-  def self.unlocked_for(user, campaigns = published.to_a)
-    ordered = campaigns.sort_by { |campaign| WorldMap.unlock_rank(campaign.region_id) }
-    return ordered.first(1) if user.nil?
-
-    enrollments = user.campaign_enrollments.where(campaign_id: ordered.map(&:id)).index_by(&:campaign_id)
-    blocked = false
-    ordered.select do |campaign|
-      enrollment = enrollments[campaign.id]
-      open = !blocked || enrollment.present?
-      blocked ||= !enrollment&.completed?
-      open
-    end
-  end
-
-  def unlocked_for?(user) = Campaign.unlocked_for(user).include?(self)
+  # The order campaigns are suggested in; any published one can be started.
+  def self.in_story_order = published.sort_by { |campaign| WorldMap.unlock_rank(campaign.region_id) }
 
   def badge_key = "campaign_#{id}"
 

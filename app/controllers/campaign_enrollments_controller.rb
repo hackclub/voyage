@@ -3,6 +3,7 @@
 class CampaignEnrollmentsController < ApplicationController
   def create
     campaign = Campaign.published.find(params.expect(:campaign_id))
+    resuming = current_user.campaign_enrollments.parked.exists?(campaign: campaign)
     enrollment = CampaignEnrollment.start!(user: current_user, campaign: campaign)
 
     if enrollment.errors.any?
@@ -11,7 +12,18 @@ class CampaignEnrollmentsController < ApplicationController
     else
       found = Campaigns::Progress.collect_prizes!(enrollment)
       redirect_to map_region_path(campaign.region_id),
-                  notice: [ "You joined #{campaign.title}!", *found ].join(" ")
+                  notice: [ "You #{resuming ? "resumed" : "joined"} #{campaign.title}!", *found ].join(" ")
+    end
+  end
+
+  def pause
+    enrollment = current_user.campaign_enrollments.find(params[:id])
+    region = map_region_path(enrollment.campaign.region_id)
+
+    if enrollment.pause!
+      redirect_to region, notice: "#{enrollment.campaign.title} is paused and your progress is saved."
+    else
+      redirect_to region, alert: enrollment.errors.full_messages.to_sentence
     end
   end
 

@@ -20,12 +20,14 @@ class CampaignSummaryComponent < Ui::BaseComponent
     enrollments = user.campaign_enrollments.includes(:path, campaign: [ :steps, :paths ])
     @enrollment = enrollments.completed.detect(&:reward_pending?) ||
                   enrollments.active.detect { |e| e.campaign.published? } ||
-                  enrollments.completed.detect(&:reward_held?)
+                  (enrollments.completed.detect(&:reward_held?) if enrollments.parked.none?)
   end
 
   def campaign = enrollment.campaign
 
-  def campaigns = @campaigns ||= Campaign.unlocked_for(user)
+  def campaigns
+    @campaigns ||= Campaign.where.not(id: user.campaign_enrollments.completed.select(:campaign_id)).in_story_order
+  end
 
   def steps = @steps ||= campaign.route_for(enrollment)
 
