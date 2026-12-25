@@ -59,11 +59,6 @@ class CampaignEnrollment < ApplicationRecord
         .find { |enrollment| enrollment.started_at <= time && !enrollment.paused_at?(time) }
   end
 
-  def pause!
-    user.with_lock { errors.add(:base, "#{campaign.title} isn't your active campaign.") unless park! }
-    errors.none?
-  end
-
   def park!
     with_lock do
       next false unless active?

@@ -3,8 +3,8 @@
 require "test_helper"
 
 # Ways switching could go wrong: a ship counting for the campaign active at approval instead of at shipping, a paused
-# campaign never finishing, a ship made with nothing active counting later, a devlog or circuit week from a pause
-# counting after the resume, a pause breaking a saved circuit streak, and pausing someone else's campaign.
+# campaign never finishing, a ship made before joining a campaign counting later, a devlog or circuit week from another
+# campaign counting after switching back, and switching away breaking a saved circuit streak.
 class CampaignSwitchingTest < ActionDispatch::IntegrationTest
   setup do
     @user = connected_user(username: "bramric")
@@ -23,31 +23,20 @@ class CampaignSwitchingTest < ActionDispatch::IntegrationTest
     File.write(Rails.root.join("tmp/screenshots/#{name}.html"), response.body)
   end
 
-  test "a later island starts without finishing the first, and pausing leaves nothing active" do
-    run = start(@ferris)
-    post pause_campaign_enrollment_path(run)
-    assert_redirected_to map_region_path(@ferris.region_id)
-    assert run.reload.parked?
-
+  test "a later island starts without finishing the first, and switching back resumes it" do
     get overview_path
     assert_select ".campaign-summary", text: /No active campaign/
     assert_select ".campaign-summary a", count: 2
     save "campaign-switching-home"
 
-    post pause_campaign_enrollment_path(run)
-    assert_equal "Lost-and-found isn't your active campaign.", flash[:alert]
-    assert_equal 1, run.pauses.count
+    run = start(@ferris)
+    start(@quicksand)
+    assert run.reload.parked?
+    assert_nil run.pauses.sole.ended_at
 
     start(@ferris)
     assert_equal "You resumed Lost-and-found!", flash[:notice]
     assert run.pauses.sole.ended_at.present?
-  end
-
-  test "someone else's campaign can't be paused" do
-    other = CampaignEnrollment.start!(user: create_user, campaign: @ferris)
-    post pause_campaign_enrollment_path(other)
-    assert_response :not_found
-    assert other.reload.active?
   end
 
   test "a ship counts for the campaign it was shipped on, and can finish it while paused" do
@@ -63,21 +52,19 @@ class CampaignSwitchingTest < ActionDispatch::IntegrationTest
     assert second.active?
   end
 
-  test "a ship made with no active campaign counts for none, even after one is resumed" do
-    run = start(@quicksand)
-    post pause_campaign_enrollment_path(run)
+  test "a ship made with no active campaign counts for none, even after one is started" do
     project = create_shipped_project(user: @user)
-    start(@quicksand)
+    run = start(@quicksand)
 
     release_project(project)
     assert_empty run.reload.step_actions
   end
 
-  test "a devlog from a pause doesn't count when it's edited after the resume" do
+  test "a devlog written on another campaign doesn't count when it's edited after switching back" do
     @quicksand.steps.first.update!(kind: :write_devlogs, requirement: 2)
     run = start(@quicksand)
     project = create_project(user: @user)
-    post pause_campaign_enrollment_path(run)
+    start(@ferris)
     travel 1.minute
     devlog = create_devlog(project, media: [ screenshot_upload ])
     travel 1.minute
@@ -91,7 +78,7 @@ class CampaignSwitchingTest < ActionDispatch::IntegrationTest
     assert_equal 1, run.reload.step_actions.count
   end
 
-  test "circuit weeks count for the campaign active when they ended, and a pause keeps the streak" do
+  test "circuit weeks count for the campaign active when they ended, and switching keeps the streak" do
     step = @quicksand.steps.first
     step.update!(kind: :circuit_streak, requirement: 2, min_members: 2)
     mate = connected_user
@@ -113,7 +100,7 @@ class CampaignSwitchingTest < ActionDispatch::IntegrationTest
     record.(week.(0, :completed))
     assert_equal 1, run.reload.progress_on(step)
 
-    run.pause!
+    CampaignEnrollment.start!(user: @user, campaign: @ferris)
     travel_to monday + 21.days + 1.hour
     record.(week.(1, :completed))
     week.(2, :missed)

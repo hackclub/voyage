@@ -89,12 +89,6 @@ class CampaignPanelComponent < Ui::BaseComponent
       "and any projects shipped for #{from} will count toward #{from}'s progress. You can return to it anytime."
   end
 
-  def pause_confirmation
-    "Your progress on #{campaign.title} will be saved, and any projects you've already shipped for " \
-      "#{campaign.title} will still count toward it. While you don't have an active campaign, nothing you do " \
-      "will count toward one."
-  end
-
   def bonus_summary
     parts = []
     parts << pluralize(campaign.gem_reward, "gem") if campaign.gem_reward.positive?
