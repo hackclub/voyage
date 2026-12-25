@@ -43,6 +43,10 @@ USER 1000:1000
 ENTRYPOINT ["/rails/bin/docker-entrypoint"]
 
 EXPOSE 80
+# Thruster cuts off slow uploads after 30 seconds by default. Its write timeout starts once the headers are read,
+# so it has to outlast the read timeout.
+ENV HTTP_READ_TIMEOUT="300" \
+    HTTP_WRITE_TIMEOUT="360"
 # /up answers 503 until lib/warm_up.rb finishes. 8 retries cover boot plus warm-up when no start period is applied.
 HEALTHCHECK --interval=15s --timeout=5s --start-period=90s --retries=8 CMD ["/rails/bin/healthcheck"]
 CMD ["./bin/thrust", "./bin/rails", "server"]

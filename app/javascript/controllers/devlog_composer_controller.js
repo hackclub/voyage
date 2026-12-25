@@ -35,6 +35,7 @@ export default class extends Controller {
     Array.from(this.mediaTarget.files).forEach((file, i) => { if (i !== index) transfer.items.add(file) })
     this.mediaTarget.files = transfer.files
     this.listFiles()
+    this.dispatch("removed")
   }
 
   toggle(event) {
