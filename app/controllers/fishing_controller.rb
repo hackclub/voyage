@@ -76,6 +76,7 @@ class FishingController < ApplicationController
     render json: { species: fish.name, key: fish.key, grams: fish_catch.weight_grams, color: fish.color,
                    sprite: fish.sprite, zone: fish.zone,
                    perfect: fish_catch.perfect, record: record.nil? || fish_catch.weight_grams > record,
+                   campaign_progress: CampaignStepAction.exists?(subject: fish_catch),
                    count: after[fish.key], unlocked: unlocked.map { |item| { kind: item.is_a?(FishingGear::Rod) ? "rod" : "bait", key: item.key, name: item.name } } }
   rescue ActiveRecord::RecordNotUnique
     head :conflict

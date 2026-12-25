@@ -2,6 +2,7 @@
 
 require "application_system_test_case"
 require_relative "../support/arcade_seeds"
+require_relative "../support/arcade_steps"
 
 # The shell is tested with a stub game registered from the test, since each real game ships in its own phase.
 # Ways it could fail: the islet is covered or opens the wrong frame, the board lands under the panel, a tile
@@ -9,49 +10,6 @@ require_relative "../support/arcade_seeds"
 # way back, a run starts before Play is pressed, leaving a run with moves doesn't ask first or asks for one
 # without moves, a map link to another region ends a run without asking, a finish is posted twice or not
 # retried, or the best doesn't update.
-module ArcadeSteps
-  STUB_GAME = <<~JS
-    const done = arguments[arguments.length - 1]
-    const { imports } = JSON.parse(document.querySelector("script[type=importmap]").textContent)
-    import(imports["@hotwired/stimulus"]).then(({ Controller }) => {
-      window.arcadeCalls = []
-      window.Stimulus.register("arcade-stub", class extends Controller {
-        mount({ record, step }) {
-          window.arcadeStep = step
-          window.arcadeCalls.push(["mount", record.draws.length])
-          this.element.textContent = `${record.draws.length} draws`
-        }
-        pause() { window.arcadeCalls.push(["pause"]) }
-        resume() { window.arcadeCalls.push(["resume"]) }
-      })
-      document.querySelectorAll(".arcade-board").forEach((board) => { board.dataset.gameController = "arcade-stub" })
-      done(true)
-    }, (error) => done(String(error)))
-  JS
-
-  # Sends each move as its own step, as Tide Pop does, and returns how many draws came back.
-  STEP_ALL = <<~JS
-    const [moves, done] = arguments
-    moves.reduce((chain, move) => chain.then((made) => window.arcadeStep([move]).then((draws) => made + draws.length)), Promise.resolve(0))
-      .then(done, (error) => done(String(error)))
-  JS
-
-  def stub_games
-    assert_equal true, page.evaluate_async_script(STUB_GAME)
-  end
-
-  def mounts = page.evaluate_script("window.arcadeCalls.filter(([call]) => call === 'mount').length")
-
-  def assert_framed(view_box)
-    framed = eventually { page.evaluate_script("document.querySelector('.overview__stage-svg').getAttribute('viewBox')") == view_box }
-    assert framed, "the map is framed on #{view_box}"
-  end
-
-  def rect(selector)
-    page.evaluate_script("document.querySelector(#{selector.to_json}).getBoundingClientRect().toJSON()")
-  end
-end
-
 class ArcadeSystemTest < ApplicationSystemTestCase
   include ArcadeSteps
   include ArcadeSeeds
@@ -67,8 +25,6 @@ class ArcadeSystemTest < ApplicationSystemTestCase
 
   setup { [ :fairgrounds, :silver_shells ].each { Flipper.enable(it) } }
   teardown { [ :fairgrounds, :silver_shells ].each { Flipper.disable(it) } }
-
-  TIDE_WIN = JSON.parse(Rails.root.join("test/fixtures/files/arcade/tide.json").read)["runs"].find { it["name"] == "win" }
 
   setup do
     @player = sign_in_as(create_user(username: "player"))

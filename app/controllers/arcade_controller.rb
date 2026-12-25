@@ -48,6 +48,7 @@ class ArcadeController < ApplicationController
     body = { score: saved.score, won: saved.won, record: best&.id == saved.id,
              best: best && { score: best.score, moves: best.moves, won: best.won } }
     body[:outcome] = saved.outcome if saved.outcome
+    body[:campaign_progress] = true if CampaignStepAction.exists?(subject: saved)
     if shells
       earned = ShellEntry.earned_this_week(current_user)
       body.merge!(shells: shells, shell_balance: current_user.shells, shells_earned_this_week: earned,

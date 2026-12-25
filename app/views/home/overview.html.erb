@@ -10,7 +10,7 @@
 <% end %>
 <% content_for :module_preloads do %>
   <% map_controllers = %w[explore map_zoom water weather] %>
-  <% map_controllers += %w[cursors fishing tbh region_unlock walk sky book] if signed_in? %>
+  <% map_controllers += %w[cursors fishing tbh region_unlock campaign_refresh walk sky book] if signed_in? %>
   <% map_controllers.push("arcade", "message_boats") if signed_in? && fairgrounds? %>
   <%# weather_controller.js imports cable, which imports actioncable. %>
   <%= javascript_module_preload_tag(*map_controllers.map { |name| asset_path("controllers/#{name}_controller.js") },
@@ -37,8 +37,8 @@
                                      message_boats_every_value: MessageBoat::ROTATE_EVERY.to_i) if fairgrounds? %>
 <% end %>
 <div class="overview overview--explored <%= "overview--region" if @focus_region %>"
-     data-controller="<%= signed_in? ? "explore cursors fishing tbh #{"arcade message-boats" if fairgrounds?} region-unlock".squish : "explore" %>"
-     data-action="explore:enter->cursors#start book:toggle->cursors#journal island-view:toggle->cursors#island fishing:reel->cursors#reel explore:depth->fishing#depth explore:depth->tbh#depth <%= "explore:depth->arcade#depth" if fairgrounds? %> pagehide@window->tbh#flush keydown@window->fishing#keyPress keyup@window->fishing#keyRelease keydown.esc@window->explore#escape keydown@window->cursors#key tour:finished@window->region-unlock#openAfterTour turbo:before-cache@document->explore#reset"
+     data-controller="<%= signed_in? ? "explore cursors fishing tbh #{"arcade message-boats" if fairgrounds?} region-unlock campaign-refresh".squish : "explore" %>"
+     data-action="explore:enter->cursors#start book:toggle->cursors#journal island-view:toggle->cursors#island fishing:reel->cursors#reel explore:depth->fishing#depth explore:depth->tbh#depth <%= "explore:depth->arcade#depth" if fairgrounds? %> arcade:counted->campaign-refresh#refresh fishing:counted->campaign-refresh#refresh pagehide@window->tbh#flush keydown@window->fishing#keyPress keyup@window->fishing#keyRelease keydown.esc@window->explore#escape keydown@window->cursors#key tour:finished@window->region-unlock#openAfterTour turbo:before-cache@document->explore#reset"
      data-explore-map-zoom-outlet=".map-stage__zoom"
      data-explore-focus-value="<%= @focus_region&.dig("id") %>"
      data-explore-home-title-value="<%= "Home · #{Keep::NAME}" %>"

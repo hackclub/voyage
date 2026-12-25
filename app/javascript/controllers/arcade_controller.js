@@ -224,12 +224,13 @@ export default class extends Controller {
     if (response === null || response.status >= 500) {
       response = await this.post(this.finishUrlValue, body)
       // A 409 here means the first attempt was saved and only its reply was lost.
-      if (response?.status === 409) return
+      if (response?.status === 409) return this.dispatch("counted")
     }
     if (!response?.ok) return this.toast("Not saved")
 
     const { best, outcome, shells, shell_balance: balance, shells_earned_this_week: earned,
-            shells_left_this_week: left } = await response.json()
+            shells_left_this_week: left, campaign_progress: counted } = await response.json()
+    if (counted) this.dispatch("counted")
     if (best) this.showBest(run.game, run.variant, best.score)
     if (outcome) this.countOutcome(run.game, outcome)
     if (balance !== undefined) {
