@@ -25,7 +25,7 @@ class CampaignTrailSystemTest < ApplicationSystemTestCase
     page.driver.browser.manage.window.resize_to(1280, 800)
   end
 
-  test "other voyagers stand on their stops and the fork shows each path's tag" do
+  test "other voyagers stand on their stops and the fork shows the selected path's tag" do
     2.times { |i| CampaignEnrollment.start!(user: create_user(username: "other#{i}"), campaign: @campaign) }
     @enrollment.step_completions.create!(campaign_step: @first)
 
@@ -36,11 +36,11 @@ class CampaignTrailSystemTest < ApplicationSystemTestCase
     assert_equal 2, first.all(".map-trail__crowd img", visible: :all).size
     assert_match "2 other players are here", first["aria-label"]
 
-    tags = trail.all(".map-trail__fork-tag")
-    assert_equal [ "The low road", "The high road" ], tags.map { |tag| tag.find(".map-trail__fork-name").text }
-    assert_includes tags.first.text, "+2 gems"
-    tags.last.click
-    assert_selector ".map-panel[data-region='1'] label.campaign-fork__reply", text: "The high road"
+    low = trail.find(".map-trail__fork-tag")
+    assert_equal "The low road", low.find(".map-trail__fork-name").text
+    assert_includes low.text, "+2 gems"
+    find(".map-panel[data-region='1'] label.campaign-fork__reply", text: "The high road").click
+    assert_equal "The high road", trail.find(".map-trail__fork-tag").find(".map-trail__fork-name").text
     screenshot "campaign-trail-fork"
   end
 

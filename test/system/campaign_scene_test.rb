@@ -172,19 +172,16 @@ class CampaignSceneSystemTest < ApplicationSystemTestCase
     end
   end
 
-  test "on a short laptop window the cards scroll on their own and the route stays in view" do
+  test "on a short laptop window the Pick button stays in view at the fork" do
     page.driver.browser.manage.window.resize_to(1280, 720)
+    CampaignEnrollment.start!(user: @user, campaign: @campaign)
+    create_released_project(user: @user)
     sign_in_as @user
     visit "/map/1"
-    panel = ".map-panel:not([hidden])"
-    assert_selector "#{panel} .campaign-scene__line"
-    scroll = ->(selector, prop) { page.evaluate_script("document.querySelector('#{panel} #{selector}').#{prop}") }
-
-    assert_operator scroll.(".campaign-scene", "scrollHeight"), :<=, scroll.(".campaign-scene", "clientHeight") + 1
-    assert_operator scroll.(".campaign-scene__cards", "scrollHeight"), :>, scroll.(".campaign-scene__cards", "clientHeight")
-    page.execute_script("document.querySelector('#{panel} .campaign-scene__cards').scrollTop = 9999")
-    assert_operator find("#{panel} .campaign-route__stop", match: :first).rect.y, :>=, find("#{panel} .map-panel__head").rect.y
+    pick = find(".map-panel:not([hidden]) .campaign-scene__paths .key", text: "Pick").rect
+    card = find(".map-panel:not([hidden]) .map-panel__card").rect
     screenshot "campaign_scene_short_laptop"
+    assert_operator pick.y + pick.height, :<=, card.y + card.height
   end
 
   test "the scene fits a phone at every stage and the replies are thumb-sized" do
@@ -205,6 +202,124 @@ class CampaignSceneSystemTest < ApplicationSystemTestCase
     all(".campaign-fork__reply").each { |reply| assert_operator reply.rect.height, :>=, 44 }
     assert_no_sideways_scroll
     screenshot "campaign_scene_phone_fork"
+  end
+
+  test "three paths are never cut off sideways, and only the fork on a short window scrolls on a wide screen" do
+    ferris = Campaign.create!(region_id: 2, title: "Lost-and-found", npc_name: "Opal", badge_name: "Finder", badge_glyph: "F",
+                              description: "Turns out that gem you got is a little more special than you thought it was. " \
+                                           "Help Opal find the owner of the gemstone!",
+                              lore: "Oh! That gem you're carrying. Somebody on this pier must be missing it terribly.")
+    ferris.steps.create!(position: 1, kind: :ship_project, descriptor: "Ship a project", lore_after: "Three people could own it.")
+    [ "Write back to Mister Anchovy", "Ask around the arcade", "Search the ferris wheel" ].each_with_index do |name, index|
+      path = ferris.paths.create!(name: name, position: index + 1, description: "Somebody there has seen this gem before, I'm sure!")
+      [ [ :leave_guestbook_sticker, "Leave a guestbook sticker" ], [ :ship_project, "Ship a project" ],
+        [ :catch_fish, "Catch three fish" ] ].each_with_index do |(kind, descriptor), offset|
+        ferris.steps.create!(position: 2 + (index * 4) + offset, kind: kind, descriptor: descriptor, path: path)
+      end
+      ferris.steps.create!(position: 5 + (index * 4), kind: :prize, path: path, gems: 1, prize_item: campaign_item("Prize #{index}"))
+    end
+    ferris.update!(reward_item: campaign_item("Spinning wheel kit"))
+    assert ferris.publish!, ferris.errors.full_messages.to_sentence
+    CampaignEnrollment.create!(user: @user, campaign: @campaign, started_at: 1.day.ago, status: :completed)
+    sign_in_as @user
+
+    [ "before_start", "fork" ].each do |stage|
+      if stage == "fork"
+        CampaignEnrollment.start!(user: @user, campaign: ferris)
+        create_released_project(user: @user)
+      end
+      [ [ 1280, 800 ], [ 1440, 900 ], [ 1100, 800 ], [ 390, 844 ] ].each do |width, height|
+        page.driver.browser.manage.window.resize_to(width, height)
+        visit "/map/2"
+        paths = ".map-panel:not([hidden]) .campaign-scene__paths"
+        assert_selector "#{paths} .campaign-fork__reply", count: 3
+        screenshot "campaign_scene_three_paths_#{stage}_#{width}"
+        assert_no_sideways_scroll
+        card = find(".map-panel:not([hidden]) .map-panel__card").rect
+        all("#{paths} .campaign-fork__reply").each do |reply|
+          assert_operator reply.rect.x + reply.rect.width, :<=, card.x + card.width, "a path is cut off at #{width}px (#{stage})"
+        end
+        next if width < 1280
+
+        assert_equal 1, all("#{paths} .campaign-fork__reply").map { |reply| reply.rect.y.round }.uniq.size, "paths aren't side by side"
+        next if stage == "fork" && height == 800
+
+        size = ->(property) { page.evaluate_script("document.querySelector('.map-panel:not([hidden]) .campaign-scene').#{property}") }
+        assert_operator size.("scrollHeight"), :<=, size.("clientHeight") + 1, "the scene scrolls at #{width}x#{height} (#{stage})"
+      end
+    end
+
+    # Firefox won't make a window narrower than 500px, so the phone width is a frame.
+    page.driver.browser.manage.window.resize_to(1000, 1000)
+    page.execute_script(<<~JS)
+      document.body.innerHTML = '<iframe id="phone" src="/map/2" style="position:fixed;inset:0 auto auto 0;width:390px;height:844px;border:0;z-index:99"></iframe>'
+    JS
+    within_frame("phone") do
+      assert_selector ".map-panel:not([hidden]) .campaign-fork__reply", count: 3
+      assert_equal 390, page.evaluate_script("window.innerWidth")
+      assert_no_sideways_scroll
+      card = find(".map-panel:not([hidden]) .map-panel__card").rect
+      width = page.evaluate_script("document.documentElement.clientWidth")
+      assert_in_delta card.x, width - card.x - card.width, 1, "the panel isn't centred on the phone"
+      status = find(".map-panel:not([hidden]) .map-panel__status").rect
+      assert_operator status.x + status.width, :<, card.x + card.width
+      assert_no_selector ".emote-bar", visible: :visible
+      assert_no_match(/transparent|rgba\(.*, 0\)/, page.evaluate_script("getComputedStyle(document.querySelector('.band')).backgroundColor"))
+    end
+    screenshot "campaign_scene_three_paths_phone_top"
+    within_frame("phone") do
+      page.execute_script("window.scrollTo(0, document.querySelector('.map-panel:not([hidden]) .campaign-scene__stages').getBoundingClientRect().top + scrollY - 40)")
+    end
+    screenshot "campaign_scene_three_paths_phone_scrolled"
+  end
+
+  test "selecting a path draws only that path on the map, before the start and at the fork" do
+    page.driver.browser.manage.window.resize_to(1280, 800)
+    sign_in_as @user
+    [ "before_start", "fork" ].each do |stage|
+      if stage == "fork"
+        CampaignEnrollment.start!(user: @user, campaign: @campaign)
+        create_released_project(user: @user)
+      end
+      visit "/map/1"
+      trail = ".map-trail-frame[data-region='1']"
+      steps = { @shepherd => "Ship for Fenn", @weaver => "Ship for Odile" }
+      market = find("#{trail} .map-trail__node[aria-label*='Ship at the market']").rect
+      steps.each do |path, step|
+        find(".map-panel:not([hidden]) .campaign-scene__paths .campaign-fork__reply", text: path.name).click
+        other = (steps.values - [ step ]).first
+        assert_selector "#{trail} .map-trail__node[aria-label*='#{step}']"
+        assert_no_selector "#{trail} .map-trail__node[aria-label*='#{other}']"
+        assert_selector "#{trail} .map-trail__fork-tag", count: 1, text: path.name
+        assert_selector "#{trail} .map-trail__path line", count: 4
+        assert_in_delta market.x, find("#{trail} .map-trail__node[aria-label*='Ship at the market']").rect.x, 1
+        screenshot "campaign_scene_path_#{path.name.downcase}_#{stage}"
+      end
+    end
+
+    find(".campaign-scene__paths .campaign-fork__reply", text: "Shepherd").click
+    click_button "Pick", exact: true
+    assert_selector ".map-panel__card .campaign-scene__card", text: "Ship for Fenn"
+    assert_selector ".map-trail-frame[data-region='1'] .map-trail__node[aria-label*='Ship for Fenn']"
+    assert_no_selector ".map-trail-frame[data-region='1'] .map-trail__node[aria-label*='Ship for Odile']"
+  end
+
+  test "before the fork, a path's description shows in the dialogue only while its card is open" do
+    page.driver.browser.manage.window.resize_to(1280, 800)
+    CampaignEnrollment.start!(user: @user, campaign: @campaign)
+    sign_in_as @user
+    visit "/map/1"
+    panel = ".map-panel:not([hidden])"
+    assert_selector "#{panel} .campaign-scene__card", text: "Ship a project"
+    find("#{panel} .campaign-route__stop[title='Pick a path']").click
+    find("#{panel} .campaign-fork__reply", text: "Weaver").click
+    assert_selector "#{panel} .campaign-scene__line", text: "Leave a small mark wherever you go!"
+    screenshot "campaign_scene_path_before_fork"
+
+    find("#{panel} .campaign-route__stop[title='Pick a path']").click
+    assert_selector "#{panel} .campaign-scene__line", text: "Shearing season's close!"
+    find("#{panel} .campaign-route__stop[title='Pick a path']").click
+    assert_selector "#{panel} .campaign-scene__line", text: "Leave a small mark wherever you go!"
   end
 
   test "a long linear campaign keeps every stop on screen" do

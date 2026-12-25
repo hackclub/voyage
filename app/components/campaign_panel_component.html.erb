@@ -94,30 +94,33 @@
   </article>
 <% end %>
 
-<% path_list = proc do |choosing| %>
-  <% campaign.paths.each do |path| %>
-    <% tag = choosing ? :label : :div %>
-    <%= content_tag tag, class: "campaign-fork__reply campaign-fork__reply--#{path_tone(path)}" do %>
-      <% if choosing %>
-        <input type="radio" name="path_id" value="<%= path.id %>" required class="campaign-fork__radio"
-               data-action="step-view#preview" data-index="path-<%= path.id %>">
-      <% end %>
-      <span class="campaign-fork__name"><%= path.name %></span>
-      <% if !choosing && path.description.present? %>
-        <span class="campaign-fork__description" title="<%= path.description %>"><%= path.description %></span>
-      <% end %>
-      <span class="campaign-fork__row">
-        <% tasks = path_tasks(path).map(&:descriptor).to_sentence %>
-        <span class="campaign-fork__tasks" title="<%= tasks %>"><%= tasks %></span>
+<% path_list = proc do |name, describe| %>
+  <div class="campaign-fork__paths">
+    <% campaign.paths.each do |path| %>
+      <label class="campaign-fork__reply campaign-fork__reply--<%= path_tone(path) %>">
+        <input type="radio" name="<%= name %>" value="<%= path.id %>" <%= "required" if name == "path_id" %> class="campaign-fork__radio"
+               autocomplete="off" data-action="step-view#preview" data-index="path-<%= path.id %>">
+        <span class="campaign-fork__name"><%= path.name %></span>
+        <% if describe && path.description.present? %>
+          <span class="campaign-fork__description"><%= path.description %></span>
+        <% end %>
+        <span class="campaign-fork__tasks <%= "campaign-fork__tasks--icons" if describe %>">
+          <% path_tasks(path).each do |step| %>
+            <span class="campaign-fork__task" title="<%= step.descriptor if describe %>">
+              <span class="campaign-fork__task-icon" aria-hidden="true"><%= kind_icon(step) %></span>
+              <span class="campaign-fork__task-text"><%= step.descriptor %></span>
+            </span>
+          <% end %>
+        </span>
         <% if (prizes = path_prizes(path)).any? %>
           <span class="campaign-scene__prizes"><% visuals.(prizes) %></span>
         <% end %>
-      </span>
+      </label>
     <% end %>
-  <% end %>
+  </div>
 <% end %>
 
-<div class="campaign-scene">
+<div class="campaign-scene <%= "campaign-scene--fork" if at_fork? %>">
   <div class="campaign-scene__top">
     <ol class="campaign-route" aria-label="Campaign steps">
       <% stops.each do |stop| %>
@@ -184,9 +187,6 @@
               label: enrollment ? "Resume campaign" : "Start campaign",
               href: campaign_enrollments_path, method: :post, params: { campaign_id: campaign.id },
               form: switch_confirmation ? { data: { turbo_confirm: switch_confirmation } } : {}) %>
-        <% if campaign.forked? %>
-          <div class="campaign-fork"><% path_list.(false) %></div>
-        <% end %>
       <% end %>
 
       <% pending_prizes.each do |completion| %>
@@ -199,18 +199,7 @@
         </article>
       <% end %>
 
-      <% if at_fork? %>
-        <%= form_with url: choose_path_campaign_enrollment_path(enrollment), method: :post, class: "campaign-fork" do %>
-          <fieldset class="campaign-fork__set">
-            <legend class="campaign-fork__legend">
-              <span class="sr-only">Pick a path</span>
-              <%= render AvatarStackComponent.new(users: choosers.users, total: choosers.count, limit: 5, size: :sm) %>
-            </legend>
-            <% path_list.(true) %>
-          </fieldset>
-          <%= render Ui::ButtonComponent.new(:primary, size: :md, full_width: true, type: :submit, label: "Pick") %>
-        <% end %>
-      <% elsif active? && (now = stops.find { |stop| stop.state == :current && stop.step }) %>
+      <% if active? && (now = stops.find { |stop| stop.state == :current && stop.step }) %>
         <% step_card.(now, true) %>
       <% end %>
     </div>
@@ -220,7 +209,7 @@
         <% if stop.kind == :fork %>
           <article class="campaign-scene__card">
             <h3 class="campaign-scene__task">Pick a path</h3>
-            <div class="campaign-fork"><% path_list.(false) %></div>
+            <div class="campaign-fork"><% path_list.("fork_path_#{campaign.id}", false) %></div>
           </article>
         <% else %>
           <% step_card.(stop, false) %>
@@ -228,4 +217,23 @@
       </div>
     <% end %>
   </div>
+
+  <% if paths_shown? %>
+    <div class="campaign-scene__paths" data-step-view-target="view" data-index="main">
+      <% if at_fork? %>
+        <%= form_with url: choose_path_campaign_enrollment_path(enrollment), method: :post, class: "campaign-fork" do %>
+          <fieldset class="campaign-fork__set">
+            <legend class="campaign-fork__legend <%= "sr-only" unless choosers.any? %>">
+              <span class="sr-only">Pick a path</span>
+              <%= render AvatarStackComponent.new(users: choosers.users, total: choosers.count, limit: 5, size: :sm) %>
+            </legend>
+            <% path_list.("path_id", false) %>
+          </fieldset>
+          <%= render Ui::ButtonComponent.new(:primary, size: :md, full_width: true, type: :submit, label: "Pick") %>
+        <% end %>
+      <% else %>
+        <% path_list.("intro_path_#{campaign.id}", true) %>
+      <% end %>
+    </div>
+  <% end %>
 </div>

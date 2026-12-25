@@ -1,6 +1,19 @@
 # frozen_string_literal: true
 
 module CampaignStepStates
+  KIND_ICONS = { "ship_project" => :sailboat, "write_devlogs" => :quill, "comment_on_profile" => :bottle,
+                 "comment_on_project" => :bottle, "follow_user" => :spyglass, "follow_project" => :compass,
+                 "mutual_follow" => :arrow_path, "leave_guestbook_sticker" => :star, "find_rainbow_pot" => :sun,
+                 "circuit_streak" => :circuit, "like_devlog" => :heart, "save_shop_item" => :shopping_bag,
+                 "catch_fish" => :map_pin, "play_arcade_game" => :ticket, "beat_arcade_game" => :trophy,
+                 "reach_arcade_target" => :flag }.freeze
+
+  PATH_TONES = %w[sky grape green gold].freeze
+
+  def path_tone(path) = PATH_TONES[campaign.paths.index(path).to_i % PATH_TONES.size]
+
+  def kind_icon(step) = render(Ui::IconComponent.new(KIND_ICONS.fetch(step.kind, :map_pin)))
+
   def state_of(step)
     return :done if done_ids.include?(step.id)
     return :current if current_step&.id == step.id

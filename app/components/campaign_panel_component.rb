@@ -37,8 +37,6 @@ class CampaignPanelComponent < Ui::BaseComponent
 
   SWITCH_CONFIRMATION = "Switch to %{path}? You can't switch paths again once you finish any step on one."
 
-  PATH_TONES = %w[sky grape green gold].freeze
-
   def self.status_badge(enrollment)
     return [ "Completed", :green ] if enrollment&.completed?
     return [ "Paused", :neutral ] if enrollment&.parked?
@@ -66,6 +64,8 @@ class CampaignPanelComponent < Ui::BaseComponent
   def completed? = enrollment&.completed?
 
   def at_fork? = active? && enrollment.at_fork?
+
+  def paths_shown? = campaign.forked? && enrollment&.path.nil? && (introducing? || at_fork?)
 
   def steering? = active? && enrollment.path.present? && !enrollment.path_locked?
 
@@ -171,8 +171,6 @@ class CampaignPanelComponent < Ui::BaseComponent
                 portrait: portrait_of(path) || campaign_speaker.portrait, tone: path_tone(path))
   end
 
-  def path_tone(path) = PATH_TONES[campaign.paths.index(path).to_i % PATH_TONES.size]
-
   def portrait_of(record)
     @portraits ||= {}
     @portraits.fetch(record) do
@@ -215,7 +213,7 @@ class CampaignPanelComponent < Ui::BaseComponent
   def extra_scenes
     replays = stops.select { |stop| stop.step && stop.state == :done && stop.step.lore_after.present? }
                    .map { |stop| Scene.new(index: stop.index, speaker: speaker_for(stop.step), line: stop.step.lore_after) }
-    previews = if at_fork?
+    previews = if enrollment&.path.nil?
       campaign.paths.select { |path| path.description.present? }.map do |path|
         first = campaign.steps_on(path).first
         Scene.new(index: "path-#{path.id}", speaker: first ? speaker_for(first) : campaign_speaker, line: path.description)
