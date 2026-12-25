@@ -31,11 +31,13 @@ export default class extends Controller {
 
   remove(event) {
     const index = Number(event.currentTarget.dataset.index)
+    const files = Array.from(this.mediaTarget.files)
+    const [ removed ] = files.splice(index, 1)
     const transfer = new DataTransfer()
-    Array.from(this.mediaTarget.files).forEach((file, i) => { if (i !== index) transfer.items.add(file) })
+    files.forEach((file) => transfer.items.add(file))
     this.mediaTarget.files = transfer.files
     this.listFiles()
-    this.dispatch("removed")
+    this.dispatch("removed", { detail: { file: removed } })
   }
 
   toggle(event) {
