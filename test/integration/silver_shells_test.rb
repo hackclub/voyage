@@ -4,8 +4,8 @@ require "test_helper"
 require_relative "../support/arcade_seeds"
 
 # Ways shells could be paid wrongly: a run pays more than its game's reward, a refused or repeated finish pays,
-# the weekly cap is passed or not reset on Monday, more than three runs of a game pay in a day, shells count
-# as coins, or another member's shells show up in the balance.
+# the weekly cap is passed or not reset on Monday, a game pays past its daily cap or stops short of it, shells
+# count as coins, or another member's shells show up in the balance.
 class SilverShellsTest < ActionDispatch::IntegrationTest
   include ArcadeSeeds
 
@@ -85,12 +85,16 @@ class SilverShellsTest < ActionDispatch::IntegrationTest
     assert_select ".balance-popover__row", text: /Silver shells/, count: 0
   end
 
-  # The slot is taken when the run starts, so starting over until a good board comes up costs slots too.
-  test "only the first three runs of each game a day pay, counted from their start" do
-    post arcade_start_path, params: { game: "tide" }, as: :json
-    assert response.parsed_body["paid"]
-    2.times { finish("tide", TIDE["win"]) }
-    assert_equal 7, response.parsed_body["shells"]
+  test "every run of a game pays until the game's daily cap, however many are started" do
+    @player.update!(time_zone: "America/Los_Angeles")
+    5.times { post arcade_start_path, params: { game: "tide" }, as: :json }
+    assert response.parsed_body["paid"], "starting over costs nothing"
+
+    paid = 4.times.map do
+      finish("tide", TIDE["win"])
+      response.parsed_body["shells"]
+    end
+    assert_equal [ 7, 7, 7, ShellEntry::DAILY_CAP - 21 ], paid
 
     post arcade_start_path, params: { game: "tide" }, as: :json
     assert_equal false, response.parsed_body["paid"]
@@ -100,13 +104,24 @@ class SilverShellsTest < ActionDispatch::IntegrationTest
     assert_not_includes response.parsed_body.keys, "shells"
 
     finish("crates", CRATES["cleared"])
-    assert_equal 4, response.parsed_body["shells"], "each game has its own three"
-    assert_equal 18, @player.reload.shells
+    assert_equal 4, response.parsed_body["shells"], "each game has its own cap"
+    assert_equal ShellEntry::DAILY_CAP + 4, @player.reload.shells
 
-    @player.update!(time_zone: "Pacific/Auckland")
-    travel_to Time.zone.local(2026, 12, 9, 11, 30)
+    travel_to Time.utc(2026, 12, 10, 7, 30)
     post arcade_start_path, params: { game: "tide" }, as: :json
-    assert response.parsed_body["paid"], "a new day in the member's time zone"
+    assert_equal false, response.parsed_body["paid"], "still the same day in the member's time zone"
+    travel_to Time.utc(2026, 12, 10, 8, 5)
+    finish("tide", TIDE["win"])
+    assert_equal 7, response.parsed_body["shells"]
+  end
+
+  test "runs of a game open at the same time can't pass its daily cap together" do
+    runs = 5.times.map { play_arcade("tide", TIDE["win"]["moves"], seed: TIDE["win"]["seed"]) }
+    paid = runs.map do |run_id|
+      finish_arcade(run_id, TIDE["win"]["moves"])
+      response.parsed_body["shells"]
+    end
+    assert_equal [ 7, 7, 7, ShellEntry::DAILY_CAP - 21, 0 ], paid
   end
 
   private

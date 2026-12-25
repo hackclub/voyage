@@ -4,7 +4,6 @@
 # browser never holds more than the draws already used. `steps` lists, for the opening and each step,
 # how many moves and draws the run had after it, and for Crate Hold the tick the pieces fell to.
 class ArcadePlay < ApplicationRecord
-  PAID_PER_DAY = 3
   TTL = 2.hours
   KEPT_FOR = 3.days
   MAX_MOVES = 10_000
@@ -17,20 +16,14 @@ class ArcadePlay < ApplicationRecord
 
   belongs_to :user
 
-  scope :paid_on, ->(day, game) { where(day: day, game: game, paid: true) }
-
-  # A run is paid when silver shells are on for the player and it's one of their first PAID_PER_DAY runs
-  # of the game that day. The slot is used when the run starts, so starting over doesn't win a better board.
+  # A run is paid when silver shells are on for the player and they're under the game's daily cap as it starts.
   def self.begin!(user, game, variant, shells:)
     user.arcade_plays.where(created_at: ...KEPT_FOR.ago).delete_all
     recorder = Arcade::Draws.new
     Arcade::GAMES.fetch(game)[:engine].opening(recorder, variant)
-    user.with_lock do
-      day = user.today
-      create!(user: user, run_id: SecureRandom.uuid, game: game, variant: variant, day: day, draws: recorder.values,
-              paid: shells && user.arcade_plays.paid_on(day, game).count < PAID_PER_DAY,
-              steps: [ { "moves" => 0, "draws" => recorder.values.size, "tick" => nil } ])
-    end
+    create!(user: user, run_id: SecureRandom.uuid, game: game, variant: variant, day: user.today, draws: recorder.values,
+            paid: shells && ShellEntry.earned_today(user, game) < ShellEntry::DAILY_CAP,
+            steps: [ { "moves" => 0, "draws" => recorder.values.size, "tick" => nil } ])
   end
 
   # What the browser needs to rebuild the run: Harbor Lights gets its board, the other games every draw
