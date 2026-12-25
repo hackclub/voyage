@@ -16,17 +16,6 @@ class CampaignEnrollmentsController < ApplicationController
     end
   end
 
-  def pause
-    enrollment = current_user.campaign_enrollments.find(params[:id])
-    region = map_region_path(enrollment.campaign.region_id)
-
-    if enrollment.pause!
-      redirect_to region, notice: "#{enrollment.campaign.title} is paused and your progress is saved."
-    else
-      redirect_to region, alert: enrollment.errors.full_messages.to_sentence
-    end
-  end
-
   def choose_path
     enrollment = current_user.campaign_enrollments.find(params[:id])
     path = enrollment.campaign.paths.find(params.expect(:path_id))
