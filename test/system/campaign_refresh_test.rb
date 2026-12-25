@@ -7,8 +7,9 @@ require_relative "../support/fishing_hooks"
 
 # Ways it could fail: the region panel, trail, voyager or journal keeps the old step after a run or a catch
 # counts, a step that needs more than one run keeps its old meter, the finished board or the catch
-# card is lost to a page load or the refresh, a hidden region panel opens over the Fairgrounds, the replaced panel's or trail's buttons stop
-# working, or the voyager is redrawn on the old step or not drawn at all.
+# card is lost to a page load or the refresh, a hidden region panel opens over the Fairgrounds, the replaced
+# panel's or trail's buttons stop working, the voyager is redrawn on the old step or not drawn at all, or one
+# on an island without a campaign moves back to its start.
 class CampaignRefreshSystemTest < ApplicationSystemTestCase
   include ArcadeSteps
   include ArcadeSeeds
@@ -29,6 +30,7 @@ class CampaignRefreshSystemTest < ApplicationSystemTestCase
     seed_arcade(TIDE_WIN["seed"])
     visit "/map/arcade"
     stub_games
+    page.execute_script("document.querySelector(#{free_walk.to_json}).dataset.walkX = '12.0'")
     click_on "Tide Pop"
 
     click_on "Play"
@@ -40,6 +42,7 @@ class CampaignRefreshSystemTest < ApplicationSystemTestCase
     finish_tide(mount: 2)
     assert_selector "#{panel} .campaign-route__caption", text: "Step 2 of 2", visible: :all
     assert_selector ".campaign-summary", text: "Write it up", visible: :all
+    assert_equal "12.0", page.evaluate_script("document.querySelector(#{free_walk.to_json}).dataset.walkX")
     assert_no_selector panel, visible: :visible
     assert_selector ".arcade-tide", text: "Final board"
     screenshot "campaign-refresh/finished-board"
@@ -124,6 +127,8 @@ class CampaignRefreshSystemTest < ApplicationSystemTestCase
     assert_in_delta node[1], walk[1], 0.1
     assert_equal "visible", walk[2]
   end
+
+  def free_walk = ".map-walk[data-walk-pinned-value=false]"
 
   def panel = ".map-panel[data-region='1']"
 

@@ -15,8 +15,8 @@ export default class extends Controller {
     // Fishing and tbh use trail frames without a view box for their live game.
     this.swap(page, ".map-trail-frame[data-view-box]", (old, fresh) => old.replaceChildren(...fresh.childNodes))
     this.swap(page, ".campaign-summary", (old, fresh) => old.replaceWith(fresh))
-    // The voyager reads its position only when it connects.
-    this.swap(page, ".map-walk", (old, fresh) => old.replaceWith(fresh))
+    // The voyager reads its position only when it connects. Unpinned ones stay where the member walked them.
+    this.swap(page, ".map-walk[data-walk-pinned-value=true]",(old, fresh) => old.replaceWith(fresh))
     this.swap(page, ".island-view", (old, fresh) => old.setAttribute(REGIONS, fresh.getAttribute(REGIONS)))
   }
 
