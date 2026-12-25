@@ -4,7 +4,8 @@ module Streaks
   # `/hours` costs one request per day; never called from a render, since this talks to the network.
   class Backfill
     DEFAULT_LIMIT = 14
-    RECHECK_DAYS = 7
+    # Today plus seven, so the run just after Sunday ends still covers that week's Monday.
+    RECHECK_DAYS = 8
 
     Result = Data.define(:ok, :error, :days_fetched, :streak_days) do
       def ok? = ok

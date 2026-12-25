@@ -37,6 +37,25 @@ class LateHackatimeTimeTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "the sweep after Sunday ends still counts Monday's late time toward that week" do
+    travel_to Time.utc(2026, 12, 21, 0, 5) do
+      user = connected_user(time_zone: "Europe/London", hackatime_start_on: Date.new(2026, 12, 9),
+                            hackatime_token_expires_at: 2.days.from_now)
+      create_project(user: user, hackatime_names: %w[boat])
+      monday = Date.new(2026, 12, 14)
+      ActivityDay.record!(user: user, on: monday, seconds: 0)
+      stub_request(:get, %r{/api/v1/users/#{user.hackatime_user_id}/stats})
+        .with(query: hash_including("start_date" => "2026-12-14T00:00:00Z"))
+        .to_return(status: 200, body: { total_seconds: 5.hours.to_i }.to_json,
+                   headers: { "Content-Type" => "application/json" })
+
+      StreakSweepJob.perform_now
+
+      assert_equal 5.hours.to_i, user.activity_days.find_by(on: monday).seconds
+      assert WeeklyQuestCompletion.exists?(user: user, quest_key: "weekly_hours", week_of: monday)
+    end
+  end
+
   test "posting a devlog counts time that reached Hackatime after its day was stored" do
     travel_to Time.utc(2026, 12, 16, 12) do
       user, project, monday = member_with_empty_days
