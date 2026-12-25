@@ -213,7 +213,7 @@ class CampaignPanelComponent < Ui::BaseComponent
   def extra_scenes
     replays = stops.select { |stop| stop.step && stop.state == :done && stop.step.lore_after.present? }
                    .map { |stop| Scene.new(index: stop.index, speaker: speaker_for(stop.step), line: stop.step.lore_after) }
-    previews = if paths_shown?
+    previews = if enrollment&.path.nil?
       campaign.paths.select { |path| path.description.present? }.map do |path|
         first = campaign.steps_on(path).first
         Scene.new(index: "path-#{path.id}", speaker: first ? speaker_for(first) : campaign_speaker, line: path.description)

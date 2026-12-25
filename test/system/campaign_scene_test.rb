@@ -304,6 +304,24 @@ class CampaignSceneSystemTest < ApplicationSystemTestCase
     assert_no_selector ".map-trail-frame[data-region='1'] .map-trail__node[aria-label*='Ship for Odile']"
   end
 
+  test "before the fork, a path's description shows in the dialogue only while its card is open" do
+    page.driver.browser.manage.window.resize_to(1280, 800)
+    CampaignEnrollment.start!(user: @user, campaign: @campaign)
+    sign_in_as @user
+    visit "/map/1"
+    panel = ".map-panel:not([hidden])"
+    assert_selector "#{panel} .campaign-scene__card", text: "Ship a project"
+    find("#{panel} .campaign-route__stop[title='Pick a path']").click
+    find("#{panel} .campaign-fork__reply", text: "Weaver").click
+    assert_selector "#{panel} .campaign-scene__line", text: "Leave a small mark wherever you go!"
+    screenshot "campaign_scene_path_before_fork"
+
+    find("#{panel} .campaign-route__stop[title='Pick a path']").click
+    assert_selector "#{panel} .campaign-scene__line", text: "Shearing season's close!"
+    find("#{panel} .campaign-route__stop[title='Pick a path']").click
+    assert_selector "#{panel} .campaign-scene__line", text: "Leave a small mark wherever you go!"
+  end
+
   test "a long linear campaign keeps every stop on screen" do
     long = Campaign.create!(region_id: 2, title: "Mount Blair", description: "A long climb.", npc_name: "Hale",
                             badge_name: "Climber", badge_glyph: "C")

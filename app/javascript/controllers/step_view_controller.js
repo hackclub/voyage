@@ -27,7 +27,7 @@ export default class extends Controller {
 
     const key = view.dataset.index.split(" ")[0]
     this.viewTargets.forEach((target) => { target.hidden = target !== view })
-    this.stage(key)
+    this.stage(this.selectedPath ?? key)
     this.stopTargets.forEach((stop) => stop.setAttribute("aria-pressed", String(stop.dataset.index === key)))
     view.scrollIntoView({ block: "nearest" })
   }
@@ -64,9 +64,14 @@ export default class extends Controller {
 
   reset() {
     this.viewTargets.forEach((target) => { target.hidden = target.dataset.index !== "main" })
-    const picked = this.element.querySelector(".campaign-fork__radio:checked")
-    this.stage(picked ? picked.dataset.index : "main")
+    this.stage(this.selectedPath ?? "main")
     this.stopTargets.forEach((stop) => stop.setAttribute("aria-pressed", "false"))
+  }
+
+  // The path selected in a view that is open now.
+  get selectedPath() {
+    const open = this.viewTargets.filter((target) => !target.hidden)
+    return open.map((view) => view.querySelector(".campaign-fork__radio:checked")).find(Boolean)?.dataset.index
   }
 
   get isOpen() {
