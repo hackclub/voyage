@@ -1247,7 +1247,9 @@ class Project < ApplicationRecord
     subject = round || self
     return if CampaignStepAction.exists?(subject: subject, kind: CampaignStep.kinds[:ship_project])
 
-    Campaigns::Progress.record!(user: user, kind: :ship_project, subject: subject,
+    snapshot = round&.ship_snapshot || current_ship_snapshot
+    enrollment = snapshot ? snapshot.campaign_enrollment : user.campaign_enrollments.active.first
+    Campaigns::Progress.record!(user: user, kind: :ship_project, subject: subject, enrollment: enrollment,
                                 approved_seconds: round&.approved_seconds, approved_at: round&.created_at)
   end
 

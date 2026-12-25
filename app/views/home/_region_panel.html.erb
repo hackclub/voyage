@@ -22,25 +22,10 @@
       <%= render CampaignPanelComponent.new(campaign: panel.campaign, enrollment: panel.enrollment,
             active_enrollment: active_enrollment, crowds: panel.crowds) %>
     <% else %>
-      <% locked = panel.locked_campaign %>
-      <% prize = locked&.reward_item %>
-      <% if panel.blocker %>
-        <p class="text-sm leading-relaxed text-ink-700">Finish <%= panel.blocker.region_name %> to unlock this island.</p>
-      <% else %>
-        <p class="text-sm leading-relaxed text-ink-700">The campaign for this island hasn't unlocked yet!</p>
-      <% end %>
-      <% if locked&.lore.present? %>
-        <blockquote class="mt-3 border-l-4 border-ink-200 pl-3 text-sm italic leading-relaxed text-ink-500">
-          <%= truncate(locked.lore.squish, length: 140, separator: " ", omission: "…") %>
-        </blockquote>
-      <% end %>
+      <p class="text-sm leading-relaxed text-ink-700">The campaign for this island hasn't unlocked yet!</p>
       <div class="mt-3 flex items-center gap-3">
-        <% if prize&.pictured? %>
-          <%= image_tag prize.picture, alt: "", loading: "lazy", class: "campaign-scene__picture" %>
-        <% else %>
-          <span class="campaign-scene__picture flex items-center justify-center text-xl font-bold text-ink-500" aria-hidden="true">?</span>
-        <% end %>
-        <p class="text-sm font-bold text-ink-700"><%= prize&.name.presence || "Secret prize" %></p>
+        <span class="campaign-scene__picture flex items-center justify-center text-xl font-bold text-ink-500" aria-hidden="true">?</span>
+        <p class="text-sm font-bold text-ink-700">Secret prize</p>
       </div>
     <% end %>
   </div>

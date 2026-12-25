@@ -8,6 +8,8 @@ class ShipSnapshot < ApplicationRecord
   include Hours
 
   belongs_to :project
+  # The campaign this ship counts for; nil when none was active.
+  belongs_to :campaign_enrollment, optional: true
   has_many :hour_reviews, dependent: :nullify
   has_one :check_run, class_name: "ProjectCheckRun", dependent: :nullify
   # Shares the project's blob rather than copying it; a blob still attached here is never purged.
@@ -33,6 +35,7 @@ class ShipSnapshot < ApplicationRecord
     snapshot = project.ship_snapshots.create!(
       window_start_at: project.next_window_start_at, window_end_at: at,
       counting_start_on: project.user.counting_start_on,
+      campaign_enrollment: project.user.campaign_enrollments.active.first,
       links: project.hackatime_links.map { |link| { "name" => link.hackatime_project_name } },
       **project.slice(:title, :description, :repo_url, :demo_url).symbolize_keys
     )

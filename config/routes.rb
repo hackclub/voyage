@@ -79,6 +79,7 @@ Rails.application.routes.draw do
   resources :campaign_enrollments, only: :create do
     member { post :choose_path }
     member do
+      post :pause
       post :claim_reward
       post :decline_reward
     end

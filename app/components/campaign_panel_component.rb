@@ -82,7 +82,17 @@ class CampaignPanelComponent < Ui::BaseComponent
   end
 
   def switch_confirmation
-    "Switching campaigns saves your progress." if elsewhere
+    return unless elsewhere
+
+    from = elsewhere.campaign.title
+    "Heads up! You're switching campaigns from #{from} to #{campaign.title}. Your progress on #{from} will be saved, " \
+      "and any projects shipped for #{from} will count toward #{from}'s progress. You can return to it anytime."
+  end
+
+  def pause_confirmation
+    "Your progress on #{campaign.title} will be saved, and any projects you've already shipped for " \
+      "#{campaign.title} will still count toward it. While you don't have an active campaign, nothing you do " \
+      "will count toward one."
   end
 
   def bonus_summary

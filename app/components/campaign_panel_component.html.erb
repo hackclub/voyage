@@ -213,6 +213,12 @@
       <% elsif active? && (now = stops.find { |stop| stop.state == :current && stop.step }) %>
         <% step_card.(now, true) %>
       <% end %>
+
+      <% if active? %>
+        <%= render Ui::ButtonComponent.new(:ghost, size: :sm, full_width: true, label: "Pause campaign",
+              href: pause_campaign_enrollment_path(enrollment), method: :post,
+              form: { data: { turbo_confirm: pause_confirmation } }) %>
+      <% end %>
     </div>
 
     <% card_stops.each do |stop| %>

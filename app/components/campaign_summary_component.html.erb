@@ -34,7 +34,8 @@
       </svg>
     <% end %>
   <% else %>
-    <p class="home-row__title">Campaigns</p>
+    <p class="home-row__title">No active campaign</p>
+    <p class="home-row__sub">Your progress won't count toward a campaign until you start or resume one.</p>
     <ul class="home-row__sub flex flex-wrap gap-x-3">
       <% campaigns.each do |open_campaign| %>
         <li data-region="<%= open_campaign.region_id %>">

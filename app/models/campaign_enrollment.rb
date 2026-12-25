@@ -13,6 +13,7 @@ class CampaignEnrollment < ApplicationRecord
            inverse_of: :campaign_enrollment
   has_many :step_completions, class_name: "CampaignStepCompletion", dependent: :destroy,
            inverse_of: :campaign_enrollment
+  has_many :pauses, class_name: "CampaignPause", dependent: :destroy, inverse_of: :campaign_enrollment
 
   enum :status, { active: 0, parked: 1, completed: 2 }, validate: true
 
@@ -33,10 +34,6 @@ class CampaignEnrollment < ApplicationRecord
                                                        "You're over 18, so you can't start a campaign.")
         break
       end
-      if enrollment.new_record? && !campaign.unlocked_for?(user)
-        enrollment.errors.add(:base, "Finish the previous island's campaign first.")
-        break
-      end
       if enrollment.completed?
         enrollment.errors.add(:base, "You've already beaten this campaign.")
         break
@@ -44,8 +41,8 @@ class CampaignEnrollment < ApplicationRecord
       # A fresh record defaults to active, so persisted? is what separates "already running" from "not started yet".
       break if enrollment.persisted? && enrollment.active?
 
-      user.campaign_enrollments.active.where.not(campaign: campaign)
-          .update_all(status: :parked)
+      user.campaign_enrollments.active.where.not(campaign: campaign).each(&:park!)
+      enrollment.pauses.where(ended_at: nil).update_all(ended_at: Time.current) if enrollment.persisted?
       enrollment.status = :active
       enrollment.started_at ||= Time.current
       enrollment.save!
@@ -55,6 +52,28 @@ class CampaignEnrollment < ApplicationRecord
   rescue ActiveRecord::RecordNotUnique
     retry
   end
+
+  # The user's unfinished enrollment that was active at `time`, whatever is active now.
+  def self.active_at(user, time)
+    user.campaign_enrollments.not_completed.includes(:pauses)
+        .find { |enrollment| enrollment.started_at <= time && !enrollment.paused_at?(time) }
+  end
+
+  def pause!
+    user.with_lock { errors.add(:base, "#{campaign.title} isn't your active campaign.") unless park! }
+    errors.none?
+  end
+
+  def park!
+    with_lock do
+      next false unless active?
+
+      pauses.create!(started_at: Time.current)
+      update!(status: :parked)
+    end
+  end
+
+  def paused_at?(time) = pauses.any? { it.cover?(time) }
 
   def route = campaign ? campaign.route_for(self) : []
 
@@ -111,18 +130,19 @@ class CampaignEnrollment < ApplicationRecord
            .or(actions.where(subject_type: "HourReview", subject_id: HourReview.live.select(:id)))
   end
 
-  # Mirrors Circuit#recount_streak!: pending weeks are skipped.
+  # Mirrors Circuit#recount_streak!: pending weeks are skipped, and so are weeks that ended during a pause.
   def circuit_streak_on(step)
     opened_at = step_opened_at(step)
     weeks = CircuitWeek.ended
                        .where(id: CircuitWeekMember.counted.where(user_id: user_id).select(:circuit_week_id))
                        .where(starts_on: (opened_at.utc.to_date - 7)..)
                        .includes(:members).newest_first.to_a
-                       .select { it.ends_at > opened_at }
+                       .select { it.ends_at > opened_at && !paused_at?(it.ends_at) }
 
     streak = 0
     expected = nil
     weeks.group_by(&:starts_on).each do |starts_on, same_week|
+      expected -= 7 while expected && expected > starts_on && paused_at?((expected + 7).in_time_zone("UTC"))
       break if expected && starts_on != expected
 
       expected = starts_on - 7

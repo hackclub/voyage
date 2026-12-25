@@ -143,7 +143,7 @@ class NextStep
     return if !user.can_earn? || user.campaign_enrollments.active.exists?
 
     started = user.campaign_enrollments.pluck(:campaign_id)
-    campaign = Campaign.unlocked_for(user).find { |open| started.exclude?(open.id) }
+    campaign = Campaign.in_story_order.find { |open| started.exclude?(open.id) }
     return unless campaign
 
     Step.new(kind: :campaign, label: "See #{campaign.region_name}", href: map_region_path(campaign.region_id),

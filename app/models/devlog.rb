@@ -225,8 +225,8 @@ class Devlog < ApplicationRecord
 
     enrollment = user.campaign_enrollments.active.first
     step = enrollment&.current_step
-    # Reviewing or editing a devlog from before the step opened must not count it.
-    return if step.nil? || created_at < enrollment.step_opened_at(step)
+    # Reviewing or editing a devlog from before the step opened, or from during a pause, must not count it.
+    return if step.nil? || created_at < enrollment.step_opened_at(step) || enrollment.paused_at?(created_at)
 
     Campaigns::Progress.record!(user: user, kind: :write_devlogs, subject: self)
   end

@@ -5,12 +5,10 @@ module Campaigns
     # `approved_seconds:` is this review round's approved time, checked against a ship step's min_hours.
     # `kind:` is a list when one event can count for several kinds of step.
     # A ship approved before the member reached the step never counts toward it (`approved_at:`).
-    def self.record!(user:, kind:, subject:, approved_seconds: nil, approved_at: nil)
-      return unless user.can_earn?
-
-      enrollment = user.campaign_enrollments.active
-                       .joins(:campaign).merge(Campaign.published).first
-      return if enrollment.nil?
+    # `enrollment:` is passed when the event belongs to the campaign that was active earlier, which may be paused now.
+    def self.record!(user:, kind:, subject:, approved_seconds: nil, approved_at: nil,
+                     enrollment: user.campaign_enrollments.active.first)
+      return unless user.can_earn? && enrollment&.campaign&.published?
 
       step_done = nil
 
@@ -42,7 +40,7 @@ module Campaigns
 
       extra = reward_step!(enrollment, step_done) + collect_prizes!(enrollment)
       campaign_done = enrollment.with_lock do
-        next false unless enrollment.active? && enrollment.current_step.nil? && !enrollment.at_fork?
+        next false if enrollment.completed? || enrollment.current_step || enrollment.at_fork?
 
         enrollment.update!(status: :completed, completed_at: Time.current)
       end
