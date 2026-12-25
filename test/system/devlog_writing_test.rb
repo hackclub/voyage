@@ -191,6 +191,69 @@ class DevlogWritingSystemTest < ApplicationSystemTestCase
     end
   end
 
+  test "posting during an upload shows that it is uploading and posts once it finishes" do
+    visit project_path(@project)
+    hold_uploads
+    box.fill_in with: "Got the inventory grid saving between runs, drag and drop included."
+    attach_file "devlog_media", file_fixture("screenshot.png").to_s, make_visible: true
+    click_on "Post devlog"
+
+    assert_button "Uploading…", disabled: true
+    page.execute_script("document.getElementById('devlog_body').form.requestSubmit()")
+    scroll_to find(".devlog-post"), align: :center
+    screenshot "devlog_post_uploading"
+
+    page.execute_script("window.releaseUpload()")
+    assert_text "Devlog posted"
+    assert_button "Post devlog"
+    assert_equal [ 1 ], @project.devlogs.map { |devlog| devlog.media.count }
+  end
+
+  test "an upload cut off by the proxy is reported and posting again sends the file" do
+    visit project_path(@project)
+    hold_uploads
+    box.fill_in with: "Got the inventory grid saving between runs, drag and drop included."
+    attach_file "devlog_media", file_fixture("screenshot.png").to_s, make_visible: true
+    click_on "Post devlog"
+    assert_button "Uploading…", disabled: true
+
+    page.execute_script("window.failUpload()")
+    assert_selector "[data-autosave-target=uploadNotice]", text: "The upload failed."
+    assert_button "Post devlog", disabled: false
+    assert_equal 0, @project.devlogs.count
+    scroll_to find(".devlog-post"), align: :center
+    screenshot "devlog_post_upload_failed"
+
+    click_on "Post devlog"
+    assert_text "Devlog posted"
+    assert_equal [ 1 ], @project.devlogs.map { |devlog| devlog.media.count }
+  end
+
+  test "removing the file that failed to upload clears the error" do
+    visit project_path(@project)
+    hold_uploads
+    attach_file "devlog_media", file_fixture("screenshot.png").to_s, make_visible: true
+    page.execute_script("window.failUpload()")
+    assert_selector "[data-autosave-target=uploadNotice]"
+
+    click_on "Remove screenshot.png"
+    assert_no_selector "[data-autosave-target=uploadNotice]"
+  end
+
+  def hold_uploads
+    page.execute_script(<<~JS)
+      const realFetch = window.fetch
+      window.fetch = (url, options) => {
+        if (!String(url).endsWith("/devlog_draft/attachments")) return realFetch(url, options)
+
+        return new Promise((resolve) => {
+          window.releaseUpload = () => resolve(realFetch(url, options))
+          window.failUpload = () => resolve(new Response("", { status: 502 }))
+        })
+      }
+    JS
+  end
+
   test "several images on one devlog are laid out in a grid" do
     devlog = create_devlog(@project)
     devlog.media.attach(Array.new(3) { |i| screenshot_upload(as: "shot-#{i}.png") })

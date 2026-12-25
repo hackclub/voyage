@@ -2,7 +2,7 @@ import { Controller } from "@hotwired/stimulus"
 import { Turbo } from "@hotwired/turbo-rails"
 
 export default class extends Controller {
-  static targets = ["field", "media", "previewDialog", "previewFrame", "previewNotice"]
+  static targets = ["field", "media", "previewDialog", "previewFrame", "previewNotice", "submit", "uploadNotice"]
   static values = { url: String, mediaUrl: String, previewUrl: String, delay: { type: Number, default: 800 } }
 
   connect() {
@@ -12,6 +12,7 @@ export default class extends Controller {
     this.element.addEventListener("lapse-picker:applied", this.lapseApplied)
     this.element.addEventListener("submit", this.holdSubmit)
     this.element.addEventListener("turbo:submit-end", this.resumeAfterFailure)
+    document.addEventListener("turbo:before-cache", this.showReady)
     document.addEventListener("visibilitychange", this.flushWhenHidden)
     window.addEventListener("pagehide", this.flush)
   }
@@ -23,6 +24,7 @@ export default class extends Controller {
     this.element.removeEventListener("lapse-picker:applied", this.lapseApplied)
     this.element.removeEventListener("submit", this.holdSubmit)
     this.element.removeEventListener("turbo:submit-end", this.resumeAfterFailure)
+    document.removeEventListener("turbo:before-cache", this.showReady)
     document.removeEventListener("visibilitychange", this.flushWhenHidden)
     window.removeEventListener("pagehide", this.flush)
   }
@@ -78,6 +80,10 @@ export default class extends Controller {
     this.#uploadMedia()
   }
 
+  clearUploadNotice() {
+    if (this.mediaTarget.files.length === 0) this.uploadNoticeTarget.hidden = true
+  }
+
   removeMedia(event) {
     this.#streamRequest(event.currentTarget.dataset.url, { method: "DELETE" })
   }
@@ -112,16 +118,28 @@ export default class extends Controller {
   // A save or upload still in flight could recreate the draft after the post deletes it, so the post waits for it.
   holdSubmit = (event) => {
     clearTimeout(this.timer)
+    // A shorter label would let the button move up a line beside the payout text.
+    this.submitTarget.style.minWidth = `${this.submitTarget.offsetWidth}px`
     const pending = [this.inFlight, this.uploading].filter(Boolean)
-    if (this.submitting || pending.length === 0) {
+    if (!this.holding && (this.submitting || pending.length === 0)) {
       this.submitting = true
       return
     }
 
     event.preventDefault()
     event.stopImmediatePropagation()
+    if (this.holding) return
+
+    this.holding = true
+    const uploading = Boolean(this.uploading)
+    if (uploading) this.#showUploading()
     const submitter = event.submitter
-    Promise.allSettled(pending).finally(() => {
+    Promise.allSettled(pending).then(() => {
+      this.holding = false
+      this.showReady()
+      // Posting now would send the same files again with no sign that the first try failed.
+      if (uploading && this.uploadUnanswered) return
+
       this.inFlight = null
       this.uploading = null
       this.submitting = true
@@ -129,22 +147,42 @@ export default class extends Controller {
     })
   }
 
+  showReady = () => {
+    if (!this.readyLabel) return
+
+    this.submitTarget.replaceChildren(...this.readyLabel)
+    this.submitTarget.disabled = false
+    this.readyLabel = null
+  }
+
   resumeAfterFailure = (event) => {
-    if (!event.detail?.success) this.submitting = false
+    if (event.detail?.success) return
+
+    this.submitting = false
+    const status = event.detail?.fetchResponse?.statusCode
+    if (!status || status >= 500) this.uploadNoticeTarget.hidden = this.mediaTarget.files.length === 0
   }
 
   snapshot() {
     return JSON.stringify([this.fieldTargets.map((field) => field.value), this.lapseIds ?? null, this.lapseKinds ?? null])
   }
 
+  #showUploading() {
+    this.readyLabel = Array.from(this.submitTarget.childNodes)
+    this.submitTarget.replaceChildren("Uploading…")
+    this.submitTarget.disabled = true
+  }
+
   #uploadMedia() {
     const sent = this.mediaTarget.files
+    this.uploadNoticeTarget.hidden = true
     if (sent.length === 0) return
 
     const body = new FormData()
     Array.from(sent).forEach((file) => body.append("media[]", file))
     const request = this.#streamRequest(this.mediaUrlValue, { method: "POST", body }).then((ok) => {
-      this.uploadUnanswered = ok === null
+      this.uploadUnanswered = ok === null && this.mediaTarget.files.length > 0
+      this.uploadNoticeTarget.hidden = !this.uploadUnanswered
       if (!ok || this.mediaTarget.files !== sent) return
 
       this.mediaTarget.value = ""
@@ -160,10 +198,11 @@ export default class extends Controller {
       ...options,
       headers: { "X-CSRF-Token": this.#csrfToken(), Accept: "text/vnd.turbo-stream.html" }
     }).then(async (response) => {
-      if (response.headers.get("Content-Type")?.includes("turbo-stream")) {
-        Turbo.renderStreamMessage(await response.text())
-      }
-      return response.ok
+      const answered = response.headers.get("Content-Type")?.includes("turbo-stream")
+      if (answered) Turbo.renderStreamMessage(await response.text())
+      if (response.ok) return true
+      // A proxy error or a rate limit says nothing about the files, so it counts as no response.
+      return answered ? false : null
     }).catch(() => null)
   }
 

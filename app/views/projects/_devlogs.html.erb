@@ -2,10 +2,12 @@
 <%= render Ui::PanelComponent.new(title: "New devlog", class: "project-devlogs", id: "devlogs") do %>
   <%= form_with model: devlog, url: project_devlogs_path(project), class: "space-y-3",
                 data: { controller: "markdown-toolbar autosave",
+                        action: "devlog-composer:removed->autosave#clearUploadNotice",
                         autosave_url_value: project_devlog_draft_path(project),
                         autosave_media_url_value: project_devlog_draft_attachments_path(project),
                         autosave_preview_url_value: project_devlog_draft_preview_path(project) } do |f| %>
     <%= render "devlogs/fields", f: f, devlog: devlog, autosave: true %>
+    <p class="text-sm font-semibold text-red-700" role="alert" data-autosave-target="uploadNotice" hidden>The upload failed. Press "Post devlog" again or use a smaller file.</p>
 
     <div class="flex flex-wrap items-center justify-between gap-3">
       <%= turbo_frame_tag "devlog_payout", src: project_devlog_payout_path(project), class: "contents" do %>
@@ -15,7 +17,7 @@
         <%= render Ui::ButtonComponent.new(:secondary, label: "Preview", aria: { haspopup: "dialog" },
               data: { action: "autosave#preview" }) %>
         <%= render Ui::ButtonComponent.new(:gold, type: :submit, label: "Post devlog", icon: :pencil, burst: 1,
-              class: "devlog-post") %>
+              class: "devlog-post", data: { autosave_target: "submit", turbo_submits_with: "Posting…" }) %>
       </div>
     </div>
 
