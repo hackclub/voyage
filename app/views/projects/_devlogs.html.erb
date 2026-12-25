@@ -2,7 +2,7 @@
 <%= render Ui::PanelComponent.new(title: "New devlog", class: "project-devlogs", id: "devlogs") do %>
   <%= form_with model: devlog, url: project_devlogs_path(project), class: "space-y-3",
                 data: { controller: "markdown-toolbar autosave",
-                        action: "devlog-composer:removed->autosave#clearUploadNotice",
+                        action: "devlog-composer:removed->autosave#mediaRemoved",
                         autosave_url_value: project_devlog_draft_path(project),
                         autosave_media_url_value: project_devlog_draft_attachments_path(project),
                         autosave_preview_url_value: project_devlog_draft_preview_path(project) } do |f| %>

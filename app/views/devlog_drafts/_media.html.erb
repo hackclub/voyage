@@ -1,5 +1,5 @@
 <%# locals: (project:, draft:, error: nil) %>
-<% items = draft ? draft.media.attachments.select(&:persisted?) : [] %>
+<% items = draft ? draft.media.attachments.select(&:persisted?).sort_by(&:id) : [] %>
 <div id="devlog_draft_media">
   <% if items.any? %>
     <ul class="composer__files">

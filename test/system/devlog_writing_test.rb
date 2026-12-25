@@ -204,7 +204,7 @@ class DevlogWritingSystemTest < ApplicationSystemTestCase
     screenshot "devlog_post_uploading"
 
     page.execute_script("window.releaseUpload()")
-    assert_text "Devlog posted"
+    assert_text "Wrote a devlog"
     assert_button "Post devlog"
     assert_equal [ 1 ], @project.devlogs.map { |devlog| devlog.media.count }
   end
@@ -225,7 +225,7 @@ class DevlogWritingSystemTest < ApplicationSystemTestCase
     screenshot "devlog_post_upload_failed"
 
     click_on "Post devlog"
-    assert_text "Devlog posted"
+    assert_text "Wrote a devlog"
     assert_equal [ 1 ], @project.devlogs.map { |devlog| devlog.media.count }
   end
 
@@ -238,6 +238,50 @@ class DevlogWritingSystemTest < ApplicationSystemTestCase
 
     click_on "Remove screenshot.png"
     assert_no_selector "[data-autosave-target=uploadNotice]"
+  end
+
+  test "a file removed while it uploads is not posted" do
+    visit project_path(@project)
+    hold_uploads
+    box.fill_in with: "Got the inventory grid saving between runs, drag and drop included."
+    choose_media "first.png", "second.png", "third.png"
+    click_on "Remove second.png"
+    click_on "Post devlog"
+    assert_button "Uploading…", disabled: true
+
+    page.execute_script("window.releaseUpload()")
+    assert_text "Wrote a devlog"
+    assert_equal [ %w[first.png third.png] ], posted_media
+    screenshot "devlog_posted_without_removed_file"
+  end
+
+  test "files added while another uploads are each posted once" do
+    visit project_path(@project)
+    hold_uploads
+    box.fill_in with: "Got the inventory grid saving between runs, drag and drop included."
+    choose_media "first.png"
+    choose_media "first.png", "second.png"
+    click_on "Post devlog"
+    assert_button "Uploading…", disabled: true
+
+    page.execute_script("window.releaseUpload()")
+    assert_selector "#devlog_draft_media .composer__file-item", text: "first.png", count: 1
+    page.execute_script("window.releaseUpload()")
+    assert_text "Wrote a devlog"
+    assert_equal [ %w[first.png second.png] ], posted_media
+  end
+
+  def posted_media = @project.devlogs.map { |devlog| devlog.media.map { |item| item.filename.to_s }.sort }
+
+  def choose_media(*names)
+    page.execute_script(<<~JS, names, Base64.strict_encode64(file_fixture("screenshot.png").binread))
+      const bytes = Uint8Array.from(atob(arguments[1]), (char) => char.charCodeAt(0))
+      const transfer = new DataTransfer()
+      arguments[0].forEach((name) => transfer.items.add(new File([bytes], name, { type: "image/png", lastModified: 1 })))
+      const input = document.getElementById("devlog_media")
+      input.files = transfer.files
+      input.dispatchEvent(new Event("change", { bubbles: true }))
+    JS
   end
 
   def hold_uploads

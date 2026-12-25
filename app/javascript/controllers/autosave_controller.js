@@ -80,8 +80,10 @@ export default class extends Controller {
     this.#uploadMedia()
   }
 
-  clearUploadNotice() {
+  mediaRemoved({ detail: { file } }) {
     if (this.mediaTarget.files.length === 0) this.uploadNoticeTarget.hidden = true
+    const index = this.sending?.findIndex((sent, i) => !this.discarded.has(i) && this.#sameFile(sent, file))
+    if (index >= 0) this.discarded.add(index)
   }
 
   removeMedia(event) {
@@ -174,23 +176,56 @@ export default class extends Controller {
   }
 
   #uploadMedia() {
-    const sent = this.mediaTarget.files
     this.uploadNoticeTarget.hidden = true
-    if (sent.length === 0) return
+    if (this.uploading || this.mediaTarget.files.length === 0) return
 
-    const body = new FormData()
-    Array.from(sent).forEach((file) => body.append("media[]", file))
-    const request = this.#streamRequest(this.mediaUrlValue, { method: "POST", body }).then((ok) => {
-      this.uploadUnanswered = ok === null && this.mediaTarget.files.length > 0
-      this.uploadNoticeTarget.hidden = !this.uploadUnanswered
-      if (!ok || this.mediaTarget.files !== sent) return
-
-      this.mediaTarget.value = ""
-      this.mediaTarget.dispatchEvent(new Event("change", { bubbles: true }))
-    }).finally(() => {
+    const request = this.#sendChosenMedia().finally(() => {
+      this.sending = null
       if (this.uploading === request) this.uploading = null
     })
     this.uploading = request
+  }
+
+  // Files chosen during an upload are sent after it, so that no file is sent twice.
+  async #sendChosenMedia() {
+    while (this.mediaTarget.files.length > 0) {
+      const chosen = this.mediaTarget.files
+      this.sending = Array.from(chosen)
+      this.discarded = new Set()
+      const body = new FormData()
+      this.sending.forEach((file) => body.append("media[]", file))
+      const { ok, html } = await this.#streamRequest(this.mediaUrlValue, { method: "POST", body })
+
+      this.uploadUnanswered = ok === null && this.mediaTarget.files.length > 0
+      this.uploadNoticeTarget.hidden = !this.uploadUnanswered
+      if (ok) await this.#settleSentMedia(html)
+      else if (this.mediaTarget.files === chosen) return
+    }
+  }
+
+  async #settleSentMedia(html) {
+    const { sending, discarded } = this
+    this.sending = null
+    const saved = sending.filter((_, index) => !discarded.has(index))
+    const remaining = new DataTransfer()
+    Array.from(this.mediaTarget.files).forEach((file) => {
+      const index = saved.findIndex((sent) => this.#sameFile(sent, file))
+      if (index >= 0) saved.splice(index, 1)
+      else remaining.items.add(file)
+    })
+    this.mediaTarget.files = remaining.files
+    this.mediaTarget.dispatchEvent(new Event("change", { bubbles: true }))
+    if (discarded.size === 0) return
+
+    // The draft lists its files oldest first, so the ones just sent are last.
+    const template = new DOMParser().parseFromString(html, "text/html").querySelector("template")
+    const urls = Array.from(template.content.querySelectorAll("[data-url]"), (button) => button.dataset.url)
+      .slice(-sending.length)
+    for (const index of discarded) await this.#streamRequest(urls[index], { method: "DELETE" })
+  }
+
+  #sameFile(a, b) {
+    return a.name === b.name && a.size === b.size && a.lastModified === b.lastModified
   }
 
   #streamRequest(url, options) {
@@ -199,11 +234,11 @@ export default class extends Controller {
       headers: { "X-CSRF-Token": this.#csrfToken(), Accept: "text/vnd.turbo-stream.html" }
     }).then(async (response) => {
       const answered = response.headers.get("Content-Type")?.includes("turbo-stream")
-      if (answered) Turbo.renderStreamMessage(await response.text())
-      if (response.ok) return true
+      const html = answered ? await response.text() : ""
+      if (answered) Turbo.renderStreamMessage(html)
       // A proxy error or a rate limit says nothing about the files, so it counts as no response.
-      return answered ? false : null
-    }).catch(() => null)
+      return { ok: response.ok || (answered ? false : null), html }
+    }).catch(() => ({ ok: null, html: "" }))
   }
 
   #csrfToken() {
