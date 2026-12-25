@@ -56,6 +56,15 @@ export default class extends Controller {
     this.dispatch("select", { detail: { region: this.region, index: node.dataset.trailIndex } })
   }
 
+  showPath({ detail: { region, path } }) {
+    if (region !== this.region) return
+    const parts = [...this.nodeTargets, ...this.pathTargets, ...this.tagTargets]
+    parts.forEach((part) => {
+      if (part.dataset.pathId) part.toggleAttribute("hidden", part.dataset.pathId !== path)
+    })
+    this.placeArrows()
+  }
+
   clear() {
     this.nodeTargets.forEach((n) => n.setAttribute("aria-pressed", "false"))
   }
@@ -123,6 +132,7 @@ export default class extends Controller {
   // Percent coordinates stretch with the trail box, so the arrow angle is worked out in pixels.
   placeArrows({ width: w, height: h } = { width: this.element.offsetWidth, height: this.element.offsetHeight }) {
     if (!this.points) return
+    const shown = this.shownPath
     this.arrowTargets.forEach((arrow) => {
       const from = this.points[arrow.dataset.from]
       const to = this.points[arrow.dataset.to]
@@ -132,7 +142,12 @@ export default class extends Controller {
       arrow.style.left = `${(from[0] + to[0]) / 2}%`
       arrow.style.top = `${(from[1] + to[1]) / 2}%`
       arrow.style.rotate = `${Math.atan2(dy, dx)}rad`
-      arrow.hidden = Math.hypot(dx, dy) < 64
+      const offPath = arrow.dataset.pathId && arrow.dataset.pathId !== shown
+      arrow.hidden = offPath || Math.hypot(dx, dy) < 64
     })
+  }
+
+  get shownPath() {
+    return this.nodeTargets.find((node) => node.dataset.pathId && !node.hidden)?.dataset.pathId
   }
 }

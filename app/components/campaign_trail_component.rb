@@ -3,13 +3,6 @@
 class CampaignTrailComponent < Ui::BaseComponent
   include CampaignStepStates
 
-  KIND_ICONS = { "ship_project" => :sailboat, "write_devlogs" => :quill, "comment_on_profile" => :bottle,
-                 "comment_on_project" => :bottle, "follow_user" => :spyglass, "follow_project" => :compass,
-                 "mutual_follow" => :arrow_path, "leave_guestbook_sticker" => :star, "find_rainbow_pot" => :sun,
-                 "circuit_streak" => :circuit, "like_devlog" => :heart, "save_shop_item" => :shopping_bag,
-                 "catch_fish" => :map_pin, "play_arcade_game" => :ticket, "beat_arcade_game" => :trophy,
-                 "reach_arcade_target" => :flag }.freeze
-
   CROWD_SHOWN = 3
 
   # The overview's fragment cache digests only its own template, not the component's files.
@@ -148,7 +141,7 @@ class CampaignTrailComponent < Ui::BaseComponent
     return render(Ui::IconComponent.new(:chest)) if step.prize?
     return render(Ui::IconComponent.new(:check)) if state == :done
 
-    render(Ui::IconComponent.new(KIND_ICONS.fetch(step.kind, :map_pin)))
+    kind_icon(step)
   end
 
   def percent(point)
@@ -163,7 +156,7 @@ class CampaignTrailComponent < Ui::BaseComponent
 
   def line_attrs(from, to)
     (x1, y1), (x2, y2) = percent(point_of(from)), percent(point_of(to))
-    { x1: x1, y1: y1, x2: x2, y2: y2, data: { trail_target: "path", from: from, to: to } }
+    { x1: x1, y1: y1, x2: x2, y2: y2 }.merge(path_attrs(edge_path(from, to))).deep_merge(data: { trail_target: "path", from: from, to: to })
   end
 
   def arrow_style(from, to)
@@ -171,10 +164,20 @@ class CampaignTrailComponent < Ui::BaseComponent
     "left: #{((x1 + x2) / 2).round(2)}%; top: #{((y1 + y2) / 2).round(2)}%;"
   end
 
-  def line_class(from, to)
-    off = [ from, to ].any? { |key| key != :finish && state_of(step_by_id(key)) == :off_path }
-    off ? "map-trail__line--off" : nil
+  # The trail draws one path at a time: the member's own, or the one selected in the region panel.
+  def shown_path = enrollment&.path || campaign.paths.first
+
+  def path_attrs(path)
+    return {} unless path
+
+    { data: { path_id: path.id }, hidden: path != shown_path }
   end
+
+  def edge_path(from, to)
+    [ from, to ].filter_map { |key| step_by_id(key).path unless key == :finish }.first
+  end
+
+  def path_class(path) = ("map-trail__tone--#{path_tone(path)}" if path && fork_tags?)
 
   def step_by_id(id) = (@by_id ||= steps.index_by(&:id)).fetch(id)
 end

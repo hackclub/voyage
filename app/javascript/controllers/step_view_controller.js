@@ -32,8 +32,11 @@ export default class extends Controller {
     view.scrollIntoView({ block: "nearest" })
   }
 
-  preview(event) {
-    this.stage(event.target.dataset.index)
+  // The same path has a card in more than one view, so every copy is checked.
+  preview({ target }) {
+    this.stage(target.dataset.index)
+    this.element.querySelectorAll(".campaign-fork__radio").forEach((radio) => { radio.checked = radio.value === target.value })
+    this.dispatch("path", { detail: { region: this.element.dataset.region, path: target.value } })
   }
 
   stage(index) {

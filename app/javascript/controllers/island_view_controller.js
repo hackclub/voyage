@@ -184,7 +184,7 @@ export default class extends Controller {
   }
 
   nodes() {
-    return [...document.querySelectorAll(`.map-trail-frame[data-region="${this.shown}"] [data-trail-target~="node"]`)]
+    return [...document.querySelectorAll(`.map-trail-frame[data-region="${this.shown}"] [data-trail-target~="node"]:not([hidden])`)]
   }
 
   node(index) {

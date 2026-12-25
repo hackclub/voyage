@@ -123,8 +123,9 @@ module WorldMap
   TrailLayout = Data.define(:points, :edges)
 
   # Steps are spaced evenly along the region's trail route: the "trail" line in map_terrain.json when
-  # the region has one, otherwise a route worked out from its walkable ground. Each path of the fork
-  # runs beside the route, offset to one side, and the paths rejoin for the steps after the fork.
+  # the region has one, otherwise a route worked out from its walkable ground. The map draws one path
+  # at a time, so every path runs along the same stretch of the route, as long as the longest path,
+  # and the shared steps stay in place when the member selects another path.
   # Points are keyed by step id, and :finish; edges are pairs of those keys.
   def self.trail_layout(region, campaign)
     before = campaign.steps_before_fork
@@ -136,25 +137,20 @@ module WorldMap
     route = terrain(region)["trail"] || TrailRoute.for(region)
     lengths = route.each_cons(2).map { |(x1, y1), (x2, y2)| Math.hypot(x2 - x1, y2 - y1) }
     total = lengths.sum
-    min_y, max_y = region["polygons"].max_by(&:length).map(&:last).minmax
-    lane_gap = [ (max_y - min_y) * [ 0.2, 0.3 / [ columns.size - 1, 1 ].max ].min, 70.0 ].min
     step_length = total / [ count - 1, 1 ].max
-    place = lambda do |slot, lane = 0.0|
-      distance = count == 1 ? total / 2 : step_length * slot
-      x, y = point_along(route, lengths, distance)
-      next [ x.round(2), y.round(2) ] if lane.zero?
-
-      # The lane is offset at a right angle to the route's direction over the neighbouring half steps.
-      (x1, y1), (x2, y2) = [ -0.5, 0.5 ].map { |side| point_along(route, lengths, distance + step_length * side) }
-      span = Math.hypot(x2 - x1, y2 - y1)
-      [ (x - (y2 - y1) / span * lane * lane_gap).round(2), (y + (x2 - x1) / span * lane * lane_gap).round(2) ]
-    end
+    place = ->(slot) { point_along(route, lengths, count == 1 ? total / 2 : step_length * slot).map { it.round(2) } }
 
     points = {}
     before.each_with_index { |step, slot| points[step.id] = place.(slot) }
-    columns.each_with_index do |column, index|
-      lane = index - (columns.size - 1) / 2.0
-      column.each_with_index { |step, row| points[step.id] = place.(before.size + row, lane) }
+    columns.each do |column|
+      # Without a shared step before the fork, the path's first step is the start of the route.
+      first, gap = if before.any?
+        spacing = (fork_slots + 1.0) / (column.size + 1)
+        [ before.size - 1 + spacing, spacing ]
+      else
+        [ 0, fork_slots.to_f / column.size ]
+      end
+      column.each_with_index { |step, row| points[step.id] = place.(first + gap * row) }
     end
     after.each_with_index { |step, row| points[step.id] = place.(before.size + fork_slots + row) }
     points[:finish] = place.(count - 1)

@@ -1,25 +1,25 @@
 <%= tag.div class: "map-trail", data: { controller: "trail", **progress_data,
-      action: "map-zoom:frame@window->trail#reposition island-view:frame@window->trail#follow step-view:back@window->trail#clear explore:depth@window->trail#clear explore:depth@window->trail#seen" } do %>
+      action: "map-zoom:frame@window->trail#reposition island-view:frame@window->trail#follow step-view:back@window->trail#clear explore:depth@window->trail#clear explore:depth@window->trail#seen step-view:path@window->trail#showPath" } do %>
   <svg class="map-trail__path" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
     <% layout.edges.each do |from, to| %>
-      <%= tag.line(**line_attrs(from, to), class: line_class(from, to)) %>
+      <%= tag.line(**line_attrs(from, to)) %>
     <% end %>
   </svg>
 
   <% layout.edges.each do |from, to| %>
-    <span class="map-trail__arrow<%= " map-trail__arrow--off" if line_class(from, to) %>" style="<%= arrow_style(from, to) %>"
-          data-trail-target="arrow" data-from="<%= from %>" data-to="<%= to %>" aria-hidden="true"></span>
+    <span class="map-trail__arrow" style="<%= arrow_style(from, to) %>" data-trail-target="arrow"
+          data-from="<%= from %>" data-to="<%= to %>" <%= tag.attributes(path_attrs(edge_path(from, to))) %> aria-hidden="true"></span>
   <% end %>
 
   <% if fork_tags? %>
-    <% fork_tags.each do |tag| %>
-      <button type="button" class="map-trail__fork-tag" style="<%= position_style(tag[:point]) %>"
-              data-trail-target="tag" data-trail-index="fork"
-              data-map-x="<%= tag[:point][0] %>" data-map-y="<%= tag[:point][1] %>"
+    <% fork_tags.each do |fork_tag| %>
+      <button type="button" class="map-trail__fork-tag <%= path_class(fork_tag[:path]) %>" style="<%= position_style(fork_tag[:point]) %>"
+              data-trail-target="tag" data-trail-index="fork" <%= tag.attributes(path_attrs(fork_tag[:path])) %>
+              data-map-x="<%= fork_tag[:point][0] %>" data-map-y="<%= fork_tag[:point][1] %>"
               data-action="trail#select" aria-controls="campaign-cards-<%= campaign.id %>"
-              aria-label="Path: <%= tag[:path].name %>. Opens path choice">
-        <span class="map-trail__fork-name"><%= tag[:path].name %></span>
-        <% if tag[:rewards].any? %><span class="map-trail__fork-rewards"><%= tag[:rewards].join(" · ") %></span><% end %>
+              aria-label="Path: <%= fork_tag[:path].name %>. Opens path choice">
+        <span class="map-trail__fork-name"><%= fork_tag[:path].name %></span>
+        <% if fork_tag[:rewards].any? %><span class="map-trail__fork-rewards"><%= fork_tag[:rewards].join(" · ") %></span><% end %>
       </button>
     <% end %>
   <% end %>
@@ -30,7 +30,8 @@
     <% count = counted_progress(step, state) %>
     <% crowd = crowd_on(step.id) %>
     <button type="button"
-            class="map-trail__node map-trail__node--<%= state.to_s.dasherize %> <%= "map-trail__node--prize" if step.prize? %> <%= here_class(step.id) %>"
+            class="map-trail__node map-trail__node--<%= state.to_s.dasherize %> <%= "map-trail__node--prize" if step.prize? %> <%= path_class(step.path) unless step.prize? %> <%= here_class(step.id) %>"
+            <%= tag.attributes(path_attrs(step.path)) %>
             style="<%= position_style(point) %><%= " --progress: #{(count[0] * 100.0 / count[1]).round(1)}%;" if count %>"
             data-trail-target="node" data-trail-index="<%= step.id %>"
             data-map-x="<%= point[0] %>" data-map-y="<%= point[1] %>"
