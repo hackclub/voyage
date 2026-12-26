@@ -17,8 +17,5 @@ class DevlogThreadComponent < Ui::BaseComponent
 
   def project_comments_href = "#{project_page}##{comments_id}"
 
-  def comment_label
-    count = activity.comment_count(devlog)
-    count.positive? ? helpers.pluralize(count, "comment") : "Comment"
-  end
+  def comment_count = activity.comment_count(devlog)
 end

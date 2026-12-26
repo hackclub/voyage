@@ -17,5 +17,6 @@
     </div>
 
     <div class="devlog-body mt-1 text-sm"><%= body_html %></div>
+    <%= render ReactionsComponent.new(record: comment, viewer: viewer, reactions: reactions) %>
   </div>
 </li>

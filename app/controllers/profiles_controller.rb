@@ -34,5 +34,6 @@ class ProfilesController < ApplicationController
                              .includes(author: { avatar_attachment: :blob }), per: 30, param: :notes_page)
     @mentioned = Mention.where(mentioner: @comments.to_a).includes(:mentionable)
                         .group_by(&:mentioner_id).transform_values { |rows| rows.map(&:mentionable).compact }
+    @reactions = Reactions.for(@comments.to_a, viewer: current_user)
   end
 end

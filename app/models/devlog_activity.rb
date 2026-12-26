@@ -11,9 +11,9 @@ class DevlogActivity
     @all_comments = all_comments
   end
 
-  def like_count(devlog) = like_counts.fetch(devlog.id, 0)
+  def reactions(devlog) = devlog_reactions[devlog]
 
-  def liked?(devlog) = liked_ids.include?(devlog.id)
+  def comment_reactions(comment) = reactions_on_comments[comment]
 
   def comments(devlog) = comments_by_devlog.fetch(devlog.id, [])
 
@@ -27,16 +27,10 @@ class DevlogActivity
 
   def ids = @ids ||= devlogs.map(&:id)
 
-  def like_counts
-    @like_counts ||= ids.empty? ? {} : Like.where(likeable_type: "Devlog", likeable_id: ids).group(:likeable_id).count
-  end
+  def devlog_reactions = @devlog_reactions ||= Reactions.for(devlogs, viewer: viewer)
 
-  def liked_ids
-    @liked_ids ||= if viewer.blank? || ids.empty?
-      Set.new
-    else
-      Like.where(liker: viewer, likeable_type: "Devlog", likeable_id: ids).pluck(:likeable_id).to_set
-    end
+  def reactions_on_comments
+    @reactions_on_comments ||= Reactions.for(comments_by_devlog.values.flatten, viewer: viewer)
   end
 
   def comment_counts

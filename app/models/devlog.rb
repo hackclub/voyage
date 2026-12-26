@@ -101,6 +101,8 @@ class Devlog < ApplicationRecord
 
   def mention_author = user
 
+  def publicly_viewable? = project&.publicly_viewable? || false
+
   def mention_path
     Notification.routes.project_path(project, anchor: "devlog_#{id}")
   end

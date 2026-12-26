@@ -1,5 +1,6 @@
-<%# locals: (users:, frame:) %>
+<%# locals: (users:, frame:, tabs: nil) %>
 <%= turbo_frame_tag frame do %>
+  <%= tabs %>
   <% if users.empty? %>
     <p class="text-sm text-ink-700">Nobody yet.</p>
   <% else %>

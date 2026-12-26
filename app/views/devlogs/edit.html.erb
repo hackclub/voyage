@@ -31,4 +31,4 @@
 <%= render "devlogs/lapse_connect_form" %>
 
 <%= form_with(url: project_devlog_path(@project, @devlog), method: :delete, id: "delete_devlog",
-              data: { turbo_confirm: "Delete this devlog? Its comments and likes go with it. This can't be undone." }) { } %>
+              data: { turbo_confirm: "Delete this devlog? Its comments and reactions go with it. This can't be undone." }) { } %>

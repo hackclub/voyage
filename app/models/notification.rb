@@ -12,7 +12,7 @@ class Notification < ApplicationRecord
   PINNED_KINDS = %w[identity hackatime].freeze
 
   # Reviews, deliveries, coins, welcome, campaign and staff messages report money or decisions, so they can't be muted.
-  MUTABLE_KINDS = { "like" => "Likes", "follow" => "Follows", "comment" => "Comments", "mention" => "Mentions",
+  MUTABLE_KINDS = { "like" => "Likes and reactions", "follow" => "Follows", "comment" => "Comments", "mention" => "Mentions",
                     "circuit" => "Circuits", "nudge" => "Nudges", "streak" => "Streaks", "project" => "Projects" }.freeze
 
   validates :title, :path, presence: true
@@ -100,6 +100,7 @@ class Notification < ApplicationRecord
     # Project's default scope hides deleted projects, so a devlog on one finds no project.
     devlog = subject.is_a?(DevlogComment) ? subject.devlog : subject
     return false if devlog.is_a?(Devlog) && devlog.project.nil?
+    return false if like? && !subject.is_a?(Devlog) && !subject.publicly_viewable?
 
     !(subject.respond_to?(:deleted?) && subject.deleted?)
   end

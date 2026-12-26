@@ -6,6 +6,7 @@ class ProfileComment < ApplicationRecord
 
   belongs_to :user
   belongs_to :author, class_name: "User"
+  has_many :likes, as: :likeable, dependent: :destroy
 
   normalizes :body, with: ->(body) { body.match?(/\A[\p{Cf}[:space:]]*\z/) ? "" : StyledText.plain(body) }
   validates :body, presence: { message: "is empty." },
@@ -27,6 +28,8 @@ class ProfileComment < ApplicationRecord
   end
 
   def mention_author = author
+
+  def publicly_viewable? = user.profile_visible? && !author.hidden_from_public?
 
   def mention_path = Notification.routes.profile_path(user.username, anchor: "profile_comment_#{id}")
 

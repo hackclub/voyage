@@ -265,7 +265,7 @@ class FeedTest < ActionDispatch::IntegrationTest
     assert_select ".view-switch a[aria-current=true][aria-label=List]"
     assert_select ".feed-aside" do
       assert_select "ol li:first-child a[href=?]", devlog_link_path(liked), text: "Liked ledger"
-      assert_select "ol li:first-child .feed-aside__meta", text: "#{@maker.display_name} · 2 likes · 1 comment"
+      assert_select "ol li:first-child .feed-aside__meta", text: "#{@maker.display_name} · 2 reactions · 1 comment"
       assert_select "a", text: "Rejected rover", count: 0
       assert_select "ul a[href=?]", project_path(fresh), text: "Fresh kiln"
       assert_select "ul a", count: 1
