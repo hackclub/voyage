@@ -32,6 +32,28 @@ class TbhSystemTest < ApplicationSystemTestCase
     screenshot "tbh-bought-max"
   end
 
+  test "each producer shows what the next one makes and how long it takes to pay for itself" do
+    @clicker.create_tbh_game!(bank: 1_000, lifetime: 1_000, prestige: 1, synced_at: Time.current,
+                              producers: { "plush" => 1, "everything" => 40 }, upgrades: [ "plush_1" ])
+
+    visit "/map/tbh"
+    # 0.1 doubled by the upgrade, plus 10% for the prestige point; the second plush costs 18.
+    assert_selector ".tbh-shop__row[data-producer=plush] .tbh-shop__gain", text: "+0.2/s each · pays off in 1.4 minutes"
+    assert_selector ".tbh-shop__row[data-producer=pile] .tbh-shop__gain", text: "+1.1/s each · pays off in 1.5 minutes"
+    click_on "buy 10"
+    assert_selector ".tbh-shop__row[data-producer=plush] .tbh-shop__gain", text: "pays off in 1.4 minutes"
+    screenshot "tbh-shop-gain"
+
+    row = find(".tbh-shop__row[data-producer=everything]")
+    row.execute_script("this.scrollIntoView({ block: \"center\", behavior: \"instant\" })")
+    assert_match(/\A\+561\.000 trillion\/s each · pays off in \d+ years\z/, row.find(".tbh-shop__gain").text)
+    assert row.evaluate_script("this.scrollWidth <= this.clientWidth")
+    screenshot "tbh-shop-gain-largest"
+
+    within(".tbh-shop__row[data-producer=pile]") { find(".tbh-shop__buy").click }
+    assert_no_selector ".tbh-shop__row[data-producer=pile] .tbh-shop__gain", text: "1.5 minutes"
+  end
+
   test "clicking the islet opens the clicker, and clicks buy a plush" do
     visit "/home"
     assert_selector ".overview--explored"

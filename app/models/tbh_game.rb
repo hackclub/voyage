@@ -45,10 +45,12 @@ class TbhGame < ApplicationRecord
 
   def multiplier = 1 + prestige * PRESTIGE_BONUS
 
-  def producer_rate(producer)
+  def unit_rate(producer)
     tiers = Tbh::PRODUCER_UPGRADES.count { |upgrade| upgrade.producer == producer.key && bought?(upgrade) }
-    owned(producer.key) * producer.rate * 2**tiers * multiplier
+    producer.rate * 2**tiers * multiplier
   end
+
+  def producer_rate(producer) = owned(producer.key) * unit_rate(producer)
 
   def rate = Tbh::PRODUCERS.sum { |producer| producer_rate(producer) }
 
@@ -147,7 +149,7 @@ class TbhGame < ApplicationRecord
       bank: bank, lifetime: lifetime, rate: rate, click_power: click_power, manual_clicks: manual_clicks,
       prestige: prestige, prestige_gain: prestige_gain, to_next_prestige: tbhs_to_next_prestige, upgrade_hint: upgrade_hint, bonus: (prestige * PRESTIGE_BONUS * 100).round,
       cost_growth: Tbh::COST_GROWTH,
-      producers: Tbh::PRODUCERS.to_h { |p| [ p.key, { owned: owned(p.key), cost: cost(p), cost_10: cost(p, 10), shown: shown?(p) } ] },
+      producers: Tbh::PRODUCERS.to_h { |p| [ p.key, { owned: owned(p.key), cost: cost(p), cost_10: cost(p, 10), gain: unit_rate(p), shown: shown?(p) } ] },
       upgrades: Tbh::UPGRADES.to_h { |u| [ u.key, bought?(u) ? "bought" : (available?(u) ? "available" : "locked") ] }
     }
   end

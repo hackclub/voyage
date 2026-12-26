@@ -31,6 +31,15 @@ function formatSpan(seconds) {
   return "a minute"
 }
 
+const UNITS = [["year", 31_536_000], ["day", 86_400], ["hour", 3600], ["minute", 60], ["second", 1]]
+
+function formatPayback(seconds) {
+  const [unit, size] = UNITS.find(([, size]) => seconds >= size) ?? UNITS.at(-1)
+  const count = Math.max(seconds / size, 1)
+  const text = count < 10 ? String(Number(count.toFixed(1))) : formatCount(count)
+  return `${text} ${unit}${text === "1" ? "" : "s"}`
+}
+
 // The page keeps score between syncs: the server's last bank plus its rate for the seconds since,
 // plus the clicks the server has not answered for yet. Every sync replaces that guess with the server's answer.
 export default class extends Controller {
@@ -239,6 +248,8 @@ export default class extends Controller {
       const row = this.producersTarget.querySelector(`[data-producer="${key}"]`)
       row.hidden = !producer.shown
       row.querySelector("[data-field=owned]").textContent = producer.owned
+      row.querySelector("[data-field=gain]").textContent =
+        `+${formatRate(producer.gain)}/s each · pays off in ${formatPayback(producer.cost / producer.gain)}`
       const buy = row.querySelector(".tbh-shop__buy")
       buy.dataset.producerCost = producer.cost
       buy.dataset.producerCost10 = producer.cost_10
