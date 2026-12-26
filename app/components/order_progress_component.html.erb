@@ -9,8 +9,12 @@
       </div>
 
       <div class="min-w-0 flex-1 <%= step[:last] ? "pb-0" : "pb-4" %>">
-        <p class="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm">
-          <span class="<%= step[:label_class] %>"><%= step[:label] %></span>
+        <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+          <span class="flex items-center gap-x-0.5">
+            <span class="<%= step[:label_class] %>"><%= step[:label] %></span>
+            <%= render Ui::HintComponent.new(label: "What #{step[:label]} means", below: true,
+                  id: helpers.dom_id(order, "#{step[:key]}_hint")) do %><%= step[:explanation] %><% end %>
+          </span>
           <% if (at = step[:at]) %>
             <time datetime="<%= at.iso8601 %>" title="<%= l at, format: :long %>"
                   class="text-xs text-ink-500"><%= helpers.short_date(at) %></time>

@@ -7397,6 +7397,17 @@
     color: var(--color-ink-500);
   }
 
+  .order-progress .hint__button {
+    margin-block: -0.25rem;
+  }
+
+  @media (width >= 40rem) {
+    .order-progress .hint--below .hint__bubble {
+      left: 0;
+      right: auto;
+    }
+  }
+
   .scene {
     position: relative;
     isolation: isolate;
