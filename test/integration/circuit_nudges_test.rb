@@ -76,6 +76,50 @@ class CircuitNudgesTest < ActionDispatch::IntegrationTest
     assert_equal 1, CircuitNudge.count
   end
 
+  test "a nudge also sends one Slack DM with the same hours" do
+    @circuit.update!(name: "Bugs & <Beasts>")
+    sign_in_as @ada
+    2.times { post circuit_nudges_path, params: { recipient_id: @bex.id } }
+
+    dm = nudge_dms.sole
+    assert_equal @bex.id, dm["user_id"]
+    blocks = dm["blocks"].to_json
+    assert_includes blocks, "@ada nudged you about Bugs & <Beasts>".to_json[1..-2]
+    assert_includes blocks, "You've got 2.5h left to log by Sunday.".to_json[1..-2]
+    assert_includes blocks, "Open circuit"
+    assert_includes blocks, "Circuit nudges"
+    save_artifact("circuit_nudge_dm.json", dm["blocks"])
+  end
+
+  test "a long circuit name still fits Slack's 150 character header" do
+    @circuit.update!(name: "b" * 60)
+    sign_in_as @ada
+    @ada.update_columns(username: "a" * 100)
+    post circuit_nudges_path, params: { recipient_id: @bex.id }
+
+    header = nudge_dms.sole["blocks"].find { |block| block["type"] == "header" }
+    assert_operator header.dig("text", "text").length, :<=, 150
+  end
+
+  test "either the Slack switch or the site's Nudges switch stops the DM" do
+    sign_in_as @bex
+    get settings_path(tab: "preferences")
+    assert_select "#notice-circuit_nudge[checked]"
+    patch settings_path, params: { notices: [ "", *(Notice::OPTIONAL_KEYS - %w[circuit_nudge]) ] }
+    assert_equal %w[circuit_nudge], @bex.reload.muted_notices
+
+    sign_in_as @ada
+    post circuit_nudges_path, params: { recipient_id: @bex.id }
+    assert_empty nudge_dms
+    assert_equal 1, @bex.notifications.nudge.count
+
+    travel_to Time.utc(2026, 12, 17, 0, 5)
+    @bex.update!(muted_notices: [], muted_notification_kinds: %w[nudge])
+    post circuit_nudges_path, params: { recipient_id: @bex.id }
+    assert_equal 2, CircuitNudge.count
+    assert_empty nudge_dms
+  end
+
   test "the button shows only beside other members under the threshold, and as sent after a nudge" do
     sign_in_as @ada
     get overview_path(book: "circuit")
@@ -98,6 +142,11 @@ class CircuitNudgesTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  def nudge_dms
+    enqueued_jobs.select { |job| job["job_class"] == "SlackDmJob" }.map { |job| job["arguments"].first }
+                 .select { |dm| dm["category"] == "circuit_nudge" }
+  end
 
   def save_artifact(name, content)
     FileUtils.mkdir_p(Rails.root.join("tmp/screenshots"))

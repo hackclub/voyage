@@ -27,6 +27,7 @@
           <button type="button" class="tbh-shop__buy" data-action="tbh#buy" data-tbh-producer-param="<%= producer.key %>" data-producer-base="<%= producer.cost %>" disabled>
             <span data-field="count" hidden></span><span data-field="cost"><%= tbh_number(game.cost(producer)) %></span>
           </button>
+          <span class="tbh-shop__blurb tbh-shop__gain" data-field="gain"></span>
         </li>
       <% end %>
     </ul>

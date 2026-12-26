@@ -14,6 +14,10 @@
         <%= render Ui::FieldComponent.new(form: f, name: :reship_summary, as: :text_area, rows: 2,
               label: "What's new since your last ship?", required: true, maxlength: 5_000,
               placeholder: "Added online multiplayer and a replay system") %>
+      <% else %>
+        <%= render Ui::FieldComponent.new(form: f, name: :reship_summary, as: :text_area, rows: 2,
+              label: "Note for your reviewer (optional)", maxlength: 5_000,
+              placeholder: "The login only works in Firefox for now") %>
       <% end %>
 
       <% if project.software? %>
@@ -155,6 +159,16 @@
           I've checked that my screenshot shows the project running and isn't a logo.
         <% end %>
       </label>
+
+      <% coins = ShopItem.coins_for_hours(project.unreviewed_seconds / 3600.0) %>
+      <% if coins.positive? %>
+        <p class="flex items-center gap-0.5 text-sm font-semibold" data-coin-estimate="<%= coins %>">
+          Up to <%= pluralize(number_with_delimiter(coins), "coin") %>
+          <%= render Ui::HintComponent.new(label: "How this is worked out", id: "ship-coins-hint") do %>
+            Reviewers can approve fewer hours. AI-coded time counts for less. Devlog coins and rewards are separate.
+          <% end %>
+        </p>
+      <% end %>
 
       <div id="ship-error" data-ship-dialog-target="error"></div>
 

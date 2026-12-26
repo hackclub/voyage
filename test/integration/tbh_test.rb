@@ -90,6 +90,13 @@ class TbhTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal [ "plush_1" ], game.reload.upgrades
     assert_in_delta 0.2, game.rate, 0.001
+    assert_in_delta 0.2, response.parsed_body.dig("state", "producers", "plush", "gain"), 0.001
+    assert_in_delta 1, response.parsed_body.dig("state", "producers", "pile", "gain"), 0.001, "a producer nobody owns still has a rate"
+    game.update!(prestige: 1)
+    post tbh_buy_path, params: { producer: "plush" }, as: :json
+    gain = response.parsed_body.dig("state", "producers", "plush", "gain")
+    assert_in_delta 0.22, gain, 0.001
+    assert_in_delta 2 * gain, response.parsed_body.dig("state", "rate"), 0.001
     File.write(Rails.root.join("tmp/tbh-buy.json"), response.body)
   end
 

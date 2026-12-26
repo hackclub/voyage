@@ -50,7 +50,8 @@ class Outcome
 
   def key = "outcome-#{project.id}-#{marker.id}"
 
-  def verdict_words = marker.body.presence
+  # A submitted project's marker is its ship, whose body is the owner's own note.
+  def verdict_words = (marker.body.presence unless project.submitted?)
 
   # ship!/decide! write the trail entry then the payout in one transaction, so a reship correctly finds no payout of its own.
   def payout

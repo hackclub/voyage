@@ -18,6 +18,7 @@ module Notice
     Category.new(key: "staff", name: "Messages from staff"),
     Category.new(key: "mention", name: "Mentions", optional: true),
     Category.new(key: "circuit", name: "Circuits", optional: true),
+    Category.new(key: "circuit_nudge", name: "Circuit nudges", optional: true),
     Category.new(key: "reminder", name: "Reminders", optional: true)
   ].freeze
 
@@ -35,7 +36,7 @@ module Notice
   SENDER_BY_CATEGORY = {
     "shop" => ANNIE, "grant" => ANNIE,
     "welcome" => CECIL, "verdict" => CECIL, "streak" => CECIL,
-    "campaign" => CECIL, "campaign_step" => CECIL, "circuit" => CECIL, "reminder" => CECIL,
+    "campaign" => CECIL, "campaign_step" => CECIL, "circuit" => CECIL, "circuit_nudge" => CECIL, "reminder" => CECIL,
     "reviewer" => CECIL, "mention" => CECIL
   }.freeze
   SENDER_BY_TEMPLATE = { "win_back_coins_unspent" => ANNIE, "staff_message" => CECIL }.freeze

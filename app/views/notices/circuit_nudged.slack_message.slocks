@@ -1,0 +1,3 @@
+header "👋 #{nudge.sender.display_name} nudged you about #{nudge.circuit.name}".truncate(150)
+
+section "You've got #{hours_left}h left to log by Sunday."

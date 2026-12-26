@@ -37,6 +37,14 @@ class OrderWaitingStatesTest < ApplicationSystemTestCase
       assert_text "You don't need to do anything."
       assert_text "This item only ships inside the United States."
       full_page_screenshot "order-messages/inventory-#{label}"
+
+      find_button("What On hold for review means").click
+      bubble = find(".hint.is-open .hint__bubble", text: "Staff are checking your order before it's sent.")
+      box = bubble.evaluate_script("(({ left, right, top, bottom }) => [left, top, innerWidth - right, innerHeight - bottom])(this.getBoundingClientRect())")
+      assert box.all? { |gap| gap >= 0 }, "the explanation is cut off at #{width}px: #{box}"
+      assert bubble.evaluate_script("(() => { const b = this.getBoundingClientRect(); return this.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)) })()"),
+             "something covers the explanation at #{width}px"
+      screenshot "order-messages/status-hint-#{label}"
     end
 
     sign_in_as @fulfiller

@@ -7482,6 +7482,17 @@
     color: var(--color-ink-500);
   }
 
+  .order-progress .hint__button {
+    margin-block: -0.25rem;
+  }
+
+  @media (width >= 40rem) {
+    .order-progress .hint--below .hint__bubble {
+      left: 0;
+      right: auto;
+    }
+  }
+
   .scene {
     position: relative;
     isolation: isolate;
@@ -8600,6 +8611,10 @@
     bottom: 0;
     padding-block: 0.75rem 1.5rem;
     background-color: var(--plate-fill);
+  }
+
+  [data-coin-estimate] .hint__bubble {
+    width: min(16rem, calc(100vw - 13rem));
   }
 
   .gate {
