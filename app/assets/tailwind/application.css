@@ -8669,6 +8669,62 @@
     gap: 0.5rem;
   }
 
+  .tutorial-stickers__content {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .tutorial-stickers__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .shop-promo .voyage-promo {
+    position: static;
+    padding: 0.5rem 0.75rem;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .shop-promo .voyage-promo__actions,
+  .tutorial-stickers__actions {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .shop-promo .voyage-promo__actions {
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    white-space: normal;
+  }
+
+  .shop-promo .voyage-promo__actions > *,
+  .tutorial-stickers__actions > * {
+    max-width: 100%;
+  }
+
+  @media (width < 40rem) {
+    .shop-promo .voyage-promo__description {
+      display: none;
+    }
+
+    .tutorial-stickers__content {
+      gap: 0.5rem;
+    }
+
+    .tutorial-stickers__content > img {
+      width: 2.5rem;
+      height: 2.5rem;
+    }
+
+    .tutorial-stickers__actions {
+      width: 100%;
+    }
+  }
+
 
   #shop_book {
     display: contents;
