@@ -10,6 +10,8 @@ module UploadMetadata
   VIDEO_TYPES = %w[video/mp4 video/quicktime video/webm].freeze
   TYPES = (%w[image/png image/jpeg image/webp image/gif image/avif] + VIDEO_TYPES).freeze
 
+  ANIMATED_TYPES = %w[image/webp image/gif].freeze
+
   # ExifTool only accepts `-config` as the first argument.
   QUIET = [ "-config", "", "-m", "-q", "-q" ].freeze
   # The orientation and colour tags are written back because photos display wrong without them.
@@ -20,14 +22,14 @@ module UploadMetadata
                "-*Location*" ].freeze
   CPU_SECONDS = 20
 
-  # Returns a tempfile without the metadata; `io` is only read. Pixels and video streams are not re-encoded.
+  # Returns a tempfile without the metadata; `io` is only read. Only images that ExifTool can't write are re-encoded.
   def self.strip(io, content_type:)
     # ExifTool refuses a file whose extension doesn't match its contents, so the copy has none.
     copy = Tempfile.new("upload", binmode: true)
     io.rewind
     IO.copy_stream(io, copy)
     copy.flush
-    content_type.in?(VIDEO_TYPES) ? strip_video(copy.path) : exiftool(*STRIP, copy.path)
+    content_type.in?(VIDEO_TYPES) ? strip_video(copy.path) : strip_image(copy.path, content_type)
     copy.rewind
     copy
   rescue StandardError
@@ -35,6 +37,26 @@ module UploadMetadata
     raise
   ensure
     io.rewind
+  end
+
+  def self.strip_image(path, content_type)
+    exiftool(*STRIP, path)
+  rescue UnwritableFile => e
+    begin
+      reencode(path, content_type)
+    rescue Vips::Error
+      raise e
+    end
+  end
+
+  # Browsers display images with extra or malformed data that ExifTool refuses to write. A truncated image is
+  # not re-encoded, because the missing part would be saved as blank pixels.
+  def self.reencode(path, content_type)
+    all_frames = content_type.in?(ANIMATED_TYPES) ? { n: -1 } : {}
+    image = Vips::Image.new_from_buffer(File.binread(path), "", fail_on: :truncated, **all_frames)
+    animated = all_frames.any? && image.get_fields.include?("n-pages") && image.get("n-pages") > 1
+    image = image.autorot unless animated
+    File.binwrite(path, image.write_to_buffer(".#{content_type.delete_prefix("image/")}", keep: :icc))
   end
 
   # ExifTool can't write WebM or fragmented MP4, which screen recorders produce, so those are kept if they hold no location.
@@ -61,5 +83,5 @@ module UploadMetadata
 
     raise "ExifTool failed (#{status}): #{error.scrub.strip}"
   end
-  private_class_method :strip_video, :location?, :exiftool
+  private_class_method :strip_image, :reencode, :strip_video, :location?, :exiftool
 end
