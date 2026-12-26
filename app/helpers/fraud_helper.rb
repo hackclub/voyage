@@ -49,6 +49,8 @@ module FraudHelper
     elsif run.errored? || run.stalled? then [ "Checks didn't finish", :red ]
     elsif run.hard_failures.any? then [ "#{pluralize(run.hard_failures.size, 'check')} failed", :red ]
     elsif run.soft_failures.any? then [ pluralize(run.soft_failures.size, "warning"), :gold ]
+    elsif run.reviewer_checks_running? then [ "Checks running", :neutral ]
+    elsif run.reviewer_checks_unfinished? then [ "Checks didn't finish", :red ]
     else [ "Checks passed", :green ]
     end
   end

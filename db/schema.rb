@@ -705,6 +705,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_120000) do
     t.datetime "started_at"
     t.integer "status", default: 0, null: false
     t.datetime "updated_at", null: false
+    t.jsonb "reviewer_results", default: [], null: false
+    t.integer "reviewer_status"
     t.index ["project_id", "created_at"], name: "index_project_check_runs_on_project_id_and_created_at"
     t.index ["ship_snapshot_id"], name: "index_project_check_runs_on_ship_snapshot_id", unique: true
   end
