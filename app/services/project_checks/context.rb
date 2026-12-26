@@ -21,7 +21,12 @@ module ProjectChecks
     def repo_info
       return @repo_info if defined?(@repo_info)
 
-      @repo_info = github? ? @github.repo(github_repo) : nil
+      @repo_info = github? ? repo_info_for(github_repo) : nil
+    end
+
+    def repo_info_for(repo)
+      @repo_infos ||= {}
+      @repo_infos.fetch(repo.full_name.downcase) { |name| @repo_infos[name] = @github.repo(repo) }
     end
 
     def repo!

@@ -13,6 +13,11 @@
       Overridden by <%= run.overridden_by&.display_name || "a reviewer" %>: <%= run.override_reason %>
     <% end %>
   </p>
+  <% if run.reviewer_checks_running? %>
+    <p class="mb-2 text-sm text-ink-500">Some checks are still running. Refresh in a few seconds to see commit history, forks, contributors and ships to other programs.</p>
+  <% elsif run.reviewer_checks_unfinished? %>
+    <p class="mb-2 text-sm text-red-700">Some checks didn't finish. Check commit history, forks, contributors and ships to other programs by hand.</p>
+  <% end %>
   <ul class="space-y-1">
     <% run.result_list.sort_by { |r| [ r.failed? ? 0 : 1, %w[hard soft suggestion info].index(r.severity).to_i ] }.each do |result| %>
       <% detail = result.message.present? || result.evidence.any? %>
@@ -27,8 +32,11 @@
           <% if detail %>
             <span class="<%= result.failed? ? 'block' : 'check-row__detail' %>">
               <% if result.message.present? %><span class="block text-xs text-ink-700"><%= result.message %></span><% end %>
+              <% if result.key == "shipped_elsewhere" && result.failed? && !project.submitted_elsewhere %>
+                <span class="block text-xs font-semibold text-red-700">The member didn't say they'd sent this project to another program.</span>
+              <% end %>
               <% if result.evidence.any? %>
-                <span class="block break-all text-xs text-ink-500"><%= result.evidence.join(" · ") %></span>
+                <span class="block break-words text-xs text-ink-500"><%= result.evidence.join(" · ") %></span>
               <% end %>
             </span>
           <% end %>

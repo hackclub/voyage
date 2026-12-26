@@ -41,6 +41,12 @@ Rails.application.config.youtube.api_key = (ENV["YOUTUBE_API_KEY"].presence unle
 Rails.application.config.youtube.base_url =
   ENV.fetch("YOUTUBE_API_URL", "https://www.googleapis.com/youtube/v3").chomp("/")
 
+# The key is optional; it raises the rate limit from 60 requests a minute to 600.
+Rails.application.config.ships = ActiveSupport::OrderedOptions.new
+Rails.application.config.ships.api_key = (ENV["SHIPS_API_KEY"].presence unless Rails.env.test?)
+Rails.application.config.ships.base_url =
+  ENV.fetch("SHIPS_API_URL", "https://ships.hackclub.com/api/v2").chomp("/")
+
 Rails.application.config.slack = ActiveSupport::OrderedOptions.new
 Rails.application.config.slack.base_url =
   ENV.fetch("SLACK_API_URL", "https://slack.com/api").chomp("/")

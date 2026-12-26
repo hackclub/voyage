@@ -54,6 +54,7 @@ gem "omniauth-rails_csrf_protection"
 
 # Talking to the Hackatime REST API.
 gem "faraday"
+gem "faraday-net_http_persistent"
 
 # Slack Block Kit messages are written as .slocks view templates.
 gem "slocks", "~> 0.1.2"
