@@ -32,7 +32,7 @@
   <ul class="mt-3 space-y-1 text-sm">
     <% @sent_invitations.each do |invitation| %>
       <li class="flex items-center justify-between gap-2">
-        <span>
+        <span class="min-w-0 break-words">
           <%= user_link(invitation.invitee) %>
           <span class="text-xs text-ink-500">· expires in <%= distance_of_time_in_words(Time.current, invitation.expires_at) %></span>
         </span>
