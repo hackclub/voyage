@@ -149,6 +149,17 @@ class UploadMetadataTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a video whose location isn't valid UTF-8 is refused" do
+    sign_in_as(@user)
+    path = File.join(@dir, "odd.webm")
+    File.binwrite(path, file_fixture("located.webm").binread.sub("+51.5+001.2/".b, "Z\xFCrich \xFF\xFE12".b))
+
+    post project_devlog_draft_attachments_path(@project), params: { media: [ Rack::Test::UploadedFile.new(path, "video/webm") ] }
+
+    assert_response :unprocessable_content
+    assert_includes CGI.unescapeHTML(response.body), AttachedMedia::LOCATION_MESSAGE
+  end
+
   test "the backfill strips stored videos and reports the ones it can't" do
     draft = @project.create_devlog_draft!
     draft.media.attach([ screenshot_upload(filename: "located.mov", type: "video/quicktime"),

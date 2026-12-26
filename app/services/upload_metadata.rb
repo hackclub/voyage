@@ -56,10 +56,10 @@ module UploadMetadata
   # Exit status 1 means ExifTool couldn't handle this file; anything else is a broken install or the CPU limit.
   def self.exiftool(*args)
     output, error, status = Open3.capture3("perl", ExiftoolVendored.path_to_exiftool, *QUIET, *args, rlimit_cpu: CPU_SECONDS)
-    return output if status.success?
-    raise UnwritableFile, error.strip if status.exitstatus == 1
+    return output.scrub if status.success?
+    raise UnwritableFile, error.scrub.strip if status.exitstatus == 1
 
-    raise "ExifTool failed (#{status}): #{error.strip}"
+    raise "ExifTool failed (#{status}): #{error.scrub.strip}"
   end
   private_class_method :strip_video, :location?, :exiftool
 end
