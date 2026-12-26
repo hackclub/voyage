@@ -28,11 +28,13 @@
   <div class="grid gap-5 sm:grid-cols-2">
     <%# Not required here: drafts can lack these; shipping enforces it (see Project#missing_to_ship). %>
     <%= render Ui::FieldComponent.new(form: f, name: :repo_url, label: "Repository", note: "needed to ship",
+          hint: "Link to your source code on GitHub.",
           placeholder: "https://github.com/username/repositoryname", inputmode: "url", spellcheck: false,
           autocapitalize: "off", **lock) %>
     <div data-controller="video-hint"
          data-video-hint-hosts-value="<%= ProjectChecks::DemoChecks::YOUTUBE_HOSTS.to_json %>">
       <%= render Ui::FieldComponent.new(form: f, name: :demo_url, label: "Playable URL", note: "needed to ship",
+            hint: "Link to a live demo, a release download, or a video showing your project.",
             placeholder: "A link where you can test this project.", inputmode: "url", spellcheck: false,
             autocapitalize: "off", data: { video_hint_target: "input", action: "input->video-hint#update" },
             **lock) %>
