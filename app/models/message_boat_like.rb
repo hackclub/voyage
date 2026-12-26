@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
-# Kept apart from `likes`: weekly quests and engagement stats count every row there, and a boat like
-# must never pay coins.
+# Kept apart from `likes`: boats expire, and a boat like must never pay coins.
 class MessageBoatLike < ApplicationRecord
   belongs_to :message_boat, counter_cache: :likes_count
   belongs_to :user

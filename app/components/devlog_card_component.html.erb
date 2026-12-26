@@ -14,7 +14,7 @@
   <% end %>
 
   <div class="devlog-card__deck">
-    <%= render DevlogLikeComponent.new(devlog: devlog, viewer: viewer, activity: activity) %>
+    <%= render ReactionsComponent.new(record: devlog, viewer: viewer, reactions: activity.reactions(devlog)) %>
     <%= render DevlogThreadComponent.new(devlog: devlog, viewer: viewer, activity: activity,
           project_page: project_page, open: open_comments) %>
     <% if links_for %>

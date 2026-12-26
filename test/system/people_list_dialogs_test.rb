@@ -26,7 +26,7 @@ class PeopleListDialogsTest < ApplicationSystemTestCase
     find("dialog#followers-dialog button[aria-label='Close']").click
 
     visit project_path(@project, view: "public")
-    click_on "3 likes"
+    find("button[aria-label='3 reactions']").click
     within("dialog#likers_dialog_devlog_#{@devlog.id}") { assert_link "@iselda" }
     screenshot "people-lists-likers"
   end

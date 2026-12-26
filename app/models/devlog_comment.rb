@@ -6,6 +6,7 @@ class DevlogComment < ApplicationRecord
 
   belongs_to :devlog
   belongs_to :author, class_name: "User"
+  has_many :likes, as: :likeable, dependent: :destroy
 
   attr_accessor :removed_by
 
@@ -32,6 +33,8 @@ class DevlogComment < ApplicationRecord
   end
 
   def mention_author = author
+
+  def publicly_viewable? = devlog.publicly_viewable? && !author.hidden_from_public?
 
   def mention_path
     project = devlog.project

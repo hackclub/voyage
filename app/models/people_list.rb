@@ -8,12 +8,18 @@ module PeopleList
 
   def following(user) = through_follows(:followable_id, Follow.where(follower: user))
 
-  def likers(devlog)
+  def likers(likeable, kind: nil)
+    likes = Like.where(likeable: likeable, liker_type: "User")
+    likes = likes.where(kind: kind) if kind
     User.publicly_visible
         .joins("INNER JOIN likes ON likes.liker_id = users.id")
-        .merge(Like.where(likeable: devlog, liker_type: "User"))
+        .merge(likes)
         .select("users.*, likes.created_at AS listed_at")
         .order("likes.created_at DESC")
+  end
+
+  def liker_counts(likeable)
+    Like.where(likeable: likeable, liker_type: "User", liker_id: User.publicly_visible.select(:id)).group(:kind).count
   end
 
   def count(scope) = scope.except(:select, :order).count

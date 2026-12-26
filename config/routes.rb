@@ -65,11 +65,14 @@ Rails.application.routes.draw do
   get "/search", to: "people_search#show", as: :people_search
   get "/devlogs/:id", to: "devlog_links#show", as: :devlog_link, constraints: { id: /\d+/ }
 
-  resources :devlogs, only: [] do
-    resources :comments, only: %i[create destroy], controller: "devlog_comments"
+  concern :likeable do
     resource :like, only: %i[create destroy]
-    resources :likers, only: :index, controller: "devlog_likers"
+    resources :likers, only: :index
   end
+  resources :devlogs, only: [], concerns: :likeable do
+    resources :comments, only: %i[create destroy], controller: "devlog_comments"
+  end
+  resources :devlog_comments, :profile_comments, only: [], concerns: :likeable
 
   get "/feed", to: "feed#show", as: :feed
   get "/feed/popular", to: "feed#popular", as: :popular_feed

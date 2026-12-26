@@ -49,7 +49,7 @@ class FeedCardsTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "zero counts read Like and Comment, and counts from one read 1 like and 6 comments" do
+  test "zero counts read Like and Comment, and counts from one read 1 reaction and 6 comments" do
     quiet = create_devlog(@project)
     busy = create_devlog(create_project(user: create_user(username: "tiso"), title: "Busy"))
     @maker.like!(busy)
@@ -64,7 +64,7 @@ class FeedCardsTest < ActionDispatch::IntegrationTest
       assert_select "summary", text: "Comment"
     end
     assert_select "##{dom_id(busy, :feed)} .devlog-card__deck" do
-      assert_select "button", text: "1 like"
+      assert_select ".reactions__summary", text: /\A1\s*reaction\z/
       assert_select "summary", text: "6 comments"
     end
   end

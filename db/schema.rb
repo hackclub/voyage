@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_040000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -570,6 +570,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_040000) do
     t.string "likeable_type", null: false
     t.bigint "liker_id", null: false
     t.string "liker_type", null: false
+    t.integer "kind", default: 0, null: false
     t.index ["likeable_type", "likeable_id"], name: "index_likes_on_likeable"
     t.index ["liker_type", "liker_id", "likeable_type", "likeable_id"], name: "index_likes_on_liker_and_likeable", unique: true
     t.index ["liker_type", "liker_id"], name: "index_likes_on_liker"

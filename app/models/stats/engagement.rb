@@ -78,7 +78,7 @@ module Stats
     end
 
     def social
-      likes = Like.where(liker_type: "User", liker_id: ids, created_at: window).count
+      likes = Like.where(liker_type: "User", liker_id: ids, likeable_type: "Devlog", created_at: window).count
       follows = Follow.where(follower_type: "User", follower_id: ids, created_at: window).count
       comments = DevlogComment.where(author_id: ids, created_at: window).count +
                  ProfileComment.where(author_id: ids, created_at: window).count

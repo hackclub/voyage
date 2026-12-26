@@ -5,10 +5,10 @@
       <h2 id="feed-aside-top" class="feed-aside__title">Top devlogs this week</h2>
       <ol class="feed-aside__rows feed-aside__rows--ranked">
         <% aside.top_devlogs.each do |devlog| %>
-          <% likes, comments = aside.activity.like_count(devlog), aside.activity.comment_count(devlog) %>
+          <% reactions, comments = aside.activity.reactions(devlog).total, aside.activity.comment_count(devlog) %>
           <li class="feed-aside__row">
             <%= link_to devlog.project.title, devlog_link_path(devlog), class: "feed-aside__name" %>
-            <span class="feed-aside__meta"><%= devlog.project.user.display_name %><% if likes.positive? %> · <%= pluralize(likes, "like") %><% end %><% if comments.positive? %> · <%= pluralize(comments, "comment") %><% end %></span>
+            <span class="feed-aside__meta"><%= devlog.project.user.display_name %><% if reactions.positive? %> · <%= pluralize(reactions, "reaction") %><% end %><% if comments.positive? %> · <%= pluralize(comments, "comment") %><% end %></span>
           </li>
         <% end %>
       </ol>

@@ -17,7 +17,7 @@ class DevlogCommentsController < ApplicationController
 
     notify_owner(comment)
     notify_earlier_commenters(comment)
-    replace_or_back :thread, helpers.dom_id(comment)
+    replace_thread_or_back helpers.dom_id(comment)
   end
 
   def destroy
@@ -27,7 +27,7 @@ class DevlogCommentsController < ApplicationController
 
     comment.removed_by = current_user
     comment.destroy!
-    replace_or_back :thread
+    replace_thread_or_back
   end
 
   private

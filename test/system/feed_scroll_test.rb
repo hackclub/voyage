@@ -26,7 +26,10 @@ class FeedScrollTest < ApplicationSystemTestCase
 
     last = @logs.last
     within("##{dom_id(last, :feed)}") { click_on "Like" }
-    within("##{dom_id(last, :feed)}") { assert_selector "button[aria-pressed=true]", text: "1 like" }
+    within("##{dom_id(last, :feed)}") do
+      assert_selector "button[aria-pressed=true]", text: "Like"
+      assert_selector ".reactions__total", text: "1"
+    end
     assert_selector ".feed-card", count: 25
 
     screenshot("feed-scrolled")

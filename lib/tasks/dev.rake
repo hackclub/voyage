@@ -104,11 +104,13 @@ namespace :dev do
     users = User.where("hca_id LIKE ?", "#{SEED_FEED_PREFIX}%")
     projects = Project.where(user: users)
     devlogs = Devlog.where(project: projects)
+    comments = DevlogComment.where(author: users).or(DevlogComment.where(devlog: devlogs))
     ActiveRecord::Base.transaction do
-      Like.where(liker: users).or(Like.where(likeable_type: "Devlog", likeable_id: devlogs.select(:id))).delete_all
+      Like.where(liker: users).or(Like.where(likeable_type: "Devlog", likeable_id: devlogs.select(:id)))
+          .or(Like.where(likeable_type: "DevlogComment", likeable_id: comments.select(:id))).delete_all
       Follow.where(follower: users).or(Follow.where(followable: users))
             .or(Follow.where(followable_type: "Project", followable_id: projects.select(:id))).delete_all
-      DevlogComment.where(author: users).or(DevlogComment.where(devlog: devlogs)).delete_all
+      comments.delete_all
       Mention.where(mentionable: users).delete_all
       Notification.where(user: users).delete_all
       ProjectEvent.where(project: projects).delete_all

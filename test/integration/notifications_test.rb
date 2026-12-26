@@ -130,19 +130,19 @@ class NotificationsTest < ActionDispatch::IntegrationTest
 
     notes = owner.notifications.like
     assert_equal 1, notes.count
-    assert_equal "@zote and 2 others liked your devlog for #{project.title}", notes.first.title
+    assert_equal "@zote and 2 others reacted to your devlog for #{project.title}", notes.first.title
     assert_equal devlog_link_path(devlog), notes.first.path
 
     travel_to(Time.utc(2026, 10, 7, 9)) do
       sign_in_as(create_user(username: "hornet"))
       post devlog_like_path(devlog)
     end
-    assert_equal [ "@hornet liked your devlog for #{project.title}" ], owner.notifications.like.newest_first.limit(1).pluck(:title)
+    assert_equal [ "@hornet reacted to your devlog for #{project.title}" ], owner.notifications.like.newest_first.limit(1).pluck(:title)
     assert_equal 2, owner.notifications.like.count
 
     sign_in_as(owner)
     get overview_path
-    assert_select ".alerts__item--unread .alerts__title", text: /@hornet liked your devlog/
+    assert_select ".alerts__item--unread .alerts__title", text: /@hornet reacted to your devlog/
     FileUtils.mkdir_p(Rails.root.join("tmp/screenshots"))
     File.write(Rails.root.join("tmp/screenshots/like_notifications.html"), response.body)
   end

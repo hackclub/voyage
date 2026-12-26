@@ -1,0 +1,15 @@
+<% tabs = capture do %>
+  <nav class="tabs tabs--sm" aria-label="Reactions">
+    <%= link_to polymorphic_path([ @likeable, :likers ]), class: [ "tab", ("is-current" if @kind.nil?) ],
+          "aria-current": (true if @kind.nil?) do %>
+      All <span class="tally"><%= @counts.values.sum %></span>
+    <% end %>
+    <% Reactions::KINDS.values.select { @counts.key?(it.key) }.each do |kind| %>
+      <%= link_to polymorphic_path([ @likeable, :likers ], kind: kind.key), class: [ "tab", ("is-current" if @kind == kind.key) ],
+            "aria-current": (true if @kind == kind.key) do %>
+        <%= reaction_icon(kind) %> <%= kind.name %> <span class="tally"><%= @counts[kind.key] %></span>
+      <% end %>
+    <% end %>
+  </nav>
+<% end %>
+<%= render "shared/people_list", users: @users, frame: dom_id(@likeable, :likers), tabs: tabs %>

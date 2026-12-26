@@ -49,7 +49,8 @@
               form_url: profile_comments_path(username: @user.username),
               remove_path: ->(comment) { profile_comment_path(comment, username: @user.username) },
               field_id: "note_body",
-              mentioned: ->(comment) { @mentioned.fetch(comment.id, []) }) %>
+              mentioned: ->(comment) { @mentioned.fetch(comment.id, []) },
+              reactions: ->(comment) { @reactions[comment] }) %>
         <%= render Ui::PagerComponent.new(paged: @comments, noun: "comment", label: "Comment pages") %>
       </section>
     </div>

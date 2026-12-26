@@ -1,0 +1,57 @@
+<div class="reactions" id="<%= helpers.dom_id(record, :like) %>">
+  <% if can_react? %>
+    <%# The global token: a per-form token is valid for one method, and this form sends both POST and DELETE. %>
+    <%= form_with url: helpers.polymorphic_path([ record, :like ]), class: "reactions__form",
+          authenticity_token: helpers.form_authenticity_token,
+          data: { controller: "reactions",
+                  action: "keydown->reactions#keydown keydown.esc@document->reactions#escape " \
+                          "focusout->reactions#focusout turbo:submit-start->reactions#keepFocus" } do %>
+      <%= render Ui::ButtonComponent.new(mine ? :gold : :secondary, size: :sm, type: :submit,
+            id: helpers.dom_id(record, :react), class: "reactions__main", burst: mine ? nil : 1,
+            aria: { pressed: mine.present?.to_s, label: (option_label(mine) if mine) },
+            data: { reactions_target: "main", action: MAIN_ACTIONS }, **submit_value(main_kind)) do %>
+        <%= helpers.reaction_icon(main_kind) %>
+        <span><%= main_kind.name %></span>
+      <% end %>
+      <button type="button" class="key key--ghost reactions__more" aria-label="React" aria-expanded="false"
+              aria-controls="<%= picker_id %>" data-reactions-target="more" data-action="reactions#toggle">
+        <%= render Ui::IconComponent.new(:chevron_down, class: "key__icon") %>
+      </button>
+      <div popover="manual" id="<%= picker_id %>" class="plate reactions__picker" role="group" aria-label="React"
+           data-reactions-target="picker" data-action="pointerenter->reactions#stay pointerleave->reactions#leave">
+        <% Reactions::KINDS.each_value do |kind| %>
+          <%= tag.button(type: :submit, class: "reactions__option", **submit_value(kind),
+                aria: { label: option_label(kind), pressed: (kind == mine).to_s },
+                data: { controller: "press", reactions_target: "option", action: "reactions#pick" }) do %>
+            <%= helpers.reaction_icon(kind) %>
+            <span class="reactions__name" aria-hidden="true"><%= kind.name %></span>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+
+  <% if total.positive? %>
+    <% summary = capture do %>
+      <span class="reactions__top"><% reactions.top.each do |kind| %><%= helpers.reaction_icon(kind) %><% end %></span>
+      <span class="reactions__total"><%= total %></span>
+    <% end %>
+    <% if author? %>
+      <span class="contents" data-controller="dialog">
+        <button type="button" class="reactions__summary reactions__summary--open tap-target" data-action="dialog#open"
+                aria-haspopup="dialog" aria-label="<%= total_label %>"><%= summary %></button>
+        <%= render Ui::DialogComponent.new(id: helpers.dom_id(record, :likers_dialog), title: "Reactions", close: true,
+              panel_class: "space-y-3 text-left", data: { dialog_target: "panel" }) do %>
+          <%= helpers.turbo_frame_tag helpers.dom_id(record, :likers), src: helpers.polymorphic_path([ record, :likers ]),
+                loading: :lazy do %>
+            <p class="text-sm text-ink-500">Loading…</p>
+          <% end %>
+        <% end %>
+      </span>
+    <% else %>
+      <span class="reactions__summary"><%= summary %><span class="sr-only"><%= "reaction".pluralize(total) %></span></span>
+    <% end %>
+  <% elsif placeholder? %>
+    <span class="chip"><%= render Ui::IconComponent.new(:heart, class: "h-3.5 w-3.5") %>Like</span>
+  <% end %>
+</div>

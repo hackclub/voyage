@@ -26,7 +26,8 @@ module Quests
       Task.new(
         key: "weekly_cheer", name: "Like or follow 3 times", glyph: "♥", coins: 1, target: 3,
         count: lambda do |user, times, _days|
-          Like.where(liker: user, created_at: times).count + Follow.where(follower: user, created_at: times).count
+          Like.where(liker: user, likeable_type: "Devlog", created_at: times).count +
+            Follow.where(follower: user, created_at: times).count
         end
       )
     ].freeze
