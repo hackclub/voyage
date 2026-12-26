@@ -1,0 +1,15 @@
+<%# locals: (revisions:) %>
+<details class="ship-note-versions mt-1.5 text-xs text-ink-700">
+  <summary class="cursor-pointer font-semibold hover:text-ink-900 focus-visible:text-ink-900">Edited <%= time_ago_in_words(revisions.last.created_at) %> ago</summary>
+  <ol class="mt-2 space-y-2">
+    <% revisions.reverse_each do |revision| %>
+      <li>
+        <% if revisions.many? %>
+          <time datetime="<%= revision.created_at.iso8601 %>" title="<%= l revision.created_at, format: :long %>"
+                class="text-ink-500">Replaced <%= time_ago_in_words(revision.created_at) %> ago</time>
+        <% end %>
+        <p class="mt-0.5 whitespace-pre-line text-sm"><%= revision.body.presence || "No note" %></p>
+      </li>
+    <% end %>
+  </ol>
+</details>

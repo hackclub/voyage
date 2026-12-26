@@ -37,6 +37,8 @@
               <% older_events.each do |event| %>
                 <%= render Ui::TimelineEntryComponent.new(event: event, reviewable: reviewable?, owner: @owner,
                       devlogs: devlogs, hour_reviews: hour_reviews,
+                      ship_note_revisions: ship_note_revisions[event.id],
+                      ship_note_editable: event.id == editable_ship_note_id,
                       paid_ids: paid_devlog_ids, latest_answered_id: latest_answered_devlog_id) %>
               <% end %>
             </ol>
@@ -47,6 +49,8 @@
       <% recent_events.each_with_index do |event, index| %>
         <%= render Ui::TimelineEntryComponent.new(event: event, reviewable: reviewable?, owner: @owner,
               devlogs: devlogs, hour_reviews: hour_reviews,
+              ship_note_revisions: ship_note_revisions[event.id],
+              ship_note_editable: event.id == editable_ship_note_id,
               paid_ids: paid_devlog_ids, latest_answered_id: latest_answered_devlog_id,
               connected: index != recent_events.size - 1) %>
       <% end %>

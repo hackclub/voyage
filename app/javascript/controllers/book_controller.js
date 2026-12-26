@@ -29,8 +29,13 @@ export default class extends Controller {
     this.sliding?.cancel()
   }
 
+  // In tab order: the sheets come last in the page but not in the tab row.
+  get panels() {
+    return this.tabTargets.map((tab) => this.panelTargets.find((panel) => panel.dataset.page === tab.dataset.page))
+  }
+
   isSheet(index) {
-    return this.panelTargets[index]?.hasAttribute("data-sheet")
+    return this.panels[index]?.hasAttribute("data-sheet")
   }
 
   get sheets() {
@@ -86,7 +91,7 @@ export default class extends Controller {
 
   // The tour points at things inside the book, so it asks the book to show that page first.
   reveal(event) {
-    const index = this.panelTargets.findIndex((panel) => panel.contains(event.target))
+    const index = this.panels.findIndex((panel) => panel.contains(event.target))
     if (index === -1) return
 
     this.open({ instant: true, focus: false })
@@ -143,7 +148,7 @@ export default class extends Controller {
 
   slide(from, to) {
     const out = this.isSheet(to)
-    const sheet = this.panelTargets[out ? to : from]
+    const sheet = this.panels[out ? to : from]
     const turn = (this.turn = {})
     const tucked = { transform: "translateX(0) rotate(0deg) scale(0.97)", zIndex: -1 }
     const peak = { transform: "translateX(52%) rotate(5deg) scale(0.97)" }
@@ -184,11 +189,11 @@ export default class extends Controller {
     this.show(to)
 
     // The old page stays on the half the leaf hasn't covered yet, so the new page only shows where the leaf lifts off it.
-    const leaving = this.panelTargets[from]
+    const leaving = this.panels[from]
     leaving.hidden = false
     leaving.inert = true
     leaving.classList.add("is-leaving")
-    this.panelTargets[to].classList.add("is-arriving")
+    this.panels[to].classList.add("is-arriving")
     this.pagesTarget.dataset.turn = forward ? "forward" : "back"
 
     this.leaves = Array.from({ length: count }, () => {
@@ -216,7 +221,7 @@ export default class extends Controller {
     const sheet = this.isSheet(index)
     if (!sheet) this.under = index
     delete this.pagesTarget.dataset.turn
-    this.panelTargets.forEach((panel, i) => {
+    this.panels.forEach((panel, i) => {
       const beside = this.beside && this.isSheet(i)
       panel.classList.remove("is-leaving", "is-arriving")
       panel.inert = beside ? !this.opened : sheet && i !== index

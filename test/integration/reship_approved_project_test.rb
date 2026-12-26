@@ -36,7 +36,7 @@ class ReshipApprovedProjectTest < ActionDispatch::IntegrationTest
 
     reship
     assert @project.submitted?
-    assert_equal "Added multiplayer.", @project.reship_note
+    assert_equal "Added multiplayer.", @project.ship_note
     assert LedgerEntry.exists?(user: @project.user, kind: :reshipped, source: @project)
 
     record_ship_hours(@project, seconds: 4 * 3600)

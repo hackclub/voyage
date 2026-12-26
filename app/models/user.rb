@@ -103,6 +103,7 @@ class User < ApplicationRecord
              HACKATIME_BANNED_LEVEL)
   }
   scope :publicly_visible, -> { in_good_standing.where.not(username: nil) }
+  scope :on_leaderboards, -> { publicly_visible.where(leaderboard_hidden: false) }
 
   TUTORIAL_ITEM_IDS_SQL = "SELECT shop_items.id FROM shop_items WHERE shop_items.tutorial_reward"
 
@@ -759,6 +760,12 @@ class User < ApplicationRecord
 
   def keep_notification_kinds!(wanted)
     update!(muted_notification_kinds: Notification::MUTABLE_KINDS.keys - Array(wanted).map(&:to_s))
+  end
+
+  def show_on_leaderboards!(shown)
+    update!(leaderboard_hidden: !shown)
+    Leaderboard.expire
+    TbhGame.expire_leaderboard
   end
 
   # Failing any check here is a 404, not a refusal, so this can't be used to enumerate accounts.

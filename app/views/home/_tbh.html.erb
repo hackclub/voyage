@@ -27,6 +27,7 @@
           <button type="button" class="tbh-shop__buy" data-action="tbh#buy" data-tbh-producer-param="<%= producer.key %>" data-producer-base="<%= producer.cost %>" disabled>
             <span data-field="count" hidden></span><span data-field="cost"><%= tbh_number(game.cost(producer)) %></span>
           </button>
+          <span class="tbh-shop__blurb tbh-shop__gain" data-field="gain"></span>
         </li>
       <% end %>
     </ul>
@@ -61,6 +62,6 @@
     <ol class="tbh-board" data-tbh-target="board">
       <li class="tbh-shop__empty" data-tbh-target="noBoard" hidden>Nobody has clicked yet.</li>
     </ol>
-    <p class="tbh-board__me" data-tbh-target="rank" hidden>You're ranked #<span data-field="rank"></span></p>
+    <p class="tbh-board__me" data-tbh-target="rank" hidden>You're ranked #<span data-field="rank"></span><span data-field="hidden" hidden> · Hidden</span></p>
   </section>
 <% end %>

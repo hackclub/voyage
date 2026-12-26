@@ -28,7 +28,7 @@ class ReshipHintTest < ActionDispatch::IntegrationTest
 
     post ship_project_path(project), params: { project: SHIP_TAGS.merge(reship_summary: "Added multiplayer.") }
     assert project.reload.submitted?
-    assert_equal "Added multiplayer.", project.reship_note
+    assert_equal "Added multiplayer.", project.ship_note
   end
 
   test "a reship approval adds the new features after the earlier approved ones" do

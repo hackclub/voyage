@@ -16,6 +16,17 @@ class OrderProgressComponent < Ui::BaseComponent
                      "awaiting_verification" => "Awaiting ID verification",
                      "on_hold" => "On hold for review" }.freeze
 
+  EXPLANATIONS = {
+    "fulfilled" => "It's been sent or delivered digitally. You can track mailed items at mail.hackclub.com.",
+    "refunded" => "Anything you spent on this order was returned.",
+    "rejected" => "Staff rejected this order.",
+    "cancelled" => "You cancelled this order. Anything you spent on it was returned.",
+    "placed" => "Staff are getting it ready to send. Orders are sent by hand, so there's no exact date.",
+    "approved" => "Your order was approved. It's waiting to be sent.",
+    "awaiting_verification" => "Orders are only sent to people with a verified ID.",
+    "on_hold" => "Staff are checking your order before it's sent."
+  }.freeze
+
   def initialize(order:)
     @order = order
   end
@@ -26,9 +37,16 @@ class OrderProgressComponent < Ui::BaseComponent
 
   def steps
     @steps ||= [
-      STEPS[:placed].merge(at: order.created_at, last: false),
-      closing_step.merge(last: true)
+      STEPS[:placed].merge(at: order.created_at, last: false, key: :placed, explanation: "We've got your order."),
+      closing_step.merge(last: true, key: :latest, explanation: explanation)
     ]
+  end
+
+  def explanation
+    text = EXPLANATIONS.fetch(order.status)
+    return text unless order.rejected? && order.external_note.present?
+
+    "#{text} The shop's note says why."
   end
 
   def closing_step

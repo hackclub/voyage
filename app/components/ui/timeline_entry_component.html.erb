@@ -48,6 +48,13 @@
                          text-sm leading-relaxed text-ink-700"><%= event.body %></blockquote>
     <% end %>
 
+    <% if ship_note_revisions.any? %>
+      <%= render "review/projects/ship_note_versions", revisions: ship_note_revisions %>
+    <% end %>
+    <% if ship_note_editable? %>
+      <%= render "projects/ship_note_form", event: event %>
+    <% end %>
+
     <% if hour_review %>
       <p class="mt-2 text-sm text-ink-700">
         Approved for <%= hour_review.approved_hours %>h of the

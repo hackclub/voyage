@@ -8,7 +8,7 @@ class UserDataExport
                    time_zone slack_id hackatime_username lapse_handle verification_status ysws_eligible
                    streak_days longest_streak_days avatar_parts portrait sigil card_color profile_frame
                    guild experience_level muted_notices muted_notification_kinds fishing_rod fishing_bait
-                   message_boats_owned created_at].freeze
+                   message_boats_owned leaderboard_hidden created_at].freeze
   PROJECT_FIELDS = %w[id title description repo_url demo_url project_type platforms status
                       shipped_at released_at deleted_at created_at updated_at].freeze
   DEVLOG_FIELDS = %w[id project_id body link status covered_seconds created_at edited_at].freeze
@@ -54,6 +54,9 @@ class UserDataExport
       devlogs: rows(user.devlogs.order(:id), DEVLOG_FIELDS),
       devlog_timelapses: rows(DevlogTimelapse.where(devlog_id: user.devlogs.select(:id)).order(:id),
                               %w[devlog_id lapse_id name hackatime_project recorded_at created_at]),
+      ship_notes: rows(ship_events.where.not(body: nil).order(:id), %w[id project_id body created_at]),
+      ship_note_revisions: rows(ShipNoteRevision.where(project_event_id: ship_events.select(:id)).order(:id),
+                                %w[project_event_id body created_at]),
       coin_history: rows(user.ledger_entries.order(:id), LEDGER_FIELDS),
       shop_orders: rows(user.shop_orders.order(:id), ORDER_FIELDS),
       devlog_comments: rows(user.authored_devlog_comments.order(:id), COMMENT_FIELDS + %w[devlog_id]),
@@ -94,6 +97,8 @@ class UserDataExport
   def rows(scope, fields) = scope.map { it.attributes.slice(*fields) }
 
   def project_ids = @project_ids ||= Project.including_deleted.where(user: user).ids
+
+  def ship_events = ProjectEvent.where(kind: %i[shipped reshipped], project_id: project_ids)
 
   def files
     owners = { "User" => [ user.id ], "Project" => project_ids, "Devlog" => user.devlogs.ids }

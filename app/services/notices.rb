@@ -315,6 +315,13 @@ module Notices
                      path: routes.circuit_path, invitation: invitation)
     end
 
+    def circuit_nudged(nudge, hours_left:)
+      return if nudge.recipient.muted_notification_kind?(:nudge)
+
+      Notice.deliver(user: nudge.recipient, category: :circuit_nudge, template: :circuit_nudged,
+                     path: routes.circuit_path, link_label: "Open circuit", nudge: nudge, hours_left: hours_left)
+    end
+
     def circuit_gold(member)
       Notice.deliver(user: member.user, category: :circuit, template: :circuit_gold,
                      path: routes.circuit_path, week: member.circuit_week)

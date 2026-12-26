@@ -891,6 +891,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_130000) do
     t.index ["user_id", "week"], name: "index_shell_entries_on_user_id_and_week"
   end
 
+  create_table "ship_note_revisions", force: :cascade do |t|
+    t.bigint "project_event_id", null: false
+    t.text "body", default: "", null: false
+    t.datetime "created_at", null: false
+    t.index ["project_event_id"], name: "index_ship_note_revisions_on_project_event_id"
+  end
+
   create_table "ship_snapshots", force: :cascade do |t|
     t.integer "ai_seconds"
     t.date "counting_start_on"
@@ -1382,6 +1389,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_130000) do
     t.datetime "api_key_created_at"
     t.integer "streak_freezes_awarded", default: 0, null: false
     t.date "streak_freezes_awarded_on"
+    t.boolean "leaderboard_hidden", default: false, null: false
     t.index "lower((username)::text) text_pattern_ops", name: "index_users_on_lower_username_pattern"
     t.index ["api_key_digest"], name: "index_users_on_api_key_digest", unique: true, where: "(api_key_digest IS NOT NULL)"
     t.index ["email"], name: "index_users_on_email"
@@ -1511,6 +1519,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_130000) do
   add_foreign_key "saved_shop_items", "shop_items"
   add_foreign_key "saved_shop_items", "users"
   add_foreign_key "shell_entries", "users"
+  add_foreign_key "ship_note_revisions", "project_events", on_delete: :cascade
   add_foreign_key "ship_snapshots", "campaign_enrollments", on_delete: :nullify
   add_foreign_key "shop_item_options", "shop_items"
   add_foreign_key "shop_item_regions", "shop_items"

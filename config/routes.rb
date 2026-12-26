@@ -158,6 +158,7 @@ Rails.application.routes.draw do
   post "tbh/sync", to: "tbh#sync", as: :tbh_sync
   post "tbh/buy", to: "tbh#buy", as: :tbh_buy
   post "tbh/prestige", to: "tbh#prestige", as: :tbh_prestige
+  resource :leaderboards, only: :show
 
   resource :circuit, only: %i[show create destroy], controller: "circuits" do
     post :join
@@ -199,6 +200,7 @@ Rails.application.routes.draw do
     resource :devlog_payout, only: :show
     resources :lapse_timelapses, only: :index
     resource :checks, only: [ :show, :create ], controller: "project_checks"
+    resource :ship_note, only: :update
   end
 
   # Token is optional in the path; WebhookTokenInPath lifts it into a header before the path is logged.

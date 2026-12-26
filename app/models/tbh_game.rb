@@ -18,20 +18,27 @@ class TbhGame < ApplicationRecord
   PRESTIGE_BONUS = 0.10
   BOARD_SIZE = 10
   BOARD_TTL = 30.seconds
+  BOARD_CACHE_KEY = "tbh/leaderboard"
 
   scope :ranked, -> { where("lifetime > 0").order(lifetime: :desc, id: :asc) }
 
   # One shared board for everyone, so thousands of open islets cost one query per TTL.
   def self.leaderboard
-    Rails.cache.fetch("tbh/leaderboard", expires_in: BOARD_TTL) do
-      ranked.joins(:user).merge(User.publicly_visible).includes(:user).limit(BOARD_SIZE).each_with_index.map do |game, i|
+    Rails.cache.fetch(BOARD_CACHE_KEY, expires_in: BOARD_TTL) do
+      ranked.joins(:user).merge(User.on_leaderboards).includes(:user).limit(BOARD_SIZE).each_with_index.map do |game, i|
         { rank: i + 1, user_id: game.user_id, name: game.user.display_name, username: game.user.username,
           portrait: game.user.portrait_url, lifetime: game.lifetime, prestige: game.prestige }
       end
     end
   end
 
-  def rank = lifetime.positive? ? self.class.where("lifetime > ?", lifetime).count + 1 : nil
+  def self.expire_leaderboard = Rails.cache.delete(BOARD_CACHE_KEY)
+
+  def rank
+    return unless lifetime.positive?
+
+    self.class.where("lifetime > ?", lifetime).joins(:user).merge(User.on_leaderboards).count + 1
+  end
 
   def owned(key) = producers.fetch(key, 0)
 
@@ -45,10 +52,12 @@ class TbhGame < ApplicationRecord
 
   def multiplier = 1 + prestige * PRESTIGE_BONUS
 
-  def producer_rate(producer)
+  def unit_rate(producer)
     tiers = Tbh::PRODUCER_UPGRADES.count { |upgrade| upgrade.producer == producer.key && bought?(upgrade) }
-    owned(producer.key) * producer.rate * 2**tiers * multiplier
+    producer.rate * 2**tiers * multiplier
   end
+
+  def producer_rate(producer) = owned(producer.key) * unit_rate(producer)
 
   def rate = Tbh::PRODUCERS.sum { |producer| producer_rate(producer) }
 
@@ -147,7 +156,7 @@ class TbhGame < ApplicationRecord
       bank: bank, lifetime: lifetime, rate: rate, click_power: click_power, manual_clicks: manual_clicks,
       prestige: prestige, prestige_gain: prestige_gain, to_next_prestige: tbhs_to_next_prestige, upgrade_hint: upgrade_hint, bonus: (prestige * PRESTIGE_BONUS * 100).round,
       cost_growth: Tbh::COST_GROWTH,
-      producers: Tbh::PRODUCERS.to_h { |p| [ p.key, { owned: owned(p.key), cost: cost(p), cost_10: cost(p, 10), shown: shown?(p) } ] },
+      producers: Tbh::PRODUCERS.to_h { |p| [ p.key, { owned: owned(p.key), cost: cost(p), cost_10: cost(p, 10), gain: unit_rate(p), shown: shown?(p) } ] },
       upgrades: Tbh::UPGRADES.to_h { |u| [ u.key, bought?(u) ? "bought" : (available?(u) ? "available" : "locked") ] }
     }
   end
