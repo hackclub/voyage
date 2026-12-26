@@ -8517,6 +8517,10 @@
     background-color: var(--plate-fill);
   }
 
+  [data-coin-estimate] .hint__bubble {
+    width: min(16rem, calc(100vw - 13rem));
+  }
+
   .gate {
     animation: gate-in calc(var(--dur-gate) * 0.5) var(--ease-key) both;
   }

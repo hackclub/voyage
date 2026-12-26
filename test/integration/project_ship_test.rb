@@ -63,6 +63,39 @@ class ProjectShipTest < ActionDispatch::IntegrationTest
     File.write(Rails.root.join("tmp/ship_minimum_hours_waived.txt"), flash[:notice])
   end
 
+  test "the ship form's coin estimate matches the payout, and a reship leaves out hours already reviewed" do
+    project = create_project(user: connected_user, hackatime_names: %w[thing])
+    link = project.hackatime_links.first
+    link.update!(counted_seconds: 10 * 3600)
+    reviewer = create_reviewer
+
+    assert_equal 65, estimate_shown(project)
+    project.ship!(actor: project.user)
+    record_ship_hours(project.reload, seconds: 10 * 3600)
+    hours = project.next_hour_review(reviewer: reviewer)
+    project.approve!(reviewer: reviewer, message: "Nice.", justification: "Checked.", hours: hours)
+    assert_equal [ 65 ], project.user.ledger_entries.approved.pluck(:coins)
+
+    hours.reload.update!(approved_seconds: 6 * 3600, justification: "Cut four hours.")
+    link.reload.update!(counted_seconds: 14 * 3600)
+    assert_equal 26, estimate_shown(project.reload), "the four hours the reviewer cut don't come back"
+    project.ship!(actor: project.user, summary: "Added a second panel.")
+    record_ship_hours(project.reload, seconds: 4 * 3600)
+    project.approve!(reviewer: reviewer, message: "Nice.", justification: "Checked.",
+                     hours: project.next_hour_review(reviewer: reviewer))
+    assert_equal [ 65, 26 ], project.user.ledger_entries.approved.order(:id).pluck(:coins)
+
+    link.reload.update!(counted_seconds: 9 * 3600)
+    assert_nil estimate_shown(project.reload), "no estimate without hours to review"
+  end
+
+  def estimate_shown(project)
+    sign_in_as(project.user)
+    get project_path(project)
+    assert_select "#ship-form"
+    css_select("#ship-form [data-coin-estimate]").first&.[]("data-coin-estimate")&.to_i
+  end
+
   test "the ship form needs an answer to the tutorial question" do
     user = connected_user
     project = create_project(user: user, tutorial_links: [ "https://example.com/old-guide" ])
