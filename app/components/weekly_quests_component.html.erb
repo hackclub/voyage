@@ -1,4 +1,4 @@
-<div class="quests">
+<div class="quests" id="<%= ID %>">
   <div class="quests__head">
     <span class="inline-flex items-center gap-1">
       <h2 class="quests__title">Weekly quests</h2>
@@ -15,7 +15,13 @@
           <span class="min-w-0">
             <span class="quests__name"><%= task.name %></span>
             <% if !task.complete? && task.target > 1 %>
-              <span class="quests__progress block"><%= task.counted %> of <%= task.target %></span>
+              <span class="quests__progress block">
+                <%= task.counted %> of <%= task.target %>
+                <% if refreshable?(task) %>
+                  <%= button_to "Refresh", helpers.weekly_hours_refresh_path, class: "link ml-2", form_class: "inline",
+                        data: { turbo_submits_with: "Refreshing…" } %>
+                <% end %>
+              </span>
             <% end %>
           </span>
           <span class="quests__rewards">

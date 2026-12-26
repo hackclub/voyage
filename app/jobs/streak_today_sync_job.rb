@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-# StreakSweepJob only pulls Hackatime at 00:00, 18:00 and 23:00 local. This pulls today alone, one Hackatime request,
-# and keeps going once today counts for the streak because the weekly hours quest adds up the same seconds.
+# StreakSweepJob only pulls Hackatime at 00:00, 18:00 and 23:00 local, so between those the overview can say
+# nothing was tracked today. This pulls today alone: one Hackatime request.
 class StreakTodaySyncJob < ApplicationJob
   INTERVAL = 10.minutes
 
@@ -13,6 +13,7 @@ class StreakTodaySyncJob < ApplicationJob
 
   def self.enqueue_for(user)
     return unless user.hackatime_connected?
+    return if user.activity_days.find_by(on: user.today)&.qualified?
     return unless Rails.cache.write("streak-today-sync:#{user.id}", true, expires_in: INTERVAL, unless_exist: true)
 
     perform_later(user.id)

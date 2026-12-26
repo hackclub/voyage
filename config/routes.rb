@@ -172,6 +172,7 @@ Rails.application.routes.draw do
   resource :identity_check, only: :create
   resource :announcements_read, only: :create, path: "announcements/read"
   resource :quest_board, only: :show, controller: "quests"
+  resource :weekly_hours_refresh, only: :create
 
   resources :badges, only: [] do
     member do
