@@ -27,7 +27,21 @@ class Circuit < ApplicationRecord
   before_validation :assign_join_code, on: :create
 
   scope :active, -> { where(dissolved_at: nil) }
-  scope :by_streak, -> { order(current_streak: :desc, best_streak: :desc, completed_weeks_count: :desc, id: :asc) }
+
+  # Pending weeks since the last missed one: everyone logged the hours, but not all of them are approved yet.
+  BLUE_WEEKS_SQL = <<~SQL.squish.freeze
+    (SELECT COUNT(*) FROM circuit_weeks blue
+     WHERE blue.circuit_id = circuits.id AND blue.status = #{CircuitWeek.statuses[:pending]}
+       AND blue.starts_on > COALESCE((SELECT MAX(missed.starts_on) FROM circuit_weeks missed
+                                      WHERE missed.circuit_id = circuits.id
+                                        AND missed.status = #{CircuitWeek.statuses[:missed]}), '-infinity'))
+  SQL
+
+  scope :with_blue_weeks, -> { select("circuits.*", "#{BLUE_WEEKS_SQL} AS blue_weeks") }
+  scope :by_streak, -> {
+    order(current_streak: :desc).order(Arel.sql("#{BLUE_WEEKS_SQL} DESC"))
+                                .order(best_streak: :desc, completed_weeks_count: :desc, id: :asc)
+  }
 
   def self.normalize_code(code) = code.to_s.strip.upcase.delete("- ")
 

@@ -35,6 +35,17 @@ class LeaderboardsTest < ActionDispatch::IntegrationTest
     assert_equal 11, rows("streaks").size
     assert_equal [ "12", "@hornet" ], rows("streaks").last
     assert_select "#leaderboard-panel-streaks .leaderboard__mine .leaderboard__row.is-me"
+    assert_select "#leaderboard-panel-streaks .leaderboard__gap", text: "…"
+  end
+
+  test "rank 11 follows the top 10 with no gap" do
+    10.times { |n| create_user(username: "maker#{n}", streak_days: 20 + n) }
+    @user.update!(streak_days: 3)
+
+    get_boards
+
+    assert_equal [ "11", "@hornet" ], rows("streaks").last
+    assert_select ".leaderboard__gap", count: 0
   end
 
   test "tied members get the same order in the list and in their own rank" do
@@ -83,6 +94,40 @@ class LeaderboardsTest < ActionDispatch::IntegrationTest
     [ listed, alone, ended, fresh ].each { |circuit| assert_no_match(/#{circuit.join_code}/, response.body) }
   end
 
+  test "circuits list blue weeks since the last missed week, below every circuit with a gold week" do
+    gold = circuit_with_weeks("Gold", %i[completed])
+    both = circuit_with_weeks("Both", %i[completed pending pending])
+    circuit_with_weeks("Blue", %i[pending pending pending pending])
+    circuit_with_weeks("Restarted", %i[pending pending missed pending])
+    circuit_with_weeks("Missed", %i[pending missed])
+    circuit_with_weeks("Running", %i[open])
+
+    get_boards
+
+    assert_equal [ [ "1", "Both" ], [ "2", "Gold" ], [ "3", "Blue" ], [ "4", "Restarted" ] ], rows("circuits")
+    assert_equal [ "1 gold week", "1 gold week", "4 blue weeks", "1 blue week" ], circuit_scores
+    assert_select "#leaderboard-panel-circuits .leaderboard__row:first-child .leaderboard__detail", text: "+2 blue"
+    save_page "leaderboards-circuit-weeks"
+
+    both.weeks.pending.oldest_first.first.update!(status: :missed)
+    gold.weeks.completed.first.update!(status: :pending)
+    [ both, gold ].each(&:recount_streak!)
+    get_boards
+
+    assert_equal %w[Blue Both Gold Restarted], rows("circuits").map(&:last)
+  end
+
+  test "a blue circuit outside the top 10 sees its own rank" do
+    10.times { |n| circuit_with_weeks("Ahead #{n}", %i[pending pending]) }
+    circuit_with_weeks("Level", %i[pending])
+    circuit_with_weeks("Ours", %i[pending], members: [ @user, create_user(username: "friend") ])
+
+    get_boards
+
+    assert_equal [ "12", "Ours" ], rows("circuits").last
+    assert_select "#leaderboard-panel-circuits .leaderboard__gap", count: 1
+  end
+
   test "opting out hides a member from everyone straight away and still shows them their rank" do
     store = ActiveSupport::Cache::MemoryStore.new
     create_user(username: "ahead", streak_days: 12)
@@ -112,6 +157,33 @@ class LeaderboardsTest < ActionDispatch::IntegrationTest
       get_boards
       assert_equal %w[@ahead @hornet @behind], rows("streaks").map(&:last)
     end
+  end
+
+  test "super admins stay off every board and still see their own rank" do
+    boss = create_user(username: "boss", role: :super_admin, streak_days: 50)
+    grant(boss, 900)
+    TbhGame.create!(user: boss, lifetime: 900)
+    circuit_with_weeks("Staffed", %i[pending], members: [ @user, boss ])
+    circuit_with_weeks("Bosses", %i[pending], members: Array.new(2) { |n| create_user(username: "chief#{n}", role: :super_admin) })
+    @user.update!(streak_days: 2)
+    create_user(username: "helper", role: :admin, streak_days: 1)
+
+    get_boards
+    assert_equal %w[@hornet @helper], rows("streaks").map(&:last)
+    assert_equal [ "Staffed" ], rows("circuits").map(&:last)
+    assert_no_match(/boss/, response.body)
+    get settings_path(tab: "preferences")
+    assert_select "input[type=checkbox][name=show_on_leaderboards]"
+
+    sign_in_as(boss)
+    get_boards
+    assert_equal [ "1", "@boss" ], rows("xp").last
+    assert_select "#leaderboard-panel-xp .leaderboard__mine", text: /Hidden/
+    post tbh_sync_path, params: { leaderboard: true }, as: :json
+    assert_empty response.parsed_body.dig("leaderboard", "rows")
+    assert_equal true, response.parsed_body.dig("leaderboard", "hidden")
+    get settings_path(tab: "preferences")
+    assert_select "input[name=show_on_leaderboards]", count: 0
   end
 
   test "the tbh board follows the same switch" do
@@ -180,6 +252,20 @@ class LeaderboardsTest < ActionDispatch::IntegrationTest
     css_select("#leaderboard-panel-#{board} .leaderboard__row").map do |row|
       [ row.at_css(".leaderboard__rank").text.strip, row.at_css(".leaderboard__name").text.strip ]
     end
+  end
+
+  # Statuses run from the oldest week to the newest.
+  def circuit_with_weeks(name, statuses, members: Array.new(2) { |n| create_user(username: "#{name.parameterize}-#{n}") })
+    create_circuit(*members, name: name).tap do |circuit|
+      statuses.reverse.each.with_index(1) do |status, ago|
+        circuit.weeks.create!(starts_on: CircuitWeek.current_starts_on - (7 * ago), status: status)
+      end
+      circuit.recount_streak!
+    end
+  end
+
+  def circuit_scores
+    css_select("#leaderboard-panel-circuits .leaderboard__score").map { |score| score.children.first.text.strip }
   end
 
   def grant(user, coins) = LedgerEntry.grant!(user: user, kind: :granted, coins: coins, reason: "Test")
