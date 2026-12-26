@@ -1,0 +1,168 @@
+# frozen_string_literal: true
+
+require "test_helper"
+require "exiftool_vendored"
+require "open3"
+require "rake"
+require "vips"
+
+class ImageMetadataTest < ActionDispatch::IntegrationTest
+  include ActiveJob::TestHelper
+
+  LOCATION_TAGS = %w[-GPSLatitude=51.5 -GPSLatitudeRef=N -GPSLongitude=1.2 -GPSLongitudeRef=E
+                     -XMP:GPSLatitude=51.5 -XMP:City=London].freeze
+  LOCATION_PATTERN = /GPS|City/
+
+  setup do
+    @dir = Dir.mktmpdir
+    @user = create_user
+    @project = create_project(user: @user, hackatime_names: %w[thing])
+  end
+
+  teardown { FileUtils.remove_entry(@dir) }
+
+  def exiftool(*args)
+    output, status = Open3.capture2e("perl", ExiftoolVendored.path_to_exiftool, *args)
+    assert status.success?, output
+    output
+  end
+
+  def tagged_photo(extension)
+    path = File.join(@dir, "photo.#{extension}")
+    frame = Vips::Image.black(64, 40, bands: 3).copy(interpretation: :srgb)
+    if extension == "gif"
+      frames = frame.join((frame + 200).cast(:uchar), :vertical)
+      frames = frames.mutate { |image| image.set_type!(GObject::GINT_TYPE, "page-height", 40) }
+      frames.write_to_file(path)
+    else
+      frame.write_to_file(path)
+    end
+    exiftool("-overwrite_original", "-Orientation#=6", *LOCATION_TAGS, path)
+    assert_match LOCATION_PATTERN, exiftool("-s", "-a", path)
+    path
+  end
+
+  def stored_tags(blob)
+    path = File.join(@dir, "stored-#{blob.id}")
+    File.binwrite(path, blob.download)
+    exiftool("-s", "-a", path)
+  end
+
+  def assert_stripped(blob)
+    assert_no_match LOCATION_PATTERN, stored_tags(blob)
+    assert_equal OpenSSL::Digest::MD5.base64digest(blob.download), blob.checksum
+    assert_equal blob.download.bytesize, blob.byte_size
+  end
+
+  # Writes the file under the blob's key directly, as uploads were stored before stripping existed.
+  def store_unstripped(blob, path)
+    bytes = File.binread(path)
+    blob.service.upload(blob.key, StringIO.new(bytes))
+    blob.update_columns(checksum: OpenSSL::Digest::MD5.base64digest(bytes), byte_size: bytes.bytesize,
+                        metadata: blob.metadata.except("metadata_stripped"))
+  end
+
+  def run_backfill
+    Rails.application.load_tasks unless Rake::Task.task_defined?("storage:strip_image_metadata")
+    Rake::Task["storage:strip_image_metadata"].reenable
+    capture_io { Rake::Task["storage:strip_image_metadata"].invoke }.first
+  end
+
+  %w[jpg png webp gif avif].each do |extension|
+    test "a #{extension} added to a devlog draft is stored without its location" do
+      sign_in_as(@user)
+      photo = tagged_photo(extension)
+      original = File.binread(photo)
+
+      post project_devlog_draft_attachments_path(@project),
+           params: { media: [ Rack::Test::UploadedFile.new(photo, Marcel::MimeType.for(name: photo)) ] }
+
+      assert_response :success
+      blob = @project.reload_devlog_draft.media.sole.blob
+      assert_stripped blob
+      assert_match(/Orientation.*Rotate 90 CW/, stored_tags(blob))
+      assert_match(/FrameCount\s*: 2/, stored_tags(blob)) if extension == "gif"
+      assert_equal original, File.binread(photo)
+
+      FileUtils.mkdir_p(Rails.root.join("tmp/screenshots"))
+      File.write(Rails.root.join("tmp/screenshots/stripped_#{extension}_tags.txt"), stored_tags(blob))
+    end
+  end
+
+  test "images attached from a string or an open file are stripped without changing the source file" do
+    photo = tagged_photo("jpg")
+    original = File.binread(photo)
+
+    @user.avatar.attach(io: StringIO.new(original), filename: "a.jpg", content_type: "image/jpeg")
+    assert_stripped @user.avatar.blob
+
+    File.open(photo) { |file| @project.screenshot.attach(io: file, filename: "b.jpg", content_type: "image/jpeg") }
+    assert_stripped @project.screenshot.blob
+    assert_equal original, File.binread(photo)
+  end
+
+  test "an image that can't be read is refused by the draft form" do
+    sign_in_as(@user)
+    photo = tagged_photo("jpg")
+    File.truncate(photo, 60)
+
+    post project_devlog_draft_attachments_path(@project), params: { media: [ Rack::Test::UploadedFile.new(photo, "image/jpeg") ] }
+
+    assert_response :unprocessable_content
+    assert_includes response.body, "must be an image"
+  end
+
+  test "a video is stored unchanged" do
+    @project.create_devlog_draft!.media.attach(screenshot_upload(filename: "clip.mp4", type: "video/mp4"))
+
+    assert_equal file_fixture("clip.mp4").binread, @project.devlog_draft.media.sole.download
+  end
+
+  test "the backfill strips stored originals and variants in place and skips them on the next run" do
+    @project.screenshot.attach(screenshot_upload)
+    variant = @project.screenshot.variant(:card).processed.image.blob
+    original = @project.screenshot.blob
+    store_unstripped(original, tagged_photo("jpg"))
+    original.update_columns(content_type: "image/jpeg")
+    store_unstripped(variant, tagged_photo("webp"))
+    keys = [ original.key, variant.key ]
+    @project.update_columns(updated_at: 3.days.ago)
+    touched_at = @project.reload.updated_at
+
+    assert_match(/, 0 failed/, run_backfill)
+
+    [ original, variant ].each { |blob| assert_stripped blob.reload }
+    assert_equal keys, [ original.key, variant.key ]
+    assert_equal touched_at, @project.reload.updated_at
+    assert_match(/stripped 0 /, run_backfill)
+  end
+
+  test "the backfill finishes a file that was rewritten before its row was updated" do
+    @project.screenshot.attach(screenshot_upload)
+    blob = @project.screenshot.blob
+    store_unstripped(blob, tagged_photo("png"))
+    blob.update_columns(checksum: "stale", byte_size: 1)
+
+    run_backfill
+
+    assert_stripped blob.reload
+  end
+
+  test "the backfill reports unreadable and missing files and carries on" do
+    broken = ActiveStorage::Blob.create_and_upload!(io: file_fixture("screenshot.png").open, filename: "broken.png")
+    missing = ActiveStorage::Blob.create_and_upload!(io: file_fixture("screenshot.png").open, filename: "missing.png")
+    good = ActiveStorage::Blob.create_and_upload!(io: file_fixture("screenshot.png").open, filename: "good.png")
+    store_unstripped(broken, file_fixture("not_an_image.txt"))
+    store_unstripped(missing, tagged_photo("png"))
+    missing.service.delete(missing.key)
+    store_unstripped(good, tagged_photo("png"))
+
+    output = run_backfill
+
+    assert_match(/2 failed/, output)
+    assert_match(/blob #{broken.id}:/, output)
+    assert_match(/blob #{missing.id}:/, output)
+    assert_equal file_fixture("not_an_image.txt").binread, broken.download
+    assert_stripped good.reload
+  end
+end
