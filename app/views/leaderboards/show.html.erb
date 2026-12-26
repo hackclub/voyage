@@ -1,0 +1,39 @@
+<% empty = {
+     "streaks" => [ "No streaks yet", "Log time today to start one." ],
+     "xp" => [ "No XP yet", "Earn coins or finish a quest to get some." ],
+     "circuits" => [ "No streaks going yet", "Log enough hours with your circuit and get them approved." ]
+   } %>
+<%= turbo_frame_tag "leaderboards", target: "_top" do %>
+  <div class="leaderboard" data-controller="tabs" data-tabs-key-value="tab">
+    <div class="leaderboard__head">
+      <h2 class="overview__title">Leaderboards</h2>
+      <%= render Ui::TabsComponent.new(tabs: Leaderboard::BOARDS, current: "streaks", key: "tab", id: "leaderboard",
+            size: :sm, label: "Leaderboards") %>
+    </div>
+
+    <% Leaderboard::BOARDS.each_key do |board| %>
+      <% top = @leaderboard.top(board) %>
+      <% mine = @leaderboard.mine(board) %>
+      <section role="tabpanel" id="leaderboard-panel-<%= board %>" aria-labelledby="leaderboard-tab-<%= board %>"
+               data-tabs-target="panel" data-tab="<%= board %>" <%= "hidden" unless board == "streaks" %>>
+        <% if top.any? %>
+          <ol class="leaderboard__rows">
+            <% top.each do |row| %>
+              <%= render "leaderboards/row", row: row, me: @leaderboard.mine?(board, row), linked: board != "circuits" %>
+            <% end %>
+          </ol>
+        <% else %>
+          <div class="leaderboard__empty">
+            <h3><%= empty[board].first %></h3>
+            <p><%= empty[board].last %></p>
+          </div>
+        <% end %>
+        <% if mine %>
+          <ol class="leaderboard__rows leaderboard__mine" aria-label="Your rank">
+            <%= render "leaderboards/row", row: mine, me: true, linked: board != "circuits", hidden: @leaderboard.hidden?(board) %>
+          </ol>
+        <% end %>
+      </section>
+    <% end %>
+  </div>
+<% end %>

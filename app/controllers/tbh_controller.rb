@@ -54,6 +54,6 @@ class TbhController < ApplicationController
     rows = TbhGame.leaderboard.map do |row|
       row.except(:user_id, :username).merge(url: profile_path(row[:username]), me: row[:user_id] == current_user.id)
     end
-    { rows: rows, rank: @game.rank }
+    { rows: rows, rank: @game.rank, hidden: current_user.leaderboard_hidden? }
   end
 end

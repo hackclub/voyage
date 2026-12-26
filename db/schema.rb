@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_110000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -1388,6 +1388,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_110000) do
     t.datetime "api_key_created_at"
     t.integer "streak_freezes_awarded", default: 0, null: false
     t.date "streak_freezes_awarded_on"
+    t.boolean "leaderboard_hidden", default: false, null: false
     t.index "lower((username)::text) text_pattern_ops", name: "index_users_on_lower_username_pattern"
     t.index ["api_key_digest"], name: "index_users_on_api_key_digest", unique: true, where: "(api_key_digest IS NOT NULL)"
     t.index ["email"], name: "index_users_on_email"

@@ -55,6 +55,13 @@
         </div>
         <%= render "home/book_stickers", page: "weekly", locked: locked_stickers %>
       </section>
+
+      <section class="home-book__panel" id="home-book-page-leaderboards" role="tabpanel" aria-labelledby="home-book-tab-leaderboards"
+               data-book-target="panel" data-page="leaderboards" tabindex="-1" <%= "hidden" unless current == "leaderboards" %>>
+        <%= turbo_frame_tag "leaderboards", src: leaderboards_path, loading: :lazy, target: "_top" do %>
+          <p class="sr-only">Loading</p>
+        <% end %>
+      </section>
     </div>
 
     <button type="button" class="home-book__ribbon" data-action="book#close" aria-label="Close the journal">

@@ -155,6 +155,7 @@ Rails.application.routes.draw do
   post "tbh/sync", to: "tbh#sync", as: :tbh_sync
   post "tbh/buy", to: "tbh#buy", as: :tbh_buy
   post "tbh/prestige", to: "tbh#prestige", as: :tbh_prestige
+  resource :leaderboards, only: :show
 
   resource :circuit, only: %i[show create destroy], controller: "circuits" do
     post :join

@@ -18,20 +18,27 @@ class TbhGame < ApplicationRecord
   PRESTIGE_BONUS = 0.10
   BOARD_SIZE = 10
   BOARD_TTL = 30.seconds
+  BOARD_CACHE_KEY = "tbh/leaderboard"
 
   scope :ranked, -> { where("lifetime > 0").order(lifetime: :desc, id: :asc) }
 
   # One shared board for everyone, so thousands of open islets cost one query per TTL.
   def self.leaderboard
-    Rails.cache.fetch("tbh/leaderboard", expires_in: BOARD_TTL) do
-      ranked.joins(:user).merge(User.publicly_visible).includes(:user).limit(BOARD_SIZE).each_with_index.map do |game, i|
+    Rails.cache.fetch(BOARD_CACHE_KEY, expires_in: BOARD_TTL) do
+      ranked.joins(:user).merge(User.on_leaderboards).includes(:user).limit(BOARD_SIZE).each_with_index.map do |game, i|
         { rank: i + 1, user_id: game.user_id, name: game.user.display_name, username: game.user.username,
           portrait: game.user.portrait_url, lifetime: game.lifetime, prestige: game.prestige }
       end
     end
   end
 
-  def rank = lifetime.positive? ? self.class.where("lifetime > ?", lifetime).count + 1 : nil
+  def self.expire_leaderboard = Rails.cache.delete(BOARD_CACHE_KEY)
+
+  def rank
+    return unless lifetime.positive?
+
+    self.class.where("lifetime > ?", lifetime).joins(:user).merge(User.on_leaderboards).count + 1
+  end
 
   def owned(key) = producers.fetch(key, 0)
 
