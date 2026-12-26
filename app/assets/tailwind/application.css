@@ -6096,6 +6096,14 @@
     .devlog-card__deck .project-links {
       gap: 0;
     }
+
+    .feed-page .devlog-card__noun {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
   }
 
   .devlog-card__thread > summary {

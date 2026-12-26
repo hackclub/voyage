@@ -5,6 +5,8 @@ export default class extends Controller {
 
   open() {
     this.panelTarget.showModal()
+    // Turbo drops a click on a link inside a lazy frame until the frame's first load has fully finished.
+    this.panelTarget.querySelectorAll("turbo-frame[loading=lazy]").forEach((frame) => { frame.loading = "eager" })
   }
 
   close() {

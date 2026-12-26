@@ -2,7 +2,11 @@
   <details class="devlog-card__thread" <%= "open" if open %>>
     <summary class="key key--ghost key--sm tap-target" aria-controls="<%= comments_id %>">
       <%= render Ui::IconComponent.new(:chat_bubble, class: "key__icon") %>
-      <span class="truncate"><%= comment_label %></span>
+      <% if comment_count.positive? %>
+        <span class="truncate"><%= comment_count %><span class="devlog-card__noun"> <%= "comment".pluralize(comment_count) %></span></span>
+      <% else %>
+        <span class="truncate">Comment</span>
+      <% end %>
     </summary>
   </details>
   <div class="devlog-card__comments" id="<%= comments_id %>">
