@@ -161,7 +161,7 @@ class LeaderboardsTest < ActionDispatch::IntegrationTest
 
   test "super admins stay off every board and still see their own rank" do
     boss = create_user(username: "boss", role: :super_admin, streak_days: 50)
-    grant(boss, 900)
+    grant(boss, 400)
     TbhGame.create!(user: boss, lifetime: 900)
     circuit_with_weeks("Staffed", %i[pending], members: [ @user, boss ])
     circuit_with_weeks("Bosses", %i[pending], members: Array.new(2) { |n| create_user(username: "chief#{n}", role: :super_admin) })
