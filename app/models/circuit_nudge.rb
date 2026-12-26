@@ -17,16 +17,18 @@ class CircuitNudge < ApplicationRecord
   # Raises ActiveRecord::RecordNotUnique on a second nudge to the same member that day.
   def self.deliver!(sender:, member:)
     circuit = member.circuit_week.circuit
-    transaction do
-      nudge = create!(circuit: circuit, sender: sender, recipient: member.user, sent_on: today)
+    nudge = transaction do
+      created = create!(circuit: circuit, sender: sender, recipient: member.user, sent_on: today)
       Notification.record!(
         user: member.user, kind: :nudge, subject: circuit, actor: sender,
         title: "#{sender.display_name} nudged you",
-        body: "You need #{nudge.hours_left(member)}h more by Sunday.",
+        body: "You need #{created.hours_left(member)}h more by Sunday.",
         path: Notification.routes.circuit_path
       )
-      nudge
+      created
     end
+    Notices.circuit_nudged(nudge, hours_left: nudge.hours_left(member))
+    nudge
   end
 
   def hours_left(member)
