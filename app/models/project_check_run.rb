@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # One pass of the automated checks over a project's repo and demo URLs. Immutable once done, apart from
-# a reviewer overriding hard failures.
+# a reviewer overriding hard failures and the reviewer-only checks, which run in a second job.
 class ProjectCheckRun < ApplicationRecord
   FRESH_FOR = 1.hour
   REUSE_FOR = 10.minutes
@@ -13,6 +13,8 @@ class ProjectCheckRun < ApplicationRecord
   belongs_to :overridden_by, class_name: "User", optional: true
 
   enum :status, { queued: 0, running: 1, done: 2, errored: 3 }, validate: true
+  # nil on runs from before the second job existed; their reviewer-only results are in results.
+  enum :reviewer_status, { queued: 0, running: 1, done: 2, errored: 3 }, prefix: :reviewer, validate: { allow_nil: true }
 
   scope :newest_first, -> { order(created_at: :desc, id: :desc) }
 
@@ -33,13 +35,28 @@ class ProjectCheckRun < ApplicationRecord
 
   def perform!
     update!(status: :running, started_at: Time.current)
-    runner = ProjectChecks::Runner.new(project: project, repo_url: repo_url, demo_url: demo_url)
     found = runner.call
-    update!(status: :done, results: found.map(&:to_h), commit_sha: runner.commit_sha, finished_at: Time.current)
+    update!(status: :done, reviewer_status: :queued, results: found.map(&:to_h), commit_sha: runner.commit_sha,
+            finished_at: Time.current)
   rescue StandardError => e
     update!(status: :errored, error: e.message.truncate(500), finished_at: Time.current)
     raise
   end
+
+  # Writes only its own columns: the run may already be shipped or overridden.
+  def perform_reviewer_checks!
+    update!(reviewer_status: :running)
+    found = runner.call(reviewer_only: true)
+    update!(reviewer_status: :done, reviewer_results: found.map(&:to_h))
+    @result_list = nil
+  rescue StandardError
+    update!(reviewer_status: :errored)
+    raise
+  end
+
+  def reviewer_checks_running? = reviewer_in_progress? && finished_at > STALLED_AFTER.ago
+
+  def reviewer_checks_unfinished? = reviewer_errored? || (reviewer_in_progress? && !reviewer_checks_running?)
 
   def in_progress? = queued? || running?
 
@@ -55,7 +72,12 @@ class ProjectCheckRun < ApplicationRecord
     done? && finished_at > FRESH_FOR.ago
   end
 
-  def result_list = @result_list ||= results.map { |row| ProjectChecks::Result.from_h(row) }
+  def result_list = @result_list ||= (results + reviewer_results).map { |row| ProjectChecks::Result.from_h(row) }
+
+  def reload(...)
+    @result_list = nil
+    super
+  end
 
   def owner_results = result_list.reject(&:info?)
 
@@ -98,6 +120,10 @@ class ProjectCheckRun < ApplicationRecord
   end
 
   private
+
+  def runner = @runner ||= ProjectChecks::Runner.new(project: project, repo_url: repo_url, demo_url: demo_url)
+
+  def reviewer_in_progress? = reviewer_queued? || reviewer_running?
 
   def blocking_enabled?
     @blocking_enabled = Setting.current.project_checks_blocking? if @blocking_enabled.nil?

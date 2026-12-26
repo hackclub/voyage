@@ -232,7 +232,7 @@ class ProjectChecksTest < ActionDispatch::IntegrationTest
       project = create_project(user: create_user, checks_passed: false)
       stub_github_repo(REPO, readme: readme, paths: SOURCE)
       ProjectCheckRun.start!(project)
-      perform_enqueued_jobs
+      perform_project_checks
       project.check_runs.first.result_list.to_h { |r| [ r.key, r.status ] }.except("duplicate_repo")
     end
 
@@ -252,7 +252,7 @@ class ProjectChecksTest < ActionDispatch::IntegrationTest
        https://redirects.a-thing.example/].each do |demo|
       project = create_project(user: create_user, checks_passed: false, demo_url: demo)
       ProjectCheckRun.start!(project)
-      perform_enqueued_jobs
+      perform_project_checks
 
       results = project.check_runs.first.result_list.select { |r| r.key.in?(%w[demo_host_allowed demo_reachable]) }
       result = results.find(&:failed?)
@@ -651,14 +651,14 @@ class ProjectChecksTest < ActionDispatch::IntegrationTest
     get project_checks_path(project)
     assert_response :success
     post project_checks_path(project, rerun: (1 if rerun))
-    perform_enqueued_jobs
+    perform_project_checks
     get project_checks_path(project)
     assert_response :success
   end
 
   def check_results(project)
     ProjectCheckRun.start!(project)
-    perform_enqueued_jobs
+    perform_project_checks
     project.check_runs.newest_first.first.result_list.index_by(&:key)
   end
 

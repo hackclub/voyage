@@ -10,6 +10,7 @@ class ProjectCheckJob < ApplicationJob
     return unless run.queued?
 
     run.perform!
+    ReviewerCheckJob.perform_later(run.id)
   rescue StandardError => e
     Sentry.capture_exception(e, extra: { project_check_run_id: run_id })
   end
