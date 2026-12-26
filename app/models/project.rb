@@ -407,6 +407,8 @@ class Project < ApplicationRecord
   def reviewed_seconds = hour_reviews.live.sum(:tracked_seconds)
   def reviewed_hours = hours(reviewed_seconds)
 
+  def unreviewed_seconds = [ tracked_seconds - reviewed_seconds, 0 ].max
+
   def last_hour_review = hour_reviews.newest_first.first
 
   def current_ship_snapshot

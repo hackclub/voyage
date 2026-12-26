@@ -49,6 +49,13 @@ class ProjectShipSystemTest < ApplicationSystemTestCase
         assert_selector "input[name='project[used_tutorial]'][required]", count: 2, visible: :all
       end
       screenshot "project-ship/dialog-unanswered-#{size}"
+
+      find("[data-coin-estimate='19']", text: "Up to 19 coins").scroll_to(:center)
+      find_button("How this is worked out").click
+      bubble = find(".hint.is-open .hint__bubble", text: "Reviewers can approve fewer hours.")
+      assert bubble.evaluate_script("(() => { const b = this.getBoundingClientRect(), p = this.closest('.gate__panel').getBoundingClientRect(); return b.left >= p.left && b.right <= p.right && b.top >= p.top && this.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)) })()"),
+             "the explanation is cut off at #{size}"
+      screenshot "project-ship/dialog-coin-hint-#{size}"
     end
 
     within("#ship-form") do
