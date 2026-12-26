@@ -17,6 +17,7 @@ class DialogErrorsTest < ApplicationSystemTestCase
     within("#ship-form") do
       choose "No", name: "project[used_tutorial]"
       check "I've tested it end to end and made sure there are no 404s or errors."
+      check "I've checked that my screenshot shows the project running and isn't a logo."
       click_on "Ship"
     end
 

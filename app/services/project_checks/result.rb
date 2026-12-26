@@ -35,6 +35,7 @@ module ProjectChecks
 
       :repo_url if key == "repo_public"
     end
+    def readme? = key.start_with?("readme_")
   end
 
   NOT_APPLICABLE_KEYS = %w[hardware_pcb hardware_firmware release_present].freeze

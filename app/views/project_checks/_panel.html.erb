@@ -41,6 +41,9 @@
               <% elsif Ui::ExternalLinkComponent.safe_url?(project.repo_url) %>
                 <span class="text-xs"><%= render Ui::ExternalLinkComponent.new(project.repo_url, label: "Open repository ↗") %></span>
               <% end %>
+              <% if result.readme? %>
+                <%= guide_link "writing-a-good-readme", "README guide", new_tab: true, class: "ml-3 text-xs" %>
+              <% end %>
             </span>
           </li>
         <% end %>
