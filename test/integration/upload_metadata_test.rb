@@ -6,7 +6,7 @@ require "open3"
 require "rake"
 require "vips"
 
-class ImageMetadataTest < ActionDispatch::IntegrationTest
+class UploadMetadataTest < ActionDispatch::IntegrationTest
   include ActiveJob::TestHelper
 
   LOCATION_TAGS = %w[-GPSLatitude=51.5 -GPSLatitudeRef=N -GPSLongitude=1.2 -GPSLongitudeRef=E
@@ -63,9 +63,9 @@ class ImageMetadataTest < ActionDispatch::IntegrationTest
   end
 
   def run_backfill
-    Rails.application.load_tasks unless Rake::Task.task_defined?("storage:strip_image_metadata")
-    Rake::Task["storage:strip_image_metadata"].reenable
-    capture_io { Rake::Task["storage:strip_image_metadata"].invoke }.first
+    Rails.application.load_tasks unless Rake::Task.task_defined?("storage:strip_metadata")
+    Rake::Task["storage:strip_metadata"].reenable
+    capture_io { Rake::Task["storage:strip_metadata"].invoke }.first
   end
 
   %w[jpg png webp gif avif].each do |extension|
@@ -112,10 +112,68 @@ class ImageMetadataTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "must be an image"
   end
 
-  test "a video is stored unchanged" do
-    @project.create_devlog_draft!.media.attach(screenshot_upload(filename: "clip.mp4", type: "video/mp4"))
+  def post_video(name)
+    sign_in_as(@user)
+    post project_devlog_draft_attachments_path(@project),
+         params: { media: [ Rack::Test::UploadedFile.new(file_fixture(name), Marcel::MimeType.for(name: name)) ] }
+  end
 
-    assert_equal file_fixture("clip.mp4").binread, @project.devlog_draft.media.sole.download
+  test "a video from a phone is stored without its location and keeps its rotation" do
+    post_video("located.mov")
+
+    assert_response :success
+    blob = @project.reload_devlog_draft.media.sole.blob
+    assert_stripped blob
+    assert_match(/Rotation\s*: 270/, stored_tags(blob))
+  end
+
+  %w[fragmented.mp4 screen_recording.webm].each do |name|
+    test "#{name}, which ExifTool can't rewrite, is stored unchanged when it has no location" do
+      post_video(name)
+
+      assert_response :success
+      blob = @project.reload_devlog_draft.media.sole.blob
+      assert_equal file_fixture(name).binread, blob.download
+      assert blob.metadata["metadata_stripped"]
+    end
+  end
+
+  %w[located_fragmented.mp4 located.webm].each do |name|
+    test "#{name}, whose location can't be removed, is refused" do
+      assert_no_difference -> { ActiveStorage::Blob.count } do
+        post_video(name)
+      end
+
+      assert_response :unprocessable_content
+      assert_includes CGI.unescapeHTML(response.body), AttachedMedia::LOCATION_MESSAGE
+    end
+  end
+
+  test "a video whose location isn't valid UTF-8 is refused" do
+    sign_in_as(@user)
+    path = File.join(@dir, "odd.webm")
+    File.binwrite(path, file_fixture("located.webm").binread.sub("+51.5+001.2/".b, "Z\xFCrich \xFF\xFE12".b))
+
+    post project_devlog_draft_attachments_path(@project), params: { media: [ Rack::Test::UploadedFile.new(path, "video/webm") ] }
+
+    assert_response :unprocessable_content
+    assert_includes CGI.unescapeHTML(response.body), AttachedMedia::LOCATION_MESSAGE
+  end
+
+  test "the backfill strips stored videos and reports the ones it can't" do
+    draft = @project.create_devlog_draft!
+    draft.media.attach([ screenshot_upload(filename: "located.mov", type: "video/quicktime"),
+                         screenshot_upload(filename: "screen_recording.webm", type: "video/webm") ])
+    phone, recording = draft.media.map(&:blob).sort_by(&:id)
+    store_unstripped(phone, file_fixture("located.mov"))
+    store_unstripped(recording, file_fixture("located.webm"))
+
+    output = run_backfill
+
+    assert_stripped phone.reload
+    assert_match(/1 failed/, output)
+    assert_match(/blob #{recording.id}: UploadMetadata::LocationRetained/, output)
+    assert_equal file_fixture("located.webm").binread, recording.download
   end
 
   test "the backfill strips stored originals and variants in place and skips them on the next run" do
