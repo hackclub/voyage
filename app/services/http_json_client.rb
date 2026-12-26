@@ -4,8 +4,10 @@ module HttpJsonClient
   TIMEOUT = 10
   OPEN_TIMEOUT = 5
 
-  def build_json_connection(url:, token:, raise_on_status: false)
+  # keep_alive suits a client that sends many requests to one host and is then thrown away.
+  def build_json_connection(url:, token:, raise_on_status: false, keep_alive: false)
     Faraday.new(url: url) do |f|
+      f.adapter :net_http_persistent if keep_alive
       f.request :json
       f.response :json
       f.response :raise_error if raise_on_status

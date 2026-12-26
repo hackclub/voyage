@@ -222,11 +222,13 @@ module Github
 
     def raw_connection
       @raw_connection ||= Faraday.new(url: Rails.application.config.github.raw_url, request: { timeout: 10, open_timeout: 5 },
-                                      headers: { "User-Agent" => SafeHttp::USER_AGENT })
+                                      headers: { "User-Agent" => SafeHttp::USER_AGENT }) do |f|
+        f.adapter :net_http_persistent
+      end
     end
 
     def connection
-      @connection ||= build_json_connection(url: @base_url, token: @token).tap do |f|
+      @connection ||= build_json_connection(url: @base_url, token: @token, keep_alive: true).tap do |f|
         f.headers.delete("Authorization") if @token.blank?
         f.headers["User-Agent"] = SafeHttp::USER_AGENT
       end

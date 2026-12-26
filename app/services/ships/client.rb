@@ -42,7 +42,7 @@ module Ships
     end
 
     def connection
-      @connection ||= build_json_connection(url: "#{@base_url}/", token: @api_key).tap do |f|
+      @connection ||= build_json_connection(url: "#{@base_url}/", token: @api_key, keep_alive: true).tap do |f|
         f.headers.delete("Authorization") if @api_key.blank?
         f.headers["User-Agent"] = SafeHttp::USER_AGENT
       end
