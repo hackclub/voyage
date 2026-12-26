@@ -85,7 +85,7 @@ module ProjectChecks
       lists << attempt { client.list(github_username: owners.join(",")) } if owners.any?
       lists << attempt { client.list(slack_id: slack_id) } if slack_id.present?
       lists.compact!
-      @notes << "Only this member's newest#{Ships::Client::PAGE_SIZE} ships were checked." if lists.any?(&:truncated)
+      @notes << "Only this member's newest #{Ships::Client::PAGE_SIZE} ships were checked." if lists.any?(&:truncated)
       lists.flat_map(&:ships).uniq { |ship| ship["id"] }
     end
 
