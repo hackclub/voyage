@@ -29,12 +29,12 @@ class Circuit < ApplicationRecord
   scope :active, -> { where(dissolved_at: nil) }
 
   # Pending weeks since the last missed one: everyone logged the hours, but not all of them are approved yet.
-  BLUE_WEEKS_SQL = <<~SQL.squish.freeze
+  # CircuitWeek status 1 is pending and 3 is missed; Brakeman rejects interpolating them.
+  BLUE_WEEKS_SQL = <<~SQL.freeze
     (SELECT COUNT(*) FROM circuit_weeks blue
-     WHERE blue.circuit_id = circuits.id AND blue.status = #{CircuitWeek.statuses[:pending]}
+     WHERE blue.circuit_id = circuits.id AND blue.status = 1
        AND blue.starts_on > COALESCE((SELECT MAX(missed.starts_on) FROM circuit_weeks missed
-                                      WHERE missed.circuit_id = circuits.id
-                                        AND missed.status = #{CircuitWeek.statuses[:missed]}), '-infinity'))
+                                      WHERE missed.circuit_id = circuits.id AND missed.status = 3), '-infinity'))
   SQL
 
   scope :with_blue_weeks, -> { select("circuits.*", "#{BLUE_WEEKS_SQL} AS blue_weeks") }
