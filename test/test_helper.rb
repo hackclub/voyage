@@ -40,6 +40,24 @@ module ActiveSupport
       stub_hackatime_ai_seconds(0)
       stub_hca_me(status: 401)
       stub_lapse_project_timelapses([])
+      stub_ships_list([])
+      stub_request(:get, ships_url("/ships/lookup")).with(query: hash_including({}))
+        .to_return(status: 200, body: { data: { exists: false, ships: [], related: [] } }.to_json,
+                   headers: { "Content-Type" => "application/json" })
+    end
+
+    def ships_url(path) = "#{Rails.application.config.ships.base_url}#{path}"
+
+    def stub_ships_list(ships, **filters)
+      stub_request(:get, ships_url("/ships")).with(query: hash_including(filters.transform_keys(&:to_s)))
+        .to_return(status: 200, body: { data: ships, pagination: { next_cursor: nil, has_more: false } }.to_json,
+                   headers: { "Content-Type" => "application/json" })
+    end
+
+    def stub_ships_lookup(code_url, ships, related: [])
+      stub_request(:get, ships_url("/ships/lookup")).with(query: { "code_url" => code_url })
+        .to_return(status: 200, body: { data: { exists: ships.any?, ships: ships, related: related } }.to_json,
+                   headers: { "Content-Type" => "application/json" })
     end
 
     # Approving checks every timelapse in the ship window has a LapseClassification.
@@ -181,7 +199,7 @@ module ActiveSupport
     # files: path => text served from raw.githubusercontent.com (added to paths); other raw paths answer 404.
     # history: [message, committer_login] rows for the commit list; commits_since: false answers no commits.
     def stub_github_repo(full_name, readme:, paths:, releases: [], commits: 12, fork: false, contributors: nil,
-                         files: {}, history: nil, commits_since: true)
+                         files: {}, history: nil, commits_since: true, id: nil)
       owner = full_name.split("/").first
       paths = (paths + files.keys).uniq
       contributors ||= { owner => [ commits, 500, 20 ] }
@@ -196,7 +214,7 @@ module ActiveSupport
                            "weeks" => [ { "w" => 0, "a" => added, "d" => deleted, "c" => count } ] }
                        })
       stub_github_json("/repos/#{full_name}",
-                       { "full_name" => full_name, "size" => 42, "default_branch" => "main", "fork" => fork,
+                       { "id" => id, "full_name" => full_name, "size" => 42, "default_branch" => "main", "fork" => fork,
                          "parent" => (fork ? { "full_name" => "someone/original",
                                                "html_url" => "https://github.com/someone/original" } : nil) })
       if readme

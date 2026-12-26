@@ -27,8 +27,11 @@
           <% if detail %>
             <span class="<%= result.failed? ? 'block' : 'check-row__detail' %>">
               <% if result.message.present? %><span class="block text-xs text-ink-700"><%= result.message %></span><% end %>
+              <% if result.key == "shipped_elsewhere" && result.failed? && !project.submitted_elsewhere %>
+                <span class="block text-xs font-semibold text-red-700">The member didn't say they'd sent this project to another program.</span>
+              <% end %>
               <% if result.evidence.any? %>
-                <span class="block break-all text-xs text-ink-500"><%= result.evidence.join(" · ") %></span>
+                <span class="block break-words text-xs text-ink-500"><%= result.evidence.join(" · ") %></span>
               <% end %>
             </span>
           <% end %>

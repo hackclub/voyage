@@ -70,6 +70,7 @@ module ProjectChecks
     "commit_history" => "Commit history",
     "fork_of" => "Fork",
     "duplicate_repo" => "Same repository on another project",
+    "shipped_elsewhere" => "Shipped to another program",
     "committed_binaries" => "Executables committed to the repository",
     "contributors" => "Other contributors"
   }.freeze
