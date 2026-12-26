@@ -7,16 +7,16 @@ module ProjectChecks
     GROUPS = [ RepoChecks, ReadmeChecks, DemoChecks, ReleaseChecks, HardwareChecks, StructureChecks, CommitChecks,
                HistoryChecks, ShipsChecks ].freeze
 
-    def self.call(...) = new(...).call
-
     def initialize(project:, repo_url:, demo_url:, github: Github::Client.new)
       @ctx = Context.new(project: project, repo_url: repo_url, demo_url: demo_url, github: github)
     end
 
-    def call
+    def call(reviewer_only: false)
       GROUPS.flat_map do |group|
         instance = group.new(@ctx)
-        group.registry.filter_map { |key, severity| run(instance, key, severity) }
+        group.registry.filter_map do |key, severity|
+          run(instance, key, severity) if (severity == "info") == reviewer_only
+        end
       end
     end
 

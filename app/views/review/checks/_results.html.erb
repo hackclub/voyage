@@ -13,6 +13,11 @@
       Overridden by <%= run.overridden_by&.display_name || "a reviewer" %>: <%= run.override_reason %>
     <% end %>
   </p>
+  <% if run.reviewer_checks_running? %>
+    <p class="mb-2 text-sm text-ink-500">Some checks are still running. Refresh in a few seconds to see commit history, forks, contributors and ships to other programs.</p>
+  <% elsif run.reviewer_checks_unfinished? %>
+    <p class="mb-2 text-sm text-red-700">Some checks didn't finish. Check commit history, forks, contributors and ships to other programs by hand.</p>
+  <% end %>
   <ul class="space-y-1">
     <% run.result_list.sort_by { |r| [ r.failed? ? 0 : 1, %w[hard soft suggestion info].index(r.severity).to_i ] }.each do |result| %>
       <% detail = result.message.present? || result.evidence.any? %>

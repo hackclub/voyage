@@ -138,7 +138,7 @@ class ShippedElsewhereTest < ActionDispatch::IntegrationTest
   def check(project: nil, repo_url: "https://github.com/#{REPO}")
     project ||= project_with(repo_url: repo_url)
     run = ProjectCheckRun.start!(project)
-    perform_enqueued_jobs
+    perform_project_checks
     run.reload.result_list.find { |result| result.key == "shipped_elsewhere" }
   end
 

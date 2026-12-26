@@ -186,6 +186,9 @@ module ActiveSupport
                                  results: results.map(&:to_h), started_at: Time.current, finished_at: Time.current)
     end
 
+    # Twice, because perform_enqueued_jobs doesn't run the ReviewerCheckJob that ProjectCheckJob queues.
+    def perform_project_checks = 2.times { perform_enqueued_jobs }
+
     def github_url(path) = "#{Rails.application.config.github.base_url}#{path}"
 
     def stub_github_json(path, body, status: 200, query: hash_including({}), headers: {})
