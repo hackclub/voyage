@@ -12,8 +12,11 @@ class ShipChecksTest < ApplicationSystemTestCase
   end
 
   test "a hard failure disables the ship button and a warning needs a tick" do
+    Doc.create!(title: "Writing a good README", slug: "writing-a-good-readme", heading: "Guides", published: true, body: "Text.")
     record_check_run(@project, results: [
       Result.failure(:demo_reachable, :hard, "The demo link answered 404 Not Found."),
+      Result.failure(:readme_visual, :hard, "Add a screenshot, GIF or video of your project to your README. " \
+                                            "Badges don't count."),
       Result.failure(:readme_setup, :soft, "The README doesn't say how to install or run the project."),
       Result.pass(:readme_present, :hard)
     ])
@@ -23,6 +26,7 @@ class ShipChecksTest < ApplicationSystemTestCase
     click_on "Ship"
     within("#project_checks") do
       assert_selector "[role=alert]", text: /Demo link loads/
+      assert_selector "[role=alert] a", text: "README guide", count: 1
       assert_selector "input[type=checkbox][value=readme_setup][required]"
     end
     assert_selector "#ship-form [type=submit][disabled]"
@@ -43,6 +47,7 @@ class ShipChecksTest < ApplicationSystemTestCase
     within("#ship-form") do
       choose "No", name: "project[used_tutorial]"
       check "I've tested it end to end and made sure there are no 404s or errors."
+      check "I've checked that my screenshot shows the project running and isn't a logo."
     end
     assert_selector "#ship-form [type=submit][disabled]"
     within("#project_checks") do

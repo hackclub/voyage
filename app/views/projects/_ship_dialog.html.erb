@@ -147,6 +147,14 @@
           I've tested it end to end and made sure there are no 404s or errors.
         </label>
       <% end %>
+      <label class="flex cursor-pointer items-start gap-2 text-sm font-semibold">
+        <%= f.check_box :screenshot_confirmed, { required: true, class: "tick mt-0.5", include_hidden: false } %>
+        <% if project.hardware? %>
+          I've checked that my screenshot shows the hardware in a photo or render and isn't a logo.
+        <% else %>
+          I've checked that my screenshot shows the project running and isn't a logo.
+        <% end %>
+      </label>
 
       <div id="ship-error" data-ship-dialog-target="error"></div>
 

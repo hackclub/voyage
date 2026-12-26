@@ -5,7 +5,7 @@ module ProjectChecks
     check :readme_present, :hard
     check :readme_length, :soft
     check :readme_setup, :soft
-    check :readme_visual, :soft
+    check :readme_visual, :hard
     check :readme_links, :soft
     check :readme_ai_generated, :soft
     check :readme_folder_tree, :soft
@@ -17,7 +17,10 @@ module ProjectChecks
 
     SETUP_HEADING = /^\s*(\#{1,6}\s*|\*\*)[^\n]*\b(install|set\s?up|getting\s+started|usage|how\s+to|build|quick\s?start|run|assembl|play|download|deploy)/i
     SETUP_COMMAND = /^\s*(\$\s*)?(git clone|npm (i|install|run)|pnpm|yarn|pip3? install|cargo (run|install|build)|go (run|install|build)|make\b|docker (run|compose)|python3? \S+\.py|bundle|flutter run)/i
-    VISUAL = /!\[[^\]]*\]\([^)]+\)|<img\b|<video\b|\.(gif|mp4|webm|mov)\b|youtube\.com|youtu\.be|vimeo\.com/i
+    # GitHub stores an uploaded video as a bare user-attachments URL with no file extension.
+    VISUAL = %r{!\[[^\]]*\](\([^)]+\)|\[[^\]]*\])|<img\b|<video\b|\.(gif|mp4|webm|mov)\b|youtube\.com|youtu\.be|vimeo\.com|github\.com/user-attachments/assets/}i
+    IMAGE = /!\[[^\]]*\]\([^)]+\)|<img\b[^>]*>/i
+    BADGE_URL = %r{shields\.io|badgen\.net|badge\.fury\.io|hackatime-badge|badge\.svg|skillicons\.dev|komarev\.com|vercel\.com/button}i
     MARKDOWN_LINK = /\[[^\]]*\]\(\s*<?([^)\s>]+)/
     HTML_LINK = /(?:href|src)\s*=\s*["']([^"']+)["']/i
     BARE_URL = %r{(?<![(<"'=])\bhttps?://[^\s)<>\]"'`]+}i
@@ -62,16 +65,14 @@ module ProjectChecks
     end
 
     def readme_visual
-      severity = project.hardware? ? :hard : nil
-      return pass(:readme_visual, severity: severity) if ctx.readme!.match?(VISUAL)
+      return pass(:readme_visual) if without_badges(ctx.readme!).match?(VISUAL)
 
       if project.hardware?
         return failure(:readme_visual, "The README has no picture of the hardware. Add a render or a photo " \
-                                       "of the build.", severity: severity)
+                                       "of the build.")
       end
 
-      failure(:readme_visual, "The README has no screenshot, GIF or video. Reviewers need one to see the " \
-                              "project without running it, so add one before you ship.")
+      failure(:readme_visual, "Add a screenshot, GIF or video of your project to your README. Badges don't count.")
     end
 
     def readme_links
@@ -109,6 +110,8 @@ module ProjectChecks
     end
 
     private
+
+    def without_badges(text) = text.gsub(IMAGE) { |image| image.match?(BADGE_URL) ? "" : image }
 
     def ai_signals(text)
       outside_code = text.gsub(/```.*?```/m, "")
