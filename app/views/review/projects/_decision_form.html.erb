@@ -12,7 +12,7 @@
   <% end %>
 
   <% previous = decision.previous_technical_features
-     note = project.reship_note %>
+     note = project.ship_note %>
   <div class="space-y-3 rounded-field bg-paper-100 px-3 py-2.5" role="group" aria-labelledby="review_decision_staff_only"
        data-review-form-target="quality" <%= "hidden" unless verdict == "approve" %>>
     <p id="review_decision_staff_only" class="text-xs font-semibold text-ink-500">Staff only: not shown to participant</p>
@@ -24,13 +24,15 @@
     <% if note.present? || previous.present? %>
       <dl class="space-y-3 rounded-field bg-well-100 p-3 text-sm">
         <div>
-          <dt class="caps-label mb-1">Participant's reship note</dt>
+          <dt class="caps-label mb-1">Participant's note</dt>
           <dd class="whitespace-pre-line text-ink-700"><%= note.presence || "None written." %></dd>
         </div>
-        <div>
-          <dt class="caps-label mb-1">Technical features from earlier ships</dt>
-          <dd class="whitespace-pre-line text-ink-700"><%= previous.presence || "None recorded." %></dd>
-        </div>
+        <% if project.ship_history.many? %>
+          <div>
+            <dt class="caps-label mb-1">Technical features from earlier ships</dt>
+            <dd class="whitespace-pre-line text-ink-700"><%= previous.presence || "None recorded." %></dd>
+          </div>
+        <% end %>
       </dl>
     <% end %>
     <%= render Ui::FieldComponent.new(form: f, name: :technical_features, as: :text_area, rows: 3,

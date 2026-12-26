@@ -14,6 +14,10 @@
         <%= render Ui::FieldComponent.new(form: f, name: :reship_summary, as: :text_area, rows: 2,
               label: "What's new since your last ship?", required: true, maxlength: 5_000,
               placeholder: "Added online multiplayer and a replay system") %>
+      <% else %>
+        <%= render Ui::FieldComponent.new(form: f, name: :reship_summary, as: :text_area, rows: 2,
+              label: "Note for your reviewer (optional)", maxlength: 5_000,
+              placeholder: "The login only works in Firefox for now") %>
       <% end %>
 
       <% if project.software? %>

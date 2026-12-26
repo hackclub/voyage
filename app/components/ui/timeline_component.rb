@@ -65,6 +65,25 @@ module Ui
       end
     end
 
+    def ship_events = events.select { |event| event.shipped? || event.reshipped? }
+
+    # Only reviewers read the earlier versions.
+    def ship_note_revisions
+      return {} unless reviewable?
+
+      @ship_note_revisions ||= ShipNoteRevision.where(project_event_id: ship_events.map(&:id)).order(:id)
+                                               .group_by(&:project_event_id)
+    end
+
+    def editable_ship_note_id
+      return @editable_ship_note_id if defined?(@editable_ship_note_id)
+
+      project = ship_events.first&.project
+      editable = !reviewable? && @owner.present? && @owner == helpers.current_user &&
+                 !helpers.submissions_locked? && project&.ship_note_editable?
+      @editable_ship_note_id = editable ? project.latest_ship_event.id : nil
+    end
+
     def paid_devlog_ids
       @paid_devlog_ids ||= Devlog.paid_ids(devlogs.keys)
     end
