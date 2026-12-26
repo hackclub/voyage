@@ -196,6 +196,7 @@ Rails.application.routes.draw do
     resource :devlog_payout, only: :show
     resources :lapse_timelapses, only: :index
     resource :checks, only: [ :show, :create ], controller: "project_checks"
+    resource :ship_note, only: :update
   end
 
   # Token is optional in the path; WebhookTokenInPath lifts it into a header before the path is logged.

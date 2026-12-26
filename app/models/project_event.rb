@@ -2,8 +2,11 @@
 
 # An approval is 2 rows (participant-facing word + internal justification), so a reader never has to ask which half they are allowed to see.
 class ProjectEvent < ApplicationRecord
+  MAX_BODY_LENGTH = 5_000
+
   belongs_to :project
   belongs_to :actor, class_name: "User", optional: true
+  has_many :ship_note_revisions, -> { order(:id) }
 
   enum :kind, {
     shipped: 0,      # shipped for the first time
@@ -35,11 +38,19 @@ class ProjectEvent < ApplicationRecord
   scope :oldest_first, -> { order(:created_at, :id) }
 
   validates :body, presence: true, if: :body_required?
-  validates :body, length: { maximum: 5_000 }, allow_blank: true
+  validates :body, length: { maximum: MAX_BODY_LENGTH }, allow_blank: true
 
   def readonly? = persisted?
 
   def decision? = approved? || rejected?
+
+  # update_all because a saved event is read-only. Project#edit_ship_note holds the lock and checks the text.
+  def replace_ship_note!(text)
+    transaction do
+      ship_note_revisions.create!(body: body.to_s)
+      self.class.where(id: id).update_all(body: text.presence)
+    end
+  end
 
   private
 
