@@ -7,6 +7,8 @@ module AttachedMedia
   # GIFs would lose their animation, and the image's libvips may not read AVIF, so both are shown as uploaded.
   RESIZABLE_TYPES = %w[image/png image/jpeg image/webp].freeze
 
+  LOCATION_MESSAGE = "has location data we can't remove. Export it again with location turned off, then re-upload."
+
   DISPLAY_PRELOAD = { blob: { variant_records: { image_attachment: :blob } } }.freeze
 
   def resizable_attachment?(name) = public_send(name).blob&.content_type.in?(RESIZABLE_TYPES)
@@ -33,6 +35,7 @@ module AttachedMedia
 
         errors.add(name, format(count_message, count: max_count)) if max_count && blobs.size > max_count
         errors.add(name, type_message) if blobs.any? { |blob| !blob.content_type.in?(types) }
+        errors.add(name, LOCATION_MESSAGE) if blobs.any?(&:location_retained?)
         if blobs.any? { |blob| blob.byte_size.to_i > max_bytes }
           errors.add(name, format(size_message, mb: max_bytes / 1.megabyte))
         end
