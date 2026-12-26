@@ -192,12 +192,15 @@ class User < ApplicationRecord
     user.verification_status = raw["verification_status"] if raw.key?("verification_status")
     user.ysws_eligible = ActiveModel::Type::Boolean.new.cast(raw["ysws_eligible"]) || false if raw.key?("ysws_eligible")
 
+    token = auth.dig(:credentials, :token)
+    identity = HackClubAuth::Me.fetch(token)
+
     # Never rendered outside the admin area — participants are minors.
     user.birthday = birthday_from(raw["birthdate"]) if raw["birthdate"].present?
 
-    user.first_name = auth.dig(:info, :first_name).presence || raw["given_name"].presence ||
+    user.first_name = identity&.dig("first_name").presence || auth.dig(:info, :first_name).presence || raw["given_name"].presence ||
                       user.first_name
-    user.last_name = auth.dig(:info, :last_name).presence || raw["family_name"].presence ||
+    user.last_name = identity&.dig("last_name").presence || auth.dig(:info, :last_name).presence || raw["family_name"].presence ||
                      user.last_name
 
     # Whole address or nothing: carrying one old line into a new address ships parcels to a mix of the two.
@@ -211,10 +214,9 @@ class User < ApplicationRecord
       user.country = address[:country]
     end
 
-    token = auth.dig(:credentials, :token)
     user.hca_access_token = token if token.present?
     user.verification_checked_at = Time.current if raw.key?("verification_status")
-    user.assign_hca_profile(HackClubAuth::Me.fetch(token))
+    user.assign_hca_profile(identity)
 
     # Provider updates are nobody's admin action, even when an admin is re-signing in.
     Current.set(actor: nil) { user.save! }
@@ -339,6 +341,25 @@ class User < ApplicationRecord
   rescue HackClubAuth::Me::Error => e
     Rails.logger.warn("[hca] verification refresh for user #{id} failed: #{e.message}")
     false
+  end
+
+  def refresh_profile_name!
+    return :reauth if hca_access_token.blank?
+
+    identity = HackClubAuth::Me.fetch!(hca_access_token)
+    return :reauth unless identity["id"].to_s == hca_id && identity["last_name"].present?
+
+    names = { first_name: identity["first_name"].presence || first_name, last_name: identity["last_name"] }
+    names[:name] = [ names[:first_name], names[:last_name] ].compact_blank.join(" ")
+    assign_attributes(names)
+    return :unchanged unless changed?
+
+    Current.set(actor: nil) { save! }
+    :updated
+  rescue HackClubAuth::Me::Unauthorized
+    :reauth
+  rescue HackClubAuth::Me::Error
+    :unavailable
   end
 
   # Columns only: a provider refresh must not fail on an unrelated validation, and is nobody's admin edit.

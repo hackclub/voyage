@@ -29,13 +29,18 @@ class SessionsController < ApplicationController
 
     # Must read before sign_in: it calls reset_session, wiping these.
     refreshing = request.env["omniauth.params"]&.key?("address_refresh")
-    destination = local_path(refreshing ? request.env["omniauth.origin"] : session[:return_to])
+    refreshing_name = request.env["omniauth.params"]&.key?("name_refresh")
+    destination = local_path(refreshing || refreshing_name ? request.env["omniauth.origin"] : session[:return_to])
     applicant = session[Onboarding::Applicant::KEY]
     referrer_id = session[ReferralLinks::SESSION_KEY]
     utm = session[UtmTracking::SESSION_KEY]
     signed_in_as = current_user
+    if refreshing_name && (!signed_in_as || signed_in_as.hca_id != auth.uid.to_s)
+      return redirect_to(destination || overview_path, alert: "Use the same Hack Club Auth account to refresh your name.")
+    end
     user = User.from_omniauth(auth)
     return redirect_to root_path, alert: SUSPENDED_ALERT if user.suspended?
+    return redirect_to(destination || overview_path, name_result(user)) if refreshing_name
     return redirect_to(destination || overview_path, address_result(user)) if refreshing && signed_in_as == user
 
     if user.previously_new_record?
@@ -66,6 +71,11 @@ class SessionsController < ApplicationController
     reason = request.env["omniauth.error.type"].presence || params[:message]
     strategy = request.env["omniauth.error.strategy"]&.name || params[:strategy]
     Rails.logger.warn("OmniAuth failure: #{reason} (#{strategy}): #{request.env['omniauth.error']&.message}")
+
+    if request.env["omniauth.params"]&.key?("name_refresh")
+      return redirect_to local_path(request.env["omniauth.origin"]) || overview_path,
+                         alert: "Your name wasn't refreshed. Try again."
+    end
 
     if current_user && request.env["omniauth.params"]&.key?("back") && strategy.to_s.in?(%w[hackatime lapse])
       return redirect_to url_from(request.env["omniauth.origin"]) || overview_path,
@@ -102,6 +112,14 @@ class SessionsController < ApplicationController
     return { notice: "Shipping address updated." } if user.address_on_file?
 
     { alert: "Hack Club Auth still has no shipping address for you. Add one there, then try again." }
+  end
+
+  def name_result(user)
+    if user.last_name_incomplete?
+      { alert: "Your Auth profile still shows a short last name. Edit your profile, then refresh again." }
+    else
+      { notice: "Name refreshed." }
+    end
   end
 
   def after_sign_in_path(user)

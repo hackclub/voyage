@@ -83,6 +83,8 @@
     <% if signed_in? && !impersonating? %>
       <%= form_with url: auth_request_path(provider: :hack_club, address_refresh: 1), id: "address-refresh",
             data: { turbo: false }, html: { hidden: true } do %><% end %>
+      <%= form_with url: auth_request_path(provider: :hack_club, name_refresh: 1), id: "name-refresh",
+            data: { turbo: false }, html: { hidden: true } do %><% end %>
     <% end %>
     <%= render Ui::FlashComponent.new(flash) %>
     <%= render Ui::PaletteComponent.new(user: current_user) %>

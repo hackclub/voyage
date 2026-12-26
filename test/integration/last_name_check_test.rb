@@ -26,6 +26,18 @@ class LastNameCheckTest < ActionDispatch::IntegrationTest
     assert project.reload.draft?
   end
 
+  test "the project shipping blocker opens its own name help dialog" do
+    get project_path(create_project(user: @user))
+
+    assert_response :success
+    assert_select "#ship-blockers button[data-action='dialog#open']", text: "Why?"
+    assert_select "dialog#last-name-dialog", count: 1
+    assert_select "dialog#project-last-name-dialog", count: 1 do
+      assert_select "a[href='#{Rails.application.config.hack_club_auth.base_url}/identity/edit']"
+      assert_select "a[href='mailto:voyage@hackclub.com']"
+    end
+  end
+
   test "initials block shipping, short real last names don't" do
     [ "K.", "A.B.", "K L", "AB", " J. " ].each do |initials|
       user = create_user(first_name: "Ada", last_name: initials)
