@@ -294,7 +294,7 @@ export default class extends Controller {
     })
   }
 
-  renderBoard({ rows, rank }) {
+  renderBoard({ rows, rank, hidden }) {
     this.boardAt = performance.now()
     this.boardLifetime = this.state.lifetime
     this.boardStale = false
@@ -328,6 +328,7 @@ export default class extends Controller {
     this.noBoardTarget.hidden = rows.length > 0
     this.rankTarget.hidden = rank == null
     if (rank != null) this.rankTarget.querySelector("[data-field=rank]").textContent = rank
+    this.rankTarget.querySelector("[data-field=hidden]").hidden = !hidden
   }
 
   // Shown once per visit to the islet, for the first sync after it opens.

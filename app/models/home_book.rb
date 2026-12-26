@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 module HomeBook
-  PAGES = { "home" => "Home", "weekly" => "Weekly", "activity" => "Activity", "circuit" => "Circuit" }.freeze
+  PAGES = { "home" => "Home", "weekly" => "Weekly", "activity" => "Activity", "circuit" => "Circuit",
+            "leaderboards" => "Leaderboards" }.freeze
   SHEETS = %w[activity circuit].freeze
 
   STICKER_UNLOCKS = {

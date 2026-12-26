@@ -1,0 +1,23 @@
+<%# locals: (row:, me:, linked:, hidden: false) %>
+<li class="<%= class_names("leaderboard__row", "is-me": me) %>">
+  <span class="leaderboard__rank"><%= row.rank %></span>
+  <% if linked %>
+    <%= image_tag row.people.first.portrait, alt: "", loading: "lazy", class: "avatar leaderboard__portrait" %>
+    <%= link_to row.name, profile_path(row.people.first.username), class: "leaderboard__name" %>
+  <% else %>
+    <div class="leaderboard__circuit">
+      <span class="leaderboard__name" title="<%= row.name %>"><%= row.name %></span>
+      <div class="flex -space-x-1.5">
+        <% row.people.each do |person| %>
+          <%= link_to profile_path(person.username), title: "@#{person.username}", class: "avatar-stack__link" do %>
+            <%= image_tag person.portrait, alt: "@#{person.username}", loading: "lazy", class: "avatar h-5 w-5" %>
+          <% end %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+  <span class="leaderboard__score">
+    <%= row.score %>
+    <span class="leaderboard__detail"><%= row.detail %><%= " · Hidden" if hidden %></span>
+  </span>
+</li>
