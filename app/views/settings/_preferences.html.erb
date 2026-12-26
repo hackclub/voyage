@@ -64,20 +64,22 @@
     </ul>
   <% end %>
 
-  <%= render Ui::PanelComponent.new(tone: :sunken, title: "Privacy") do %>
-    <%= form_with url: settings_path, method: :patch do %>
-      <%= hidden_field_tag :show_on_leaderboards, "0", id: nil %>
-      <ul class="settings-list">
-        <li class="settings-row">
-          <label for="show-on-leaderboards">Show me on leaderboards</label>
-          <%= render Ui::InputComponent.new(name: "show_on_leaderboards", as: :check_box, value: "1",
-                checked: !current_user.leaderboard_hidden?, id: "show-on-leaderboards", class: "switch", role: "switch") %>
-        </li>
-      </ul>
+  <% unless current_user.super_admin? %>
+    <%= render Ui::PanelComponent.new(tone: :sunken, title: "Privacy") do %>
+      <%= form_with url: settings_path, method: :patch do %>
+        <%= hidden_field_tag :show_on_leaderboards, "0", id: nil %>
+        <ul class="settings-list">
+          <li class="settings-row">
+            <label for="show-on-leaderboards">Show me on leaderboards</label>
+            <%= render Ui::InputComponent.new(name: "show_on_leaderboards", as: :check_box, value: "1",
+                  checked: !current_user.leaderboard_hidden?, id: "show-on-leaderboards", class: "switch", role: "switch") %>
+          </li>
+        </ul>
 
-      <div class="mt-4">
-        <%= render Ui::ButtonComponent.new(:primary, size: :sm, label: "Save", type: :submit) %>
-      </div>
+        <div class="mt-4">
+          <%= render Ui::ButtonComponent.new(:primary, size: :sm, label: "Save", type: :submit) %>
+        </div>
+      <% end %>
     <% end %>
   <% end %>
 </div>

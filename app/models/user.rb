@@ -103,7 +103,7 @@ class User < ApplicationRecord
              HACKATIME_BANNED_LEVEL)
   }
   scope :publicly_visible, -> { in_good_standing.where.not(username: nil) }
-  scope :on_leaderboards, -> { publicly_visible.where(leaderboard_hidden: false) }
+  scope :on_leaderboards, -> { publicly_visible.where(leaderboard_hidden: false).where.not(role: :super_admin) }
 
   TUTORIAL_ITEM_IDS_SQL = "SELECT shop_items.id FROM shop_items WHERE shop_items.tutorial_reward"
 
@@ -761,6 +761,8 @@ class User < ApplicationRecord
   def keep_notification_kinds!(wanted)
     update!(muted_notification_kinds: Notification::MUTABLE_KINDS.keys - Array(wanted).map(&:to_s))
   end
+
+  def hidden_from_leaderboards? = leaderboard_hidden? || super_admin?
 
   def show_on_leaderboards!(shown)
     update!(leaderboard_hidden: !shown)

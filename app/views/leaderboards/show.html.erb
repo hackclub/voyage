@@ -1,7 +1,7 @@
 <% empty = {
      "streaks" => [ "No streaks yet", "Log time today to start one." ],
      "xp" => [ "No XP yet", "Earn coins or finish a quest to get some." ],
-     "circuits" => [ "No streaks going yet", "Log enough hours with your circuit and get them approved." ]
+     "circuits" => [ "No streaks going yet", "Log enough hours with your circuit for a week." ]
    } %>
 <%= turbo_frame_tag "leaderboards", target: "_top" do %>
   <div class="leaderboard" data-controller="tabs" data-tabs-key-value="tab">
@@ -29,7 +29,10 @@
           </div>
         <% end %>
         <% if mine %>
-          <ol class="leaderboard__rows leaderboard__mine" aria-label="Your rank">
+          <ol class="<%= class_names("leaderboard__rows leaderboard__mine", "is-right": top.size > 5) %>" aria-label="Your rank">
+            <% if mine.rank > Leaderboard::SIZE + 1 %>
+              <li class="leaderboard__gap" aria-hidden="true">…</li>
+            <% end %>
             <%= render "leaderboards/row", row: mine, me: true, linked: board != "circuits", hidden: @leaderboard.hidden?(board) %>
           </ol>
         <% end %>

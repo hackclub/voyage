@@ -13,8 +13,13 @@ class LeaderboardsTest < ApplicationSystemTestCase
     end
     @user.update!(streak_days: 3)
     friends = User.where(username: %w[maker1 maker2 maker3 maker4]).to_a
-    create_circuit(@user, *friends, name: "The Night Shift With A Rather Long Circuit Name")
-      .update!(current_streak: 4, best_streak: 4, completed_weeks_count: 12)
+    ours = create_circuit(@user, *friends, name: "The Night Shift With A Rather Long Circuit Name")
+    ours.update!(current_streak: 4, best_streak: 4, completed_weeks_count: 12)
+    others = create_circuit(create_user(username: "blue1"), create_user(username: "blue2"), name: "Blue Crew")
+    # Settled, so the background tick these pages queue leaves the weeks alone.
+    [ ours, others ].each do |circuit|
+      circuit.weeks.create!(starts_on: CircuitWeek.current_starts_on - 7, status: :pending, settled_at: Time.current)
+    end
     sign_in_as(@user)
   end
 
@@ -27,6 +32,7 @@ class LeaderboardsTest < ApplicationSystemTestCase
     assert_selector "#home-book-page-activity .noticeboard", visible: :visible
     settle
     assert_fits
+    assert_follows_tenth_row
     screenshot "leaderboards-streaks"
 
     within("#home-book-page-leaderboards") { find("[role=tab]", text: "XP").click }
@@ -37,6 +43,8 @@ class LeaderboardsTest < ApplicationSystemTestCase
 
     within("#home-book-page-leaderboards") { find("[role=tab]", text: "Circuits").click }
     assert_selector "#leaderboard-panel-circuits .leaderboard__row.is-me", text: "The Night Shift"
+    assert_selector "#leaderboard-panel-circuits .leaderboard__row.is-me", text: "+1 blue"
+    assert_selector "#leaderboard-panel-circuits .leaderboard__row:not(.is-me)", text: "1 blue week"
     settle
     assert_fits
     screenshot "leaderboards-circuits"
@@ -57,6 +65,7 @@ class LeaderboardsTest < ApplicationSystemTestCase
       [".home-book__tabs", ".home-book__spread"].map((name) => document.querySelector(name).getBoundingClientRect().bottom)
     JS
     assert_operator tabs_bottom, :<=, book_bottom
+    assert_follows_tenth_row
     screenshot "leaderboards-390"
 
     click_on "Circuit"
@@ -71,6 +80,15 @@ class LeaderboardsTest < ApplicationSystemTestCase
   private
 
   def settle = sleep(1)
+
+  def assert_follows_tenth_row
+    tenth, mine = page.evaluate_script(<<~JS)
+      ["#leaderboard-panel-streaks ol:first-child > li:last-child", "#leaderboard-panel-streaks .leaderboard__mine .is-me"]
+        .map((name) => document.querySelector(name).getBoundingClientRect().toJSON())
+    JS
+    assert_in_delta tenth["left"], mine["left"], 1
+    assert_operator mine["top"], :>=, tenth["bottom"]
+  end
 
   def assert_fits
     overflow = page.evaluate_script(<<~JS)

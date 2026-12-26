@@ -27,7 +27,7 @@ class Leaderboard
 
   def mine?(board, row) = row.id == own_id(board)
 
-  def hidden?(board) = board != "circuits" && @user.leaderboard_hidden?
+  def hidden?(board) = board != "circuits" && @user.hidden_from_leaderboards?
 
   private
 
@@ -88,22 +88,26 @@ class Leaderboard
 
   def circuits
     in_good_standing = CircuitMembership.active.joins(:user).merge(User.in_good_standing)
-    Circuit.active.where("current_streak > 0")
-           .where(id: in_good_standing.group(:circuit_id).having("COUNT(*) >= ?", Circuit::MIN_SIZE).select(:circuit_id))
+    big_enough = in_good_standing.group(:circuit_id).having("COUNT(*) >= ?", Circuit::MIN_SIZE)
+    Circuit.active.where("current_streak > 0 OR #{Circuit::BLUE_WEEKS_SQL} > 0")
+           .where(id: big_enough.select(:circuit_id))
+           .where(id: in_good_standing.where.not(users: { role: :super_admin }).select(:circuit_id))
   end
 
   def top_circuits
-    listed = circuits.by_streak.limit(SIZE).to_a
+    listed = circuits.with_blue_weeks.by_streak.limit(SIZE).to_a
     people = circuit_people(listed)
     listed.map.with_index(1) { |circuit, rank| circuit_row(circuit, rank, people) }
   end
 
   def my_circuits
-    return unless circuit && circuits.exists?(circuit.id)
+    own = circuits.with_blue_weeks.find_by(id: circuit&.id)
+    return unless own
 
-    ahead = circuits.where("(current_streak, best_streak, completed_weeks_count, -circuits.id) > (?, ?, ?, ?)",
-                           circuit.current_streak, circuit.best_streak, circuit.completed_weeks_count, -circuit.id)
-    circuit_row(circuit, ahead.count + 1, circuit_people([ circuit ]))
+    ahead = circuits.where(<<~SQL.squish, own.current_streak, own.blue_weeks, own.best_streak, own.completed_weeks_count, -own.id)
+      (current_streak, #{Circuit::BLUE_WEEKS_SQL}, best_streak, completed_weeks_count, -circuits.id) > (?, ?, ?, ?, ?)
+    SQL
+    circuit_row(own, ahead.count + 1, circuit_people([ own ]))
   end
 
   def circuit_people(circuits)
@@ -114,9 +118,10 @@ class Leaderboard
   end
 
   def circuit_row(circuit, rank, people)
+    gold, blue = circuit.current_streak, circuit.blue_weeks
     Row.new(rank: rank, id: circuit.id, name: circuit.name, people: people.fetch(circuit.id, []),
-            score: "#{circuit.current_streak} #{"week".pluralize(circuit.current_streak)}",
-            detail: "#{circuit.completed_weeks_count} completed")
+            score: gold.positive? ? "#{gold} gold #{"week".pluralize(gold)}" : "#{blue} blue #{"week".pluralize(blue)}",
+            detail: ("+#{blue} blue" if gold.positive? && blue.positive?))
   end
 
   def person(user) = Person.new(id: user.id, username: user.username, portrait: user.portrait_url)
