@@ -206,6 +206,28 @@ class UploadMetadataTest < ActionDispatch::IntegrationTest
     assert_stripped blob.reload
   end
 
+  test "the backfill re-encodes a stored image that ExifTool can't write and reports a truncated one" do
+    photo = tagged_photo("webp")
+    malformed = ActiveStorage::Blob.create_and_upload!(io: File.open(photo), filename: "malformed.webp")
+    truncated = ActiveStorage::Blob.create_and_upload!(io: File.open(photo), filename: "truncated.webp")
+    bytes = File.binread(photo)
+    File.binwrite(photo, bytes + file_fixture("located.mov").binread)
+    store_unstripped(malformed, photo)
+    File.binwrite(photo, bytes.first(40))
+    store_unstripped(truncated, photo)
+
+    output = run_backfill
+
+    assert_stripped malformed.reload
+    image = Vips::Image.new_from_buffer(malformed.download, "")
+    assert_equal [ 40, 64 ], [ image.width, image.height ]
+    assert_not_includes malformed.download, "+51.5"
+    assert_match(/1 failed/, output)
+    assert_match(%r{blob #{truncated.id}: UploadMetadata::UnwritableFile .*\(image/webp\)}, output)
+    assert_match(/still have their metadata/, output)
+    assert_equal bytes.first(40), truncated.download
+  end
+
   test "the backfill reports unreadable and missing files and carries on" do
     broken = ActiveStorage::Blob.create_and_upload!(io: file_fixture("screenshot.png").open, filename: "broken.png")
     missing = ActiveStorage::Blob.create_and_upload!(io: file_fixture("screenshot.png").open, filename: "missing.png")

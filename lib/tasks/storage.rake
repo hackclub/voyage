@@ -10,9 +10,10 @@ namespace :storage do
       stripped += 1
     rescue StandardError => e
       failed += 1
-      puts "blob #{blob.id}: #{e.class} #{e.message}"
+      puts "blob #{blob.id}: #{e.class} #{e.message} (#{blob.content_type})"
     end
 
     puts "stripped #{stripped} files, #{failed} failed"
+    puts "The failed images and videos listed above still have their metadata." if failed.positive?
   end
 end
