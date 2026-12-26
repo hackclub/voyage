@@ -21,7 +21,7 @@ module Quests
       ),
       Task.new(
         key: "weekly_hours", name: "Track 5 hours on Hackatime", glyph: "⌛", coins: 1, target: 5,
-        count: ->(user, _times, days) { user.activity_days.where(on: days).sum(:seconds) / 3600 }
+        count: ->(user, _times, days) { tracked_seconds(user, on: days.first) / 3600 }
       ),
       Task.new(
         key: "weekly_cheer", name: "Like or follow 3 times", glyph: "♥", coins: 1, target: 3,
@@ -32,6 +32,10 @@ module Quests
     ].freeze
 
     def self.week_of(on) = on.to_date.beginning_of_week(:monday)
+
+    def self.tracked_seconds(user, on: user.today)
+      user.activity_days.where(on: week_of(on)..(week_of(on) + 6)).sum(:seconds)
+    end
 
     def self.resets_at(user, on: user.today) = (week_of(on) + 7).in_time_zone(user.time_zone_or_default)
 

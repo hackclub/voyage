@@ -1,4 +1,4 @@
-<div class="quests">
+<div class="quests" id="<%= ID %>">
   <div class="quests__head">
     <span class="inline-flex items-center gap-1">
       <h2 class="quests__title">Weekly quests</h2>
@@ -15,7 +15,10 @@
           <span class="min-w-0">
             <span class="quests__name"><%= task.name %></span>
             <% if !task.complete? && task.target > 1 %>
-              <span class="quests__progress block"><%= task.counted %> of <%= task.target %></span>
+              <span class="quests__progress block lg:whitespace-nowrap">
+                <%= tag.span(progress(task), class: "mr-2", aria: { live: ("polite" if hours?(task)) }) %>
+                <%= refresh_button if hours?(task) && @user.hackatime_connected? %>
+              </span>
             <% end %>
           </span>
           <span class="quests__rewards">
