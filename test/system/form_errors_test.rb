@@ -3,18 +3,18 @@
 require "application_system_test_case"
 
 class FormErrorsSystemTest < ApplicationSystemTestCase
-  test "a corrected justification that is too long stays in the field" do
+  test "a corrected field that is too long stays in the field" do
     reviewer, project, = returned_review
     sign_in_as reviewer
     visit review_project_path(project)
     typed = "Checked commit a1b2c3. " * 220
-    fill_in "Corrected justification", with: typed
+    fill_in "Technical features", with: typed
 
     click_button "Save"
 
-    assert_selector ".toast[role=alert]", text: "That justification is too long."
+    assert_selector ".toast[role=alert]", text: "Each field must be 5,000 characters or fewer."
     assert_current_path review_project_path(project)
-    assert_field "Corrected justification", with: typed
+    assert_field "Technical features", with: typed
     screenshot "form-errors/return-too-long"
   end
 
