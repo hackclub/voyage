@@ -6,6 +6,8 @@ module Fulfilment
     before_action :set_order, except: %i[index export mailing_export bulk_approve bulk_fulfil]
     before_action :refuse_own_order, except: %i[index export mailing_export bulk_approve bulk_fulfil show]
     before_action :require_admin_once_shipped, only: %i[refund reopen]
+    before_action :require_card_grant_admin, only: %i[send_card_grant confirm_card_grant]
+    before_action :refuse_unconfirmed_payment, only: %i[fulfil hold reject refund]
 
     BULK_LIMIT = 100
 
@@ -69,6 +71,8 @@ module Fulfilment
         redirect_to fulfilment_order_path(@order), notice: "Marked fulfilled."
       elsif @order.user.restriction_reason
         redirect_to fulfilment_order_path(@order), alert: "This order can't be fulfilled because the buyer is suspended or banned on Hackatime."
+      elsif !@order.fulfillable_by?(current_user)
+        redirect_to fulfilment_order_path(@order), alert: "Only an admin can fulfil a card grant by hand."
       else
         redirect_to fulfilment_order_path(@order), alert: "Only a waiting or approved order can be fulfilled."
       end
@@ -88,8 +92,20 @@ module Fulfilment
 
     def approve
       transition(@order.approve!(actor: current_user), "Approved.",
+                 admin_approval_alert ||
                  "Only a waiting or held order with a shipping address, from a verified, unrestricted buyer, " \
                  "can be approved.")
+    end
+
+    def send_card_grant
+      sent = @order.send_card_grant!(actor: current_user, unclear: params[:unclear] == "1")
+      transition(sent, "The card grant is queued to send to HCB.", "This card grant can't be sent now. Check its status.")
+    end
+
+    def confirm_card_grant
+      confirmed = @order.confirm_card_grant!(actor: current_user)
+      Notices.card_grant_sent(@order, topped_up: @order.card_grant_payout.amount_before_cents.present?) if confirmed
+      transition(confirmed, "Marked as sent.", "This card grant's status has already changed.")
     end
 
     def bulk_approve
@@ -105,7 +121,8 @@ module Fulfilment
       notice = "Approved #{approved} #{'order'.pluralize(approved)}."
       if skipped.positive?
         notice += " #{skipped} skipped: only waiting or held orders from verified, unrestricted buyers can be " \
-                  "approved, never your own, and held stickers need an address on file."
+                  "approved, never your own, and held stickers need an address on file. " \
+                  "Some card grants need an admin."
       end
       redirect_back_or_to fulfilment_root_path, notice: notice
     end
@@ -117,13 +134,18 @@ module Fulfilment
       orders = ShopOrder.where(id: ids).order(:id)
       orders = orders.where.not(user_id: current_user.id) unless current_user.super_admin?
       fulfilled = orders.count do |order|
-        done = order.with_lock { order.approved? && order.fulfil!(actor: current_user, note: order.external_note) }
+        done = order.with_lock do
+          order.approved? && !order.card_grant? && order.fulfil!(actor: current_user, note: order.external_note)
+        end
         announce_fulfilled(order) if done
         done
       end
       skipped = ids.size - fulfilled
       notice = "Fulfilled #{fulfilled} #{'order'.pluralize(fulfilled)}."
-      notice += " #{skipped} skipped: only approved orders can be fulfilled, and never your own." if skipped.positive?
+      if skipped.positive?
+        notice += " #{skipped} skipped: only approved orders can be fulfilled, and never your own."
+        notice += " Card grants can't be bulk fulfilled because HCB sends them automatically." if orders.any?(&:card_grant?)
+      end
       redirect_back_or_to fulfilment_root_path, notice: notice
     end
 
@@ -136,7 +158,7 @@ module Fulfilment
 
     def release
       transition(@order.release!(actor: current_user), "Released from hold.",
-                 "Only a held order with a shipping address can be released.")
+                 admin_approval_alert || "Only a held order with a shipping address can be released.")
     end
 
     def reject
@@ -227,6 +249,24 @@ module Fulfilment
       return unless @order.user_id == current_user.id && !current_user.super_admin?
 
       redirect_to fulfilment_order_path(@order), alert: "Another fulfiller has to handle your own order."
+    end
+
+    def admin_approval_alert
+      return if current_user.admin? || !(@order.on_hold? || @order.placed?)
+
+      "Only an admin can approve this card grant." if @order.needs_admin_approval?
+    end
+
+    def require_card_grant_admin
+      return if current_user.admin?
+
+      redirect_to fulfilment_order_path(@order), alert: "Only an admin can send a card grant again or mark it as sent."
+    end
+
+    def refuse_unconfirmed_payment
+      return unless @order.card_grant_payout&.unconfirmed?
+
+      redirect_to fulfilment_order_path(@order), alert: "HCB hasn't confirmed this order's payment yet."
     end
 
     # A shipped order that's refunded or reopened hands back coins for an item the buyer keeps.

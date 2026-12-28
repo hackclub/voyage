@@ -8,7 +8,8 @@ Rails.application.configure do
     Rails.application.config.lapse.base_url,
     Rails.application.config.lapse.site_url,
     "https://slack.com",
-    Rails.application.config.slack.workspace_url
+    Rails.application.config.slack.workspace_url,
+    Rails.application.config.hcb.base_url
   ].compact_blank
 
   config.content_security_policy do |policy|

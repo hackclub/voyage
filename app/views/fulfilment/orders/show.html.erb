@@ -143,7 +143,21 @@
           <% end %>
         <% end %>
 
-        <% if @order.fulfillable? %>
+        <% if @order.card_grant? && @order.approved? && current_user.admin? %>
+          <%= render "card_grant_panel", order: @order, payout: @order.card_grant_payout %>
+        <% end %>
+
+        <% needs_admin = !current_user.admin? && @order.needs_admin_approval? %>
+        <% if @order.placed? && !@order.fulfillable_by?(current_user) %>
+          <%= render Ui::PanelComponent.new(title: "Card grant", accent: :green, dense: true) do %>
+            <% if needs_admin %>
+              <p class="text-sm text-ink-700">Only an admin can approve this card grant.</p>
+            <% else %>
+              <%= render Ui::ButtonComponent.new(:secondary, size: :sm,
+                    href: approve_fulfilment_order_path(@order), method: :post, label: "Approve") %>
+            <% end %>
+          <% end %>
+        <% elsif @order.fulfillable? && @order.fulfillable_by?(current_user) %>
           <%= render Ui::PanelComponent.new(title: "Fulfil", accent: :green, dense: true) do %>
             <%= form_with model: @order, url: fulfil_fulfilment_order_path(@order), method: :post,
                   id: "fulfil_form", class: "space-y-2" do |f| %>
@@ -178,10 +192,14 @@
                 It's rejected if they're found ineligible.
               <% end %>
             </p>
-            <% if @order.on_hold? %>
+            <% if @order.on_hold? && needs_admin %>
+              <p class="mt-1 text-sm text-ink-700">Only an admin can approve this card grant.</p>
+            <% elsif @order.on_hold? %>
               <div class="mt-2 flex flex-wrap items-center gap-3">
-                <%= render Ui::ButtonComponent.new(:leaf, size: :sm,
-                      href: release_fulfilment_order_path(@order), method: :post, label: "Release") %>
+                <% unless @order.needs_admin_approval? %>
+                  <%= render Ui::ButtonComponent.new(:leaf, size: :sm,
+                        href: release_fulfilment_order_path(@order), method: :post, label: "Release") %>
+                <% end %>
                 <%= render Ui::ButtonComponent.new(:secondary, size: :sm,
                       href: approve_fulfilment_order_path(@order), method: :post, label: "Approve") %>
               </div>
@@ -260,6 +278,20 @@
             <% end %>
             <% list.with_row(label: "Quantity", value: @order.quantity) %>
             <% list.with_row(label: "Paid", value: @order.price_line) %>
+            <% if @order.card_grant? %>
+              <% payout = @order.card_grant_payout %>
+              <% list.with_row(label: "Card grant") do %>
+                <%= CardGrant.dollars(@order.card_grant_total_cents) %>
+                <% if payout&.card_grant&.url && payout.sent? %>
+                  <%= render Ui::ExternalLinkComponent.new(payout.card_grant.url, label: "HCB ↗") %>
+                <% elsif payout %>
+                  <%= render Ui::BadgeComponent.new(payout.status.humanize, tone: payout.failed? || payout.unclear? ? :red : :neutral) %>
+                <% end %>
+                <% if payout&.sent? && payout.error.present? %>
+                  <span class="font-semibold text-red-700"><%= payout.error %></span>
+                <% end %>
+              <% end %>
+            <% end %>
             <% if @order.option_values.any? %>
               <% list.with_row(label: "Options", value: @order.option_values.join(" · ")) %>
             <% end %>

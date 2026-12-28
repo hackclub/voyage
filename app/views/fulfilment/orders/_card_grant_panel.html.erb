@@ -1,0 +1,29 @@
+<%# locals: (order:, payout:) %>
+<%= render Ui::PanelComponent.new(title: "Card grant", accent: :plain, dense: true) do %>
+  <% if payout&.unclear? %>
+    <p class="text-sm text-ink-700">
+      HCB didn't confirm the payment. Check the grant on HCB, then choose "Mark as sent" or "Send again".
+    </p>
+  <% end %>
+  <% if payout&.error.present? %>
+    <p class="mt-1 text-sm font-semibold text-red-700"><%= payout.error %></p>
+  <% end %>
+  <% if payout&.pending? && payout.error.blank? || payout&.sending? %>
+    <p class="text-sm text-ink-700">Waiting for HCB.</p>
+  <% end %>
+
+  <% if payout&.unclear? %>
+    <div class="mt-2 flex flex-wrap items-center gap-3">
+      <%= render Ui::ButtonComponent.new(:leaf, size: :sm, method: :post, label: "Mark as sent",
+            href: confirm_card_grant_fulfilment_order_path(order)) %>
+      <%= render Ui::ButtonComponent.new(:secondary, size: :sm, method: :post, label: "Send again",
+            href: send_card_grant_fulfilment_order_path(order, unclear: 1),
+            form: { data: { turbo_confirm: "Send #{CardGrant.dollars(order.card_grant_total_cents)} again?" } }) %>
+    </div>
+  <% elsif order.card_grant_sendable? %>
+    <div class="mt-2">
+      <%= render Ui::ButtonComponent.new(:leaf, size: :sm, method: :post, label: payout ? "Send again" : "Send grant",
+            href: send_card_grant_fulfilment_order_path(order)) %>
+    </div>
+  <% end %>
+<% end %>

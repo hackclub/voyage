@@ -1,0 +1,9 @@
+grant = order.card_grant_payout.card_grant
+
+header "💳 Your card grant was topped up for order ##{order.id}"
+
+section "We added #{CardGrant.dollars(order.card_grant_payout.amount_cents)} to the " \
+        "\"#{slack_escape(order.item_name)}\" you already have. Your new order uses " \
+        "#{grant.url ? "<#{grant.url}|the same card>" : 'the same card'}. Please upload a receipt for each purchase. " \
+        "#{CardGrant::MISUSE}",
+        markdown: true

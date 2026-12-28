@@ -73,6 +73,20 @@
         <% list.with_row(label: "Featured", value: @item.featured? ? "Yes" : "No") %>
         <% list.with_row(label: "Gems",
               value: @item.gemmed? ? "#{pluralize(@item.gem_cost, 'gem')} on top of the coins" : "None") %>
+        <% if @item.card_grant? %>
+          <% list.with_row(label: "Card grant", value: CardGrant.dollars(@item.card_grant_cents)) %>
+          <% list.with_row(label: "Pre-authorization", value: @item.pre_authorization_required? ? "Required" : "No") %>
+          <% if @item.merchant_ids.size > 6 %>
+            <% list.with_row(label: "Merchant IDs") do %>
+              <details>
+                <summary class="cursor-pointer"><%= @item.merchant_ids.size %></summary>
+                <%= @item.merchant_ids.join(", ") %>
+              </details>
+            <% end %>
+          <% else %>
+            <% list.with_row(label: "Merchant IDs", value: @item.merchant_ids.join(", "), empty: "Any") %>
+          <% end %>
+        <% end %>
       <% end %>
     <% end %>
 

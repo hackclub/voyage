@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 class ShopOrder < ApplicationRecord
+  include CardGrantOrder
+
   enum :status, { placed: 0, fulfilled: 1, refunded: 2, awaiting_verification: 3, on_hold: 4,
                   rejected: 5, approved: 6, cancelled: 7 }, validate: true, default: :placed
 
@@ -193,6 +195,7 @@ class ShopOrder < ApplicationRecord
         end
       order.option_values = option_labels(item, option_value_ids)
       order.stock_taken = item.unlimited_stock? ? 0 : order.quantity
+      order.card_grant_cents = item.card_grant_cents if Hcb.enabled?
       order.save!
     end
 
@@ -263,6 +266,7 @@ class ShopOrder < ApplicationRecord
     with_lock do
       return false unless placed? || approved?
       return false if user.restriction_reason
+      return false unless fulfillable_by?(actor) && withdraw_card_grant_payout!
 
       update!(status: :fulfilled, fulfilled_by: actor, fulfilled_at: Time.current,
              external_note: note.presence)
@@ -279,12 +283,14 @@ class ShopOrder < ApplicationRecord
     with_lock do
       return false unless placed? || on_hold?
       return false if user.restriction_reason || !user.id_verified?
+      return false if needs_admin_approval? && !actor&.admin?
       return false if on_hold? && !take_address_on_file
 
       held_for_hackatime = on_hold? && hold_reason == NO_HACKATIME
       self.released_at ||= Time.current if on_hold? && placement_hold?
       update!(status: :approved, hold_reason: nil, approved_by: actor, approved_at: Time.current)
       AdminAction.record(actor: actor, target: self, action: "order.approved")
+      queue_card_grant_payout!
     end
     user.sync_hackatime_notice! if held_for_hackatime
     Notices.order_approved(self) if actor
@@ -295,6 +301,7 @@ class ShopOrder < ApplicationRecord
   def hold!(actor:, reason: nil, announce: true)
     with_lock do
       return false unless placed? || approved? || awaiting_verification?
+      return false unless withdraw_card_grant_payout!
 
       update!(status: :on_hold, held_by: actor, held_at: Time.current, hold_reason: reason)
       AdminAction.record(actor: actor, target: self, action: "order.held", changes: { "reason" => reason }.compact)
@@ -305,6 +312,7 @@ class ShopOrder < ApplicationRecord
 
   def release!(actor:, announce: true)
     unannounced = false
+    needs_admin = false
     with_lock do
       return false unless on_hold?
       unless take_address_on_file
@@ -312,12 +320,22 @@ class ShopOrder < ApplicationRecord
         update!(hold_reason: NO_ADDRESS, held_by: nil) unless hold_reason.in?([ NO_ADDRESS, NO_HACKATIME ])
         return false
       end
+      if card_grant? && (risks = card_grant_risks).any?
+        needs_admin = true
+        update!(hold_reason: risks.join(" "), held_by: nil)
+        next
+      end
 
       unannounced = hold_reason == NO_HACKATIME
       self.released_at ||= Time.current if placement_hold?
       update!(status: released_status, hold_reason: nil)
       AdminAction.record(actor: actor, target: self, action: "order.released")
     end
+    if needs_admin
+      Notices.card_grant_needs_approval(self) if saved_change_to_hold_reason? && !actor&.admin?
+      return false
+    end
+    ShopAutoApproveJob.perform_later(id) if card_grant? && placed?
     # A Hackatime hold skipped the order-placed message, so releasing it sends that instead.
     if unannounced
       user.sync_hackatime_notice!
@@ -357,7 +375,7 @@ class ShopOrder < ApplicationRecord
   def reject!(actor:, note: nil, keep_coins: false)
     held_for_hackatime = false
     with_lock do
-      return false unless status.in?(OPEN_STATUSES)
+      return false unless status.in?(OPEN_STATUSES) && withdraw_card_grant_payout!
 
       held_for_hackatime = on_hold? && hold_reason == NO_HACKATIME
       update!(status: :rejected, rejected_by: actor, rejected_at: Time.current, external_note: note.presence,
@@ -405,15 +423,19 @@ class ShopOrder < ApplicationRecord
   # bought by a verified buyer whose work has already passed one.
   # Locked so a fulfiller's decision made after the order was queued for review always stands.
   def auto_review!
-    with_lock do
+    outcome = with_lock do
       return unless placed?
 
-      if user.projects.integrity_failed.exists?
+      if card_grant?
+        review_card_grant!
+      elsif user.projects.integrity_failed.exists?
         hold!(actor: nil, reason: FAILED_INTEGRITY) && :on_hold
       elsif auto_approvable?
         approve!(actor: nil) && :approved
       end
     end
+    Notices.card_grant_needs_approval(self) if card_grant? && outcome == :on_hold
+    outcome
   end
 
   def auto_approvable?
@@ -456,7 +478,10 @@ class ShopOrder < ApplicationRecord
 
   # Idempotent by status (double-click refunds once); locked to prevent double-crediting stock.
   # The tutorial stickers are part of onboarding, so they can't be cancelled to get the coins back.
-  def cancellable? = status.in?(CANCELLABLE_STATUSES) && !shop_item&.tutorial_reward?
+  # A payout left on a waiting order means that HCB already paid it.
+  def cancellable?
+    status.in?(CANCELLABLE_STATUSES) && !shop_item&.tutorial_reward? && !(card_grant? && card_grant_payout)
+  end
 
   def cancel!
     with_lock do
@@ -478,7 +503,7 @@ class ShopOrder < ApplicationRecord
   def refund!(actor:, note: nil, internal_reason: nil)
     held_for_hackatime = false
     with_lock do
-      return false unless refundable?
+      return false unless refundable? && withdraw_card_grant_payout!
 
       held_for_hackatime = on_hold? && hold_reason == NO_HACKATIME
       shipped = fulfilled?
@@ -535,7 +560,7 @@ class ShopOrder < ApplicationRecord
 
   def released_status
     return :awaiting_verification unless user.id_verified?
-    return :approved if approved_at && !user.restriction_reason
+    return :approved if approved_at && !user.restriction_reason && !card_grant?
 
     :placed
   end

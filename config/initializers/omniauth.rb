@@ -3,6 +3,7 @@
 require Rails.root.join("lib/omniauth/strategies/hackatime")
 require Rails.root.join("lib/omniauth/strategies/lapse")
 require Rails.root.join("lib/omniauth/strategies/slack")
+require Rails.root.join("lib/omniauth/strategies/hcb")
 require Rails.root.join("lib/canonical_host")
 
 HACK_CLUB_OIDC_DEFAULT_SCOPES = %w[openid email verification_status].freeze
@@ -15,6 +16,7 @@ hca = Rails.application.config.hack_club_auth
 hackatime = Rails.application.config.hackatime
 lapse = Rails.application.config.lapse
 slack = Rails.application.config.slack
+hcb = Rails.application.config.hcb
 app_url = Rails.application.config.app_url
 
 # Must run before OmniAuth or sign-in fails as csrf_detected.
@@ -60,6 +62,12 @@ Rails.application.config.middleware.use OmniAuth::Builder do
            slack.client_id,
            slack.client_secret,
            redirect_uri: "#{app_url}/auth/slack/callback"
+
+  provider :hcb,
+           hcb.client_id,
+           hcb.client_secret,
+           client_options: { site: hcb.base_url },
+           redirect_uri: "#{app_url}/auth/hcb/callback"
 end
 
 # Request phase must be a POST with a CSRF token, stopping a third-party page from kicking a user through a login flow.

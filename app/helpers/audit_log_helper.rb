@@ -25,6 +25,8 @@ module AuditLogHelper
     "order.approved" => "Approved an order", "order.fulfilled" => "Fulfilled an order",
     "order.held" => "Held an order", "order.released" => "Released an order",
     "order.rejected" => "Rejected an order", "order.refunded" => "Refunded an order",
+    "order.card_grant_requeued" => "Sent a card grant again",
+    "order.card_grant_confirmed" => "Marked a card grant as sent", "hcb.connected" => "Connected HCB",
     "order.note_changed" => "Changed an order note",
     "order.buyer_note_changed" => "Updated the note to the buyer",
     "orders.exported" => "Downloaded orders as CSV",

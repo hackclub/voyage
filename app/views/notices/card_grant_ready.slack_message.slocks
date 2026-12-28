@@ -1,0 +1,13 @@
+grant = order.card_grant_payout.card_grant
+pre_authorization = grant.shop_item.pre_authorization_required?
+
+header "💳 Your card grant for order ##{order.id} #{pre_authorization ? "needs HCB's approval" : 'is ready'}"
+
+section "Howdy! We've set up your \"#{slack_escape(order.item_name)}\" for " \
+        "#{CardGrant.dollars(order.card_grant_payout.amount_cents)} on " \
+        "#{grant.url ? "<#{grant.url}|HCB>" : 'HCB'}, Hack Club's fiscal sponsorship platform. " \
+        "Sign in with #{slack_escape(grant.email)} to open it. " \
+        "Please upload a receipt for each purchase. #{CardGrant::MISUSE}",
+        markdown: true
+
+section CardGrant::PRE_AUTHORIZATION, markdown: true if pre_authorization

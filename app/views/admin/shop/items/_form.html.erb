@@ -52,6 +52,19 @@
     </div>
   <% end %>
 
+  <%= render Ui::PanelComponent.new(title: "Card grant", accent: :green) do %>
+    <div class="grid gap-5 sm:grid-cols-2">
+      <%= render Ui::FieldComponent.new(form: f, name: :card_grant_amount, label: "Amount (USD)",
+            inputmode: "decimal", hint: "Sent for each item ordered. If it's blank, staff send it by hand.") %>
+      <%= render Ui::FieldComponent.new(form: f, name: :merchant_ids_text, as: :text_area, rows: 3,
+            label: "Merchant IDs", hint: "One per line. The card only works at these merchants. " \
+                                         "Leave blank only if pre-authorization is required.") %>
+      <%= render Ui::FieldComponent.new(form: f, name: :pre_authorization_required, as: :check_box,
+            label: "Require pre-authorization",
+            hint: "The buyer sends HCB a product link and cart screenshots before the card works.") %>
+    </div>
+  <% end %>
+
   <%= render Ui::PanelComponent.new(title: "Regions", accent: :gold,
         subtitle: "Tick where it ships. The price is hours × #{ShopItem::COINS_PER_HOUR} coins, rounded down.") do %>
     <div class="space-y-3">

@@ -39,3 +39,6 @@ en:
         demo_url: "Demo URL"
       project/hackatime_links:
         hackatime_project_name: "Hackatime project"
+      shop_item:
+        card_grant_amount: "Amount"
+        merchant_ids_text: "Merchant IDs"

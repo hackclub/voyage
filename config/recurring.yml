@@ -15,6 +15,9 @@ production:
   sync_coding_days:
     class: CodingDaysSyncJob
     schedule: every hour at minute 40
+  sweep_card_grants:
+    class: CardGrantSweepJob
+    schedule: "*/10 * * * * UTC"
   sweep_win_back:
     class: WinBackSweepJob
     schedule: "0 16 * * * UTC"

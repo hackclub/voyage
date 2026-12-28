@@ -72,6 +72,10 @@ class SessionsController < ApplicationController
                          alert: "#{strategy.to_s.capitalize} wasn't connected. Try again."
     end
 
+    if current_user&.admin? && strategy.to_s == "hcb"
+      return redirect_to admin_config_path, alert: "Couldn't connect HCB. Try again."
+    end
+
     redirect_to root_path, alert: FAILURE_MESSAGES.fetch(reason.to_s, FAILURE_MESSAGES.default)
   end
 

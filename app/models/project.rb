@@ -155,6 +155,10 @@ class Project < ApplicationRecord
       .order(Arel.sql("latest_devlogs.at DESC NULLS LAST, completeness DESC, projects.created_at DESC, projects.id DESC"))
   }
 
+  # A reship clears integrity_trust_score, so the lowest one is kept separately.
+  before_save if: :integrity_trust_score_changed? do
+    self.lowest_trust_score = [ lowest_trust_score, integrity_trust_score ].compact.min
+  end
   before_save { @screenshot_replaced = persisted? && attachment_changes.key?("screenshot") }
   before_update :capture_link_names
 

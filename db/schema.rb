@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_010100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -234,6 +234,39 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_130000) do
     t.datetime "updated_at", null: false
     t.index ["region_id"], name: "index_campaigns_on_region_id", unique: true
     t.index ["reward_item_id"], name: "index_campaigns_on_reward_item_id"
+  end
+
+  create_table "card_grant_payouts", force: :cascade do |t|
+    t.bigint "shop_order_id", null: false
+    t.bigint "card_grant_id"
+    t.bigint "amount_cents", null: false
+    t.integer "status", default: 0, null: false
+    t.text "error"
+    t.string "claim_token"
+    t.datetime "claimed_at"
+    t.datetime "requested_at"
+    t.bigint "amount_before_cents"
+    t.datetime "sent_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["card_grant_id"], name: "index_card_grant_payouts_on_card_grant_id"
+    t.index ["card_grant_id"], name: "index_card_grant_payouts_unconfirmed", unique: true, where: "(status = ANY (ARRAY[1, 4]))"
+    t.index ["shop_order_id"], name: "index_card_grant_payouts_on_shop_order_id", unique: true
+    t.index ["status"], name: "index_card_grant_payouts_on_status"
+  end
+
+  create_table "card_grants", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "shop_item_id", null: false
+    t.string "hcb_id"
+    t.string "email", null: false
+    t.datetime "closed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["hcb_id"], name: "index_card_grants_on_hcb_id", unique: true
+    t.index ["shop_item_id"], name: "index_card_grants_on_shop_item_id"
+    t.index ["user_id", "shop_item_id"], name: "index_card_grants_open", unique: true, where: "(closed_at IS NULL)"
+    t.index ["user_id"], name: "index_card_grants_on_user_id"
   end
 
   create_table "circuit_invitations", force: :cascade do |t|
@@ -499,6 +532,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_130000) do
     t.index ["project_id"], name: "index_hackatime_links_on_project_id"
   end
 
+  create_table "hcb_connections", force: :cascade do |t|
+    t.text "access_token", null: false
+    t.text "refresh_token", null: false
+    t.datetime "expires_at", null: false
+    t.bigint "connected_by_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["connected_by_id"], name: "index_hcb_connections_on_connected_by_id"
+  end
+
   create_table "hour_reviews", force: :cascade do |t|
     t.boolean "ai_reduced", default: true, null: false
     t.integer "ai_seconds", default: 0, null: false
@@ -758,6 +801,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_130000) do
     t.integer "user_id", null: false
     t.integer "integrity_deflate_seconds"
     t.datetime "permanently_rejected_at"
+    t.integer "lowest_trust_score"
     t.index ["claimed_by_id"], name: "index_projects_on_claimed_by_id"
     t.index ["deleted_at", "status"], name: "index_projects_on_deleted_at_and_status"
     t.index ["fraud_project_id"], name: "index_projects_on_fraud_project_id", unique: true
@@ -992,6 +1036,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_130000) do
     t.integer "tier", default: 0, null: false
     t.boolean "tutorial_reward", default: false, null: false
     t.datetime "updated_at", null: false
+    t.integer "card_grant_cents"
+    t.string "merchant_ids", default: [], null: false, array: true
+    t.boolean "pre_authorization_required", default: false, null: false
     t.index ["deleted_at"], name: "index_shop_items_on_deleted_at", where: "(deleted_at IS NOT NULL)"
     t.index ["featured"], name: "index_shop_items_on_featured", where: "featured"
   end
@@ -1040,6 +1087,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_130000) do
     t.datetime "updated_at", null: false
     t.bigint "user_id", null: false
     t.text "user_note"
+    t.integer "card_grant_cents"
     t.index ["approved_by_id"], name: "index_shop_orders_on_approved_by_id"
     t.index ["fulfilled_by_id"], name: "index_shop_orders_on_fulfilled_by_id"
     t.index ["held_by_id"], name: "index_shop_orders_on_held_by_id"
@@ -1462,6 +1510,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_130000) do
   add_foreign_key "campaign_steps", "campaigns"
   add_foreign_key "campaign_steps", "shop_items", column: "prize_item_id"
   add_foreign_key "campaigns", "shop_items", column: "reward_item_id"
+  add_foreign_key "card_grant_payouts", "card_grants"
+  add_foreign_key "card_grant_payouts", "shop_orders"
+  add_foreign_key "card_grants", "shop_items"
+  add_foreign_key "card_grants", "users"
   add_foreign_key "circuit_invitations", "circuits"
   add_foreign_key "circuit_invitations", "users", column: "invitee_id"
   add_foreign_key "circuit_invitations", "users", column: "inviter_id"
@@ -1488,6 +1540,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_130000) do
   add_foreign_key "guestbook_stickers", "users"
   add_foreign_key "guestbook_stickers", "users", column: "placer_id"
   add_foreign_key "hackatime_links", "projects"
+  add_foreign_key "hcb_connections", "users", column: "connected_by_id"
   add_foreign_key "hour_reviews", "projects"
   add_foreign_key "hour_reviews", "users", column: "reviewer_id"
   add_foreign_key "lapse_classifications", "projects"

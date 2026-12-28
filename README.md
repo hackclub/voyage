@@ -36,6 +36,7 @@ real environment variables. Anything marked *credential* is read from
 | `HACKCLUB_SCOPES` | Extra OIDC scopes, added to `openid email verification_status`. Only after the app is registered for them. |
 | `HACKATIME_CLIENT_ID` / `_SECRET`, `HACKATIME_URL` | Hackatime OAuth app credentials (mark it confidential) and base URL. |
 | `LAPSE_CLIENT_ID` / `_SECRET`, `LAPSE_API_URL`, `LAPSE_URL` | Lapse OAuth app credentials (register at lapse.hackclub.com/developer/apps with the callback `APP_URL/auth/lapse/callback`), the API base and the site the links point at. Without them the connect buttons say Lapse is not configured. |
+| `HCB_CLIENT_ID` / `_SECRET`, `HCB_URL`, `HCB_ORGANIZATION` | HCB OAuth app credentials (HCB staff register it with the callback `APP_URL/auth/hcb/callback` and the scopes `restricted card_grants:read card_grants:write`), the base URL, and the organization that pays card grants (defaults to `ysws-voyage`). An admin then connects a manager's account on `/admin/config`. Card grants also need the `hcb_card_grants` Flipper flag. |
 | `SLACK_BOT_TOKEN` | *credential.* Bot token for DMs and profile lookup. `SLACK_DISABLED=1` runs without one. |
 | `AIRTABLE_PAT`, `AIRTABLE_BASE_ID` | *credential (PAT).* One token and base for the participant/shop-transactions export. |
 | `AIRTABLE_YSWS_BASE_ID` | The programme's separate YSWS submission base. |

@@ -14,8 +14,9 @@ class UserDataExport
   DEVLOG_FIELDS = %w[id project_id body link status covered_seconds created_at edited_at].freeze
   LEDGER_FIELDS = %w[id kind reason coins gems xp source_type source_id created_at].freeze
   ORDER_FIELDS = %w[id item_name quantity option_values status unit_coins total_coins unit_gems total_gems
-                    region shipping_name shipping_address user_note external_note
+                    card_grant_cents region shipping_name shipping_address user_note external_note
                     approved_at fulfilled_at rejected_at refunded_at created_at].freeze
+  CARD_GRANT_FIELDS = %w[shop_item_id hcb_id email created_at closed_at].freeze
   COMMENT_FIELDS = %w[id body created_at].freeze
   BADGE_FIELDS = %w[key pinned_at created_at].freeze
   STICKER_FIELDS = %w[key created_at].freeze
@@ -59,6 +60,7 @@ class UserDataExport
                                 %w[project_event_id body created_at]),
       coin_history: rows(user.ledger_entries.order(:id), LEDGER_FIELDS),
       shop_orders: rows(user.shop_orders.order(:id), ORDER_FIELDS),
+      card_grants: rows(CardGrant.where(user: user).order(:id), CARD_GRANT_FIELDS),
       devlog_comments: rows(user.authored_devlog_comments.order(:id), COMMENT_FIELDS + %w[devlog_id]),
       review_comments: rows(user.authored_review_comments.order(:id), COMMENT_FIELDS + %w[project_event_id]),
       profile_notes_written: rows(user.authored_profile_comments.order(:id), COMMENT_FIELDS + %w[user_id]),

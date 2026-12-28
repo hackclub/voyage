@@ -77,6 +77,20 @@
     <% end %>
   <% end %>
 
+  <% hcb = HcbConnection.current %>
+  <%= render Ui::PanelComponent.new(
+        title: "HCB",
+        subtitle: hcb ? "Connected by #{hcb.connected_by.display_name}" : "HCB isn't connected.",
+        tone: hcb ? :success : :warning) do %>
+    <% if Hcb.configured? %>
+      <%= render Ui::ButtonComponent.new(:secondary, href: auth_request_path(provider: :hcb), method: :post,
+            label: hcb ? "Reconnect" : "Connect", form: { data: { turbo: false } }) %>
+      <p class="mt-4 text-xs text-ink-500">The HCB account must be a manager of <%= Hcb.config.organization %>.</p>
+    <% else %>
+      <p class="text-sm text-ink-700">Set HCB_CLIENT_ID and HCB_CLIENT_SECRET first.</p>
+    <% end %>
+  <% end %>
+
   <% weather = MapWeather.current %>
   <%= render Ui::PanelComponent.new(
         title: "Map weather", accent: :sky,

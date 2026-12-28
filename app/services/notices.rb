@@ -246,6 +246,47 @@ module Notices
                      path: routes.shop_order_path(order), link_label: "View order", order: order)
     end
 
+    def card_grant_sent(order, topped_up:)
+      template, title =
+        if topped_up then [ :card_grant_topped_up, "We added money to your \"#{order.item_name}\"" ]
+        else [ :card_grant_ready, "We've set up your \"#{order.item_name}\"" ]
+        end
+      bell(order.user, :delivery, order, title, nil, routes.shop_order_path(order))
+      Notice.deliver(user: order.user, category: :shop, template: template,
+                     path: routes.shop_order_path(order), link_label: "View order", order: order)
+    end
+
+    def card_grant_needs_approval(order)
+      card_grant_admins(order, "Card grant order ##{order.id} needs an admin's approval", order.hold_reason)
+    end
+
+    def card_grant_not_sent(order, error)
+      card_grant_admins(order, "The card grant for order ##{order.id} wasn't sent", error)
+    end
+
+    def card_grant_unclear(order, error)
+      card_grant_admins(order, "We can't tell whether HCB paid order ##{order.id}", error)
+    end
+
+    def card_grant_not_locked(order, error)
+      card_grant_admins(order, "The card grant for order ##{order.id} is missing a spending limit", error)
+    end
+
+    # Sent once for all waiting payouts, then daily while they wait.
+    def card_grants_waiting(oldest)
+      title = "Card grants have been waiting over an hour"
+      return if Notification.exists?(title: title, created_at: [ oldest.created_at, 1.day.ago ].max..)
+
+      card_grant_admins(oldest.shop_order, title, oldest.error)
+    end
+
+    def hcb_disconnected
+      User.admins.in_good_standing.find_each do |admin|
+        bell(admin, :delivery, nil, "HCB isn't connected", "Card grants wait until an admin reconnects it.",
+             routes.admin_config_path)
+      end
+    end
+
     def campaign_step(enrollment, step, next_step:, fork: false, extra: [])
       campaign = enrollment.campaign
 
@@ -372,6 +413,12 @@ module Notices
     def bell(user, kind, subject, title, body, path)
       Notification.record!(user: user, kind: kind, subject: subject, title: title,
                            body: body.to_s.truncate(280).presence, path: path)
+    end
+
+    def card_grant_admins(order, title, body)
+      User.admins.in_good_standing.find_each do |admin|
+        bell(admin, :delivery, order, title, body, routes.fulfilment_order_path(order))
+      end
     end
 
     def order_state(order, template, title)

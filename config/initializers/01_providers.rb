@@ -76,6 +76,14 @@ Rails.application.config.slack.client_secret = ENV["SLACK_CLIENT_SECRET"].presen
 Rails.application.config.slack.workspace_url =
   ENV.fetch("SLACK_WORKSPACE_URL", "https://hackclub.slack.com").chomp("/")
 
+# HCB staff register the OAuth app; an admin then connects the account that pays card grants on /admin/config.
+Rails.application.config.hcb = ActiveSupport::OrderedOptions.new
+Rails.application.config.hcb.client_id = (ENV["HCB_CLIENT_ID"].presence unless Rails.env.test?)
+Rails.application.config.hcb.client_secret = (ENV["HCB_CLIENT_SECRET"].presence unless Rails.env.test?)
+Rails.application.config.hcb.base_url =
+  (Rails.env.test? ? nil : ENV["HCB_URL"]).presence&.chomp("/") || "https://hcb.hackclub.com"
+Rails.application.config.hcb.organization = ENV.fetch("HCB_ORGANIZATION", "ysws-voyage")
+
 Rails.application.config.airtable = ActiveSupport::OrderedOptions.new
 Rails.application.config.airtable.base_url =
   ENV.fetch("AIRTABLE_API_URL", "https://api.airtable.com").chomp("/")

@@ -11,11 +11,12 @@ Rails.application.routes.draw do
   post "/rails/active_storage/direct_uploads", to: ->(_env) { [ 404, {}, [] ] }
 
   post "/auth/:provider", to: "sessions#passthru", as: :auth_request,
-       constraints: { provider: /hack_club|hackatime|lapse|slack/ }
+       constraints: { provider: /hack_club|hackatime|lapse|slack|hcb/ }
   match "/auth/hack_club/callback", to: "sessions#create", via: [ :get, :post ]
   match "/auth/hackatime/callback", to: "hackatime_connections#create", via: [ :get, :post ]
   match "/auth/lapse/callback", to: "lapse_connections#create", via: [ :get, :post ]
   match "/auth/slack/callback", to: "slack_connections#create", via: [ :get, :post ]
+  match "/auth/hcb/callback", to: "admin/hcb_connections#create", via: [ :get, :post ]
   delete "/slack", to: "slack_connections#destroy", as: :slack_connection
   match "/auth/failure", to: "sessions#failure", via: [ :get, :post ]
   delete "/sign_out", to: "sessions#destroy", as: :sign_out
@@ -269,6 +270,8 @@ Rails.application.routes.draw do
         post :hold
         post :release
         post :reject
+        post :send_card_grant
+        post :confirm_card_grant
       end
     end
   end

@@ -43,6 +43,8 @@ class OrderProgressComponent < Ui::BaseComponent
   end
 
   def explanation
+    return "We sent this through HCB." if order.fulfilled? && order.card_grant? && order.card_grant_payout&.sent?
+
     text = EXPLANATIONS.fetch(order.status)
     return text unless order.rejected? && order.external_note.present?
 

@@ -85,6 +85,12 @@ class ShopItem < ApplicationRecord
                            size_message: "must be smaller than %{mb}MB"
   validate :image_url_must_be_local
 
+  MERCHANT_ID_FORMAT = /\A[A-Za-z0-9]{1,30}\z/
+
+  validate :card_grant_must_be_complete, if: -> {
+    card_grant_cents_changed? || merchant_ids_changed? || pre_authorization_required_changed? || @card_grant_amount_invalid
+  }
+
   def kind_label = KIND_LABELS.fetch(kind, kind.to_s.humanize)
 
   UNPICTURED = "/shop/no-image.webp"
@@ -219,7 +225,33 @@ class ShopItem < ApplicationRecord
 
   def tracked_changes = saved_changes.slice(:name, :tier, :kind, :description, :image_url,
                                             :stock, :status, :featured, :gem_cost,
-                                            :fulfilment_instructions)
+                                            :fulfilment_instructions, :card_grant_cents, :merchant_ids,
+                                            :pre_authorization_required)
+
+  def card_grant? = card_grant_cents.present?
+
+  # With neither, HCB lets the card be spent anywhere.
+  def card_grant_restricted? = merchant_ids.any? || pre_authorization_required?
+
+  # Dollars as typed on the item form.
+  def card_grant_amount
+    return @card_grant_amount if defined?(@card_grant_amount)
+
+    format("%.2f", card_grant_cents / 100r) if card_grant_cents
+  end
+
+  def card_grant_amount=(text)
+    @card_grant_amount = text.to_s.strip.delete_prefix("$").delete(",")
+    cents = BigDecimal(@card_grant_amount, exception: false)&.*(100)
+    @card_grant_amount_invalid = @card_grant_amount.present? && !(cents&.finite? && cents.frac.zero?)
+    self.card_grant_cents = (cents.to_i if cents && !@card_grant_amount_invalid)
+  end
+
+  def merchant_ids_text = merchant_ids.join("\n")
+
+  def merchant_ids_text=(text)
+    self.merchant_ids = text.to_s.split(/[\s,]+/).compact_blank.uniq
+  end
 
   # Rendered markdown flattened to text, cached per version since every card on the shop page shows it.
   def blurb
@@ -231,6 +263,23 @@ class ShopItem < ApplicationRecord
   end
 
   private
+
+  def card_grant_must_be_complete
+    if @card_grant_amount_invalid
+      errors.add(:card_grant_amount, "must be in dollars and cents, like 25.00")
+    elsif card_grant? && !card_grant_cents.between?(1, CardGrant::MAX_CENTS)
+      errors.add(:card_grant_amount, "must be more than $0 and at most #{CardGrant.dollars(CardGrant::MAX_CENTS)}")
+    elsif card_grant? && !card_grant_restricted?
+      errors.add(:merchant_ids_text, "can't be blank unless pre-authorization is on.")
+    elsif merchant_ids.any? && !card_grant?
+      errors.add(:card_grant_amount, "can't be blank while there are merchant IDs.")
+    elsif pre_authorization_required? && !card_grant?
+      errors.add(:card_grant_amount, "can't be blank while pre-authorization is on.")
+    end
+    if (invalid = merchant_ids.find { !it.match?(MERCHANT_ID_FORMAT) })
+      errors.add(:merchant_ids_text, "can't include #{invalid.truncate(40)}. It isn't a valid merchant ID.")
+    end
+  end
 
   # Same-origin path only; a scheme or leading `//` means another host, blocked by CSP.
   def local_image_url?
