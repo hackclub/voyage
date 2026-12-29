@@ -18,6 +18,15 @@ class FirstProjectTest < ActionDispatch::IntegrationTest
 
   SWAPPED = [ ".hackatime-connect", ".hackatime-list" ].freeze
 
+  test "the project form explains the repository and playable links" do
+    get new_project_path(idea: "yes")
+
+    assert_response :success
+    assert_select "#project_repo_url_hint", text: /source code on GitHub/
+    assert_select "#project_demo_url_hint", text: /live demo.*release download.*video/
+    assert_select "input#project_demo_url[aria-describedby=?]", "project_demo_url_hint"
+  end
+
   test "the first form is walked round, and every step points at something real" do
     get new_project_path(idea: "yes")
 
