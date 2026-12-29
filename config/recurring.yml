@@ -35,6 +35,9 @@ production:
   retry_slack_joins:
     class: SlackJoinRetryJob
     schedule: "30 5 * * * UTC"
+  grant_slack_drop_allowance:
+    class: SlackDropAllowanceJob
+    schedule: "5 0 * * * UTC"
   prune_map_chat_messages:
     class: PruneMapChatMessagesJob
     schedule: "0 4 * * * UTC"

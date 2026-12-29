@@ -9,8 +9,12 @@ class Setting < ApplicationRecord
   validates :circuit_threshold_seconds, numericality: { greater_than: 0, only_integer: true }
   validates :map_weather, inclusion: { in: MapWeather::KINDS.map(&:key) }, allow_nil: true
   validates :launch_stage, inclusion: { in: LAUNCH_STAGES.keys }
+  validates :slack_drop_daily_allowance, numericality: {
+    greater_than_or_equal_to: 0, less_than_or_equal_to: 1_000_000, only_integer: true
+  }
 
   normalizes :map_weather, with: ->(value) { value.presence }
+  normalizes :slack_drop_daily_allowance, with: ->(value) { value.to_i }
 
   after_save -> { Rainbow.create! }, if: -> { saved_change_to_map_weather?(to: "rainbow") }
   after_commit :broadcast_map_weather, if: :saved_change_to_map_weather?

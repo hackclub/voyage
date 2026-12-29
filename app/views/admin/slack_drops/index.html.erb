@@ -8,9 +8,9 @@
   <%= render Ui::StatComponent.new(label: "Claimed", value: @claimed, tone: :green,
         hint: "#{@total - @claimed} unclaimed") %>
   <%= render Ui::StatComponent.new(label: "Coins paid", value: @coins_paid) %>
-  <%= render Ui::StatComponent.new(label: "Next message drop",
-        value: "#{@setting.slack_messages_since_drop} of #{@setting.slack_messages_until_drop}",
-        tone: :neutral, hint: "messages counted") %>
+  <%= render Ui::StatComponent.new(label: "Bot activity",
+        value: "#{@behavior.level_for(@setting).to_s.titleize} (#{@behavior.score_for(@setting)})",
+        tone: :neutral, hint: "#{@drops_today} / #{@behavior.daily_limit} drops today") %>
 </div>
 
 <div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)]">
@@ -81,6 +81,54 @@
   </div>
 
   <div class="space-y-6">
+    <%= render Ui::PanelComponent.new(title: "Behavior", accent: :sky) do %>
+      <dl class="mb-4 space-y-1 text-sm">
+        <div><dt class="inline font-medium">Last signal</dt> <dd class="inline text-ink-500"><%= @setting.slack_drop_last_signal_at ? "#{time_ago_in_words(@setting.slack_drop_last_signal_at)} ago" : "never" %></dd></div>
+        <div><dt class="inline font-medium">Last drop</dt> <dd class="inline text-ink-500"><%= @setting.slack_drop_last_drop_at ? "#{time_ago_in_words(@setting.slack_drop_last_drop_at)} ago" : "never" %></dd></div>
+        <div><dt class="inline font-medium">Daily remaining</dt> <dd class="inline text-ink-500"><%= @behavior.daily_remaining(@setting) %></dd></div>
+      </dl>
+      <%= form_with url: behavior_admin_slack_drops_path, method: :patch, scope: :setting, class: "space-y-2" do |f| %>
+        <label class="flex items-center gap-2 text-sm font-semibold">
+          <%= f.check_box :slack_drop_chatter_enabled, class: "tick" %> Chatter
+        </label>
+        <label class="flex items-center gap-2 text-sm font-semibold">
+          <%= f.check_box :slack_drop_reactions_enabled, class: "tick" %> Reactions
+        </label>
+        <label class="flex items-center gap-2 text-sm font-semibold">
+          <%= f.check_box :slack_drop_status_enabled, class: "tick" %> Status / typing signal
+        </label>
+        <%= render Ui::ButtonComponent.new(:secondary, size: :sm, type: :submit, label: "Save behavior") %>
+      <% end %>
+    <% end %>
+
+    <%= render Ui::PanelComponent.new(title: "Drops budget", accent: :gold) do %>
+      <dl class="mb-4 space-y-1 text-sm">
+        <div><dt class="inline font-medium">Balance</dt> <dd class="inline text-ink-500"><%= pluralize(Slack::DropBudget.balance(@setting), "coin") %></dd></div>
+        <div><dt class="inline font-medium">Total donated</dt> <dd class="inline text-ink-500"><%= pluralize(@setting.slack_drop_total_donated.to_i, "coin") %></dd></div>
+        <div><dt class="inline font-medium">Daily allowance</dt> <dd class="inline text-ink-500"><%= pluralize(@setting.slack_drop_daily_allowance.to_i, "coin") %></dd></div>
+      </dl>
+      <%= form_with url: behavior_admin_slack_drops_path, method: :patch, scope: :setting, class: "space-y-2" do |f| %>
+        <label class="flex items-center gap-2 text-sm font-semibold">
+          <%= f.check_box :slack_drop_donations_enabled, class: "tick" %> Accept donations
+        </label>
+        <p class="text-xs text-ink-500">Orders of shop items marked as funding Slack drops add their coin price to the budget.</p>
+        <label class="flex items-center gap-2 text-sm font-semibold">
+          <%= f.check_box :slack_drop_budget_enabled, class: "tick" %> Require budget for drops
+        </label>
+        <p class="text-xs text-ink-500">When on, a drop only posts if the budget can cover its coins.</p>
+        <%= render Ui::FieldComponent.new(form: f, name: :slack_drop_daily_allowance, as: :number_field, min: 0,
+              max: 1_000_000, label: "Daily allowance",
+              hint: "Coins added to the budget automatically once each day. 0 turns it off.") %>
+        <%= render Ui::ButtonComponent.new(:secondary, size: :sm, type: :submit, label: "Save budget") %>
+      <% end %>
+      <%= form_with url: budget_admin_slack_drops_path, class: "mt-4 space-y-2" do |f| %>
+        <%= render Ui::FieldComponent.new(form: f, name: :coins, as: :number_field, min: 1,
+              max: 1_000_000, required: true, label: "Add coins now",
+              hint: "Top up the bot's budget immediately.") %>
+        <%= render Ui::ButtonComponent.new(:secondary, size: :sm, type: :submit, label: "Add to budget") %>
+      <% end %>
+    <% end %>
+
     <%= render Ui::PanelComponent.new(title: "Huddles running", accent: :grape) do %>
       <% if @active_huddles.any? %>
         <ul class="space-y-2 text-sm">

@@ -194,6 +194,7 @@ class ShopOrder < ApplicationRecord
       order.option_values = option_labels(item, option_value_ids)
       order.stock_taken = item.unlimited_stock? ? 0 : order.quantity
       order.save!
+      order.credit_slack_drop_funding!
     end
 
     order
@@ -363,6 +364,7 @@ class ShopOrder < ApplicationRecord
       update!(status: :rejected, rejected_by: actor, rejected_at: Time.current, external_note: note.presence,
               coins_kept: keep_coins)
       return_stock!
+      debit_slack_drop_funding!(coins_kept: keep_coins)
       AdminAction.record(actor: actor, target: self, action: "order.rejected",
                          changes: (keep_coins ? { "coins_kept" => true } : {}))
     end
@@ -465,6 +467,7 @@ class ShopOrder < ApplicationRecord
       update!(status: :cancelled, cancelled_at: Time.current)
       return_stock!
       release_reward_claims!
+      debit_slack_drop_funding!
     end
     true
   end
@@ -484,6 +487,7 @@ class ShopOrder < ApplicationRecord
       shipped = fulfilled?
       update!(status: :refunded, refunded_by: actor, refunded_at: Time.current, external_note: note.presence)
       return_stock! unless shipped
+      debit_slack_drop_funding!
       AdminAction.record(actor: actor, target: self, action: "order.refunded",
                          changes: { "internal_reason" => internal_reason.presence,
                                     "reason" => (note.presence if shipped), "was_fulfilled" => (true if shipped) }.compact)
@@ -512,6 +516,23 @@ class ShopOrder < ApplicationRecord
 
   def refund_internal_reason
     AdminAction.where(target: self, action: "order.refunded").order(:id).last&.details&.dig("internal_reason")
+  end
+
+  def slack_drop_funding?
+    shop_item&.slack_drop_funding?
+  end
+
+  def credit_slack_drop_funding!
+    return 0 unless slack_drop_funding?
+    return 0 unless status.in?(%w[placed approved fulfilled awaiting_verification on_hold])
+
+    Slack::DropBudget.credit!(coins: total_coins, source: self)
+  end
+
+  def debit_slack_drop_funding!(coins_kept: false)
+    return 0 if coins_kept || slack_drop_funded_coins.to_i <= 0
+
+    Slack::DropBudget.debit!(coins: total_coins, source: self)
   end
 
   private

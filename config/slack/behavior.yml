@@ -1,0 +1,111 @@
+# Slack drop bot behavior. Values are safe defaults; tune in deploys.
+enabled: true
+
+chatter:
+  enabled: true
+  chance_quiet: 0.02
+  chance_warming: 0.08
+  chance_active: 0.22
+  cooldown_seconds: 180
+  min_gap_after_drop_seconds: 90
+  huddle_bonus: 0.05
+  categories: ["ambient", "tease", "hype"]
+
+reactions:
+  enabled: true
+  chance_quiet: 0.0
+  chance_warming: 0.08
+  chance_active: 0.2
+  cooldown_seconds: 45
+  # emoji names (no colons)
+  begging: ["eyes", "coin", "please"]
+  hype: ["fire", "eyes", "tada"]
+  status_question: ["eyes", "thinking_face"]
+
+status:
+  enabled: true
+  chance_quiet: 0.15
+  chance_warming: 0.35
+  chance_active: 0.7
+  # Closest Slack has to a typing indicator for a bot message.
+  delay_seconds_min: 1
+  delay_seconds_max: 4
+  text: "is counting coins..."
+
+drops:
+  enabled: true
+  daily_limit: 24
+  base_chance: 0.01
+  chat_chance_per_signal: 0.01
+  bot_activity_chance_per_signal: 0.04
+  max_chance: 0.35
+  cooldown_seconds: 180
+  # don't drop when an unclaimed drop is newer than this
+  unclaimed_block_seconds: 120
+  # a due huddle timer drops whenever budget and daily limits allow
+  huddle_chance: 1.0
+
+broke_chatter:
+  enabled: true
+  chance_quiet: 0.25
+  chance_warming: 0.5
+  chance_active: 0.8
+
+low_balance_chatter:
+  enabled: true
+  threshold_coins: 10
+  chance_quiet: 0.15
+  chance_warming: 0.35
+  chance_active: 0.6
+
+high_hype:
+  score: 40
+
+high_hype_chatter:
+  enabled: true
+  chance_quiet: 0.25
+  chance_warming: 0.45
+  chance_active: 0.8
+
+greetings:
+  enabled: true
+  chance: 0.35
+
+status_replies:
+  enabled: true
+  chance: 0.6
+
+lore:
+  enabled: true
+  chance_quiet: 0.005
+  chance_warming: 0.02
+  chance_active: 0.05
+
+huddle_chatter:
+  enabled: true
+  chance_quiet: 0.1
+  chance_warming: 0.25
+  chance_active: 0.5
+
+activity:
+  decay_seconds: 600
+  # score added per signal
+  message_points: 1
+  unique_user_points: 2
+  begging_points: 2
+  hype_points: 1
+  bot_action_points: 2
+  # thresholds
+  warming_score: 8
+  active_score: 20
+  max_score: 60
+
+patterns:
+  begging:
+    - '\b(coins?|drop|gib|pls+|please+|beg+|spare|handout|penn(y|ies)|money)\b'
+    - '\b(gimme|give me|i need|want coins?)\b'
+  hype:
+    - '\b(pog+|lets? go+|lfg|yoo+|nice|fire|hype|wo+|omg)\b'
+  status_question:
+    - '\b(when|where|any|next)\b.*\b(drop|coins?)\b'
+    - '\b(drop|coins?)\b.*\b(when|soon|today)\b'

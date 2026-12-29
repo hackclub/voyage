@@ -5,4 +5,4 @@ context [
                              "🪙 #{SlackDrop::TAGLINES.sample}")
 ]
 
-actions [ button("Claim #{drop.coins} coins", SlackDrop::CLAIM_ACTION, value: drop.id.to_s, style: "primary") ]
+actions(buttons.map { |b| button(b[:label], b[:action_id], value: b[:value], style: b[:style]) })

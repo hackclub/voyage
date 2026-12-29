@@ -41,3 +41,103 @@ claimed:
   - "Nice reflexes, %{user}! %{coins} coins added to your purse."
   - "%{user} claims the prize! Don't spend all %{coins} coins in one place."
   - "And the %{coins} coins go to... %{user}! Well done."
+
+# Buttons shown alongside the real claim button. Only the real one pays out.
+decoy_buttons:
+  - "Don't click"
+  - "Also claim %{coins} coins"
+  - "Free bugs"
+  - "Not this one"
+  - "Trap button"
+  - "This one???"
+  - "Steal %{coins} coins"
+  - "Definitely real"
+  - "Press for nothing"
+
+decoy_pressed:
+  - "Bold choice. Wrong one."
+  - "That button does absolutely nothing. Respect."
+  - "Nope. Try reading next time."
+  - "interesting strategy. it didn't work."
+  - "you clicked the silly one."
+
+# Shown briefly before a channel drop when the bot mimics typing.
+drop_typing:
+  - "Cecil is counting coins..."
+  - "Hold on, I dropped something behind the seats..."
+  - "Wait, one of these pockets is jingling."
+  - "Give me a second, I think I found some."
+
+# Prewritten chatter. Picked by context; not tied to a real drop.
+chatter_greeting:
+  - "oh hey %{user}, good to see you in here."
+  - "welcome in, %{user}. mind the loose coins."
+  - "%{user} just walked in. keep an eye on the conductor."
+  - "hey %{user}! the seats are all yours."
+
+chatter_status:
+  - "a drop? i couldn't possibly say. maybe keep talking."
+  - "sooner than you think, later than you hope."
+  - "i'm checking my pockets. no promises."
+  - "the schedule is a secret. even to me."
+  - "when the channel feels lively, things tend to happen."
+
+chatter_lore:
+  - "the island's fog is rolling in over the platform."
+  - "a distant train whistle echoes through the valley."
+  - "the villagers are trading stories by the noticeboard."
+  - "somewhere in the carriages, a lantern flickers on."
+  - "the tide is low tonight. good for finding things."
+
+chatter_huddle:
+  - "you all still awake in there? good."
+  - "i can hear someone typing. keep going."
+  - "the train carriage is getting cozy."
+  - "don't mind me, just listening in."
+
+chatter_broke:
+  - "i'm out of coins. someone's going to have to donate or poke an admin."
+  - "my pockets are empty. no drops until the budget gets topped up."
+  - "i counted twice. zero coins. can't drop what i don't have."
+  - "running on empty here. ask an admin to add to the coin jar."
+  - "the coin jar is empty. i'll keep watching the channel anyway."
+
+chatter_low_coins:
+  - "i'm running low on coins. better make these drops count."
+  - "only a few coins left in my pocket. keep the channel lively."
+  - "the coin jar is looking light. i'll stretch what's left."
+  - "i can feel the bottom of the coin bag."
+  - "low on coins. don't tell the conductor."
+
+chatter_hype_high:
+  - "okay this channel is on fire right now."
+  - "the energy in here is unreal. i'm taking notes."
+  - "i haven't seen a channel this alive in ages."
+  - "this is the kind of hype that makes me want to drop something."
+  - "okay, okay, i'm paying attention. this is good."
+
+chatter_begging:
+  - "i can hear you shaking the coin jar from here."
+  - "no coins right now. but i'm watching."
+  - "the more you beg the more i consider it. maybe."
+  - "please is a nice word. still no promises."
+  - "i'm not a vending machine. mostly."
+
+chatter_tease:
+  - "my pockets feel suspiciously heavy today."
+  - "someone should probably pay attention to this channel."
+  - "hmm."
+  - "interesting energy in here."
+  - "i was *going* to do something. forgot what."
+
+chatter_hype:
+  - "ok this channel is kind of alive rn."
+  - "good vibes. suspiciously good vibes."
+  - "i love when people are actually here."
+  - "keep talking. i'm taking notes. coin-shaped notes."
+
+chatter_ambient:
+  - "just doing conductor things."
+  - "checking the tracks. all normal. probably."
+  - "don't mind me."
+  - "counting coins is hard when they keep moving."

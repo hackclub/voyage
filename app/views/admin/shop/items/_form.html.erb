@@ -46,6 +46,9 @@
       <%= render Ui::FieldComponent.new(form: f, name: :tutorial_reward, as: :check_box,
             label: "Tutorial reward",
             hint: "Priced at the tutorial payout, one per person. Only listed for someone who just finished the tutorial.") %>
+      <%= render Ui::FieldComponent.new(form: f, name: :funds_slack_drops, as: :check_box,
+            label: "Funds Slack coin drops",
+            hint: "Orders of this item add their coin total to the Slack drop budget. Cancellations and refunds take it back.") %>
       <%= render Ui::FieldComponent.new(form: f, name: :fulfilment_instructions, as: :text_area,
             rows: 4, label: "Fulfilment instructions",
             note: "staff only") %>

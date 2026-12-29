@@ -20,7 +20,13 @@ class SlackHuddleDropJob < SlackApiJob
     end
     return if huddle.ended?
 
-    SlackDrop.drop_in_huddle!(huddle) if huddle.drop_eligible?
+    behavior = Slack::DropBehavior.new
+    action = behavior.record_huddle!(huddle, eligible: huddle.drop_eligible?)
+    result = Slack::ActionDispatch.dispatch(
+      action, channel: huddle.channel_id, thread_ts: huddle.thread_ts, huddle: huddle,
+              rng_parts: [ :huddle, huddle.id, Time.current.to_f ]
+    )
+    behavior.confirm_dispatch!(action, result)
     huddle.schedule_drop
   end
 end

@@ -334,7 +334,12 @@ Rails.application.routes.draw do
         post :allow_reships
       end
     end
-    resources :slack_drops, only: [ :index ]
+    resources :slack_drops, only: [ :index ] do
+      collection do
+        patch :behavior, action: :update_behavior
+        post :budget, action: :add_budget
+      end
+    end
     resources :circuits, only: [ :index ]
     resource :doc_import, only: %i[new create]
     resources :docs, except: :show do

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_125000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -886,6 +886,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_130000) do
     t.boolean "submissions_locked", default: false, null: false
     t.datetime "updated_at", null: false
     t.boolean "map_cursors_enabled", default: true, null: false
+    t.integer "slack_drop_activity_score", default: 0, null: false
+    t.datetime "slack_drop_last_drop_at"
+    t.datetime "slack_drop_last_chatter_at"
+    t.datetime "slack_drop_last_reaction_at"
+    t.datetime "slack_drop_last_signal_at"
+    t.integer "slack_drop_daily_count", default: 0, null: false
+    t.date "slack_drop_daily_count_on"
+    t.boolean "slack_drop_chatter_enabled", default: true, null: false
+    t.boolean "slack_drop_reactions_enabled", default: true, null: false
+    t.boolean "slack_drop_status_enabled", default: true, null: false
+    t.integer "slack_drop_coin_balance", default: 0, null: false
+    t.integer "slack_drop_total_donated", default: 0, null: false
+    t.boolean "slack_drop_donations_enabled", default: true, null: false
+    t.boolean "slack_drop_budget_enabled", default: false, null: false
+    t.integer "slack_drop_daily_allowance", default: 0, null: false
+    t.date "slack_drop_allowance_granted_on"
     t.index ["singleton"], name: "index_settings_on_singleton", unique: true
   end
 
@@ -992,8 +1008,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_130000) do
     t.integer "tier", default: 0, null: false
     t.boolean "tutorial_reward", default: false, null: false
     t.datetime "updated_at", null: false
+    t.boolean "funds_slack_drops", default: false, null: false
     t.index ["deleted_at"], name: "index_shop_items_on_deleted_at", where: "(deleted_at IS NOT NULL)"
     t.index ["featured"], name: "index_shop_items_on_featured", where: "featured"
+    t.index ["funds_slack_drops"], name: "index_shop_items_on_funds_slack_drops"
   end
 
   create_table "shop_option_values", force: :cascade do |t|
@@ -1040,6 +1058,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_130000) do
     t.datetime "updated_at", null: false
     t.bigint "user_id", null: false
     t.text "user_note"
+    t.integer "slack_drop_funded_coins", default: 0, null: false
     t.index ["approved_by_id"], name: "index_shop_orders_on_approved_by_id"
     t.index ["fulfilled_by_id"], name: "index_shop_orders_on_fulfilled_by_id"
     t.index ["held_by_id"], name: "index_shop_orders_on_held_by_id"

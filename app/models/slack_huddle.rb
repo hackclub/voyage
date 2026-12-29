@@ -29,7 +29,8 @@ class SlackHuddle < ApplicationRecord
 
   # Exponential gaps make drops a Poisson process: the average is DROP_EVERY, but nobody can predict the next one.
   def self.next_drop_at(from = Time.current)
-    from + MIN_GAP + (-Math.log(1 - rand) * (DROP_EVERY - MIN_GAP))
+    rng = Slack::DropRng.for("huddle-next", from.to_f)
+    from + MIN_GAP + (-Math.log(1 - rng.rand) * (DROP_EVERY - MIN_GAP))
   end
 
   def self.enqueue_overdue_drops

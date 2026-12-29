@@ -71,6 +71,7 @@
         <% list.with_row(label: "Status", value: @item.status.humanize) %>
         <% list.with_row(label: "Stock", value: @item.unlimited_stock? ? "Unlimited" : @item.stock) %>
         <% list.with_row(label: "Featured", value: @item.featured? ? "Yes" : "No") %>
+        <% list.with_row(label: "Funds Slack drops", value: @item.funds_slack_drops? ? "Yes" : "No") %>
         <% list.with_row(label: "Gems",
               value: @item.gemmed? ? "#{pluralize(@item.gem_cost, 'gem')} on top of the coins" : "None") %>
       <% end %>

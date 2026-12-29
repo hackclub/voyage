@@ -4,6 +4,7 @@
 class SlackDrop < ApplicationRecord
   COINS = 2
   CLAIM_ACTION = "claim_drop"
+  DECOY_ACTION = "miss_drop"
   TAGLINES = [
     "ooo you wanna click me so bad",
     "free coins (not clickbait)",
@@ -11,7 +12,6 @@ class SlackDrop < ApplicationRecord
     "first come first serve!",
     "limited time only!"
   ].freeze
-  MESSAGES_PER_DROP = 250..350
   COIN_LIMIT = 6
   LIMIT_WINDOW = 7.days
   REPEAT_WINDOW = 5.minutes
@@ -37,6 +37,23 @@ class SlackDrop < ApplicationRecord
 
   def self.lines(key) = LINES.fetch(key.to_s)
 
+  def self.sample_line(key, rng: nil, **vars)
+    line = lines(key).sample(random: rng || Slack::DropRng.for("line", key, SecureRandom.hex(8))).to_s
+    vars.each { |name, value| line = line.gsub("%{#{name}}", value.to_s) }
+    line
+  end
+
+  def self.chatter_line(category, coins: COINS, user: nil, rng: nil)
+    key = "chatter_#{category}"
+    key = "chatter_ambient" unless LINES.key?(key)
+    sample_line(key, rng: rng, coins: coins, user: user)
+  end
+
+  def self.decoy_action?(action_id)
+    value = action_id.to_s
+    value == DECOY_ACTION || value.start_with?("#{DECOY_ACTION}_")
+  end
+
   def self.enabled?
     Slack::Client.configured? && channel_id.present? && !Setting.current.rsvp_stage? && !Setting.current.program_over?
   end
@@ -59,34 +76,29 @@ class SlackDrop < ApplicationRecord
     Rails.cache.increment(key, 1, expires_in: 2.minutes).to_i > COUNTED_PER_USER_PER_MINUTE
   end
 
-  # Returns true for the one message that crosses the threshold; the conditional reset settles concurrent events.
-  def self.count_message!
-    Setting.current
-    # exec_query, not select_rows: the query cache would replay a select_rows UPDATE instead of running it.
-    since, until_drop = Setting.connection.exec_query(<<~SQL.squish).rows.first
-      UPDATE settings SET slack_messages_since_drop = slack_messages_since_drop + 1
-      WHERE singleton = #{Setting::SINGLETON}
-      RETURNING slack_messages_since_drop, slack_messages_until_drop
-    SQL
-    return false if since.nil? || since < until_drop
-
-    Setting.where(singleton: Setting::SINGLETON)
-           .where(slack_messages_since_drop: until_drop..)
-           .update_all(slack_messages_since_drop: 0, slack_messages_until_drop: rand(MESSAGES_PER_DROP)) == 1
-  end
-
   def self.drop_for_messages!
-    create!(kind: :messages, channel_id: channel_id, coins: COINS).tap do |drop|
-      SlackDropPostJob.perform_later(drop.id)
-    end
+    create_drop!(kind: :messages, channel_id: channel_id, coins: COINS)
   end
 
   def self.drop_in_huddle!(huddle)
-    create!(kind: :huddle, slack_huddle: huddle, channel_id: huddle.channel_id,
-            thread_ts: huddle.thread_ts, coins: COINS).tap do |drop|
-      SlackDropPostJob.perform_later(drop.id)
-    end
+    create_drop!(kind: :huddle, slack_huddle: huddle, channel_id: huddle.channel_id,
+                 thread_ts: huddle.thread_ts, coins: COINS)
   end
+
+  def self.create_drop!(attrs)
+    reservation = Slack::DropBudget.reserve!(coins: COINS)
+    return :budget_empty unless reservation
+
+    transaction do
+      drop = create!(attrs)
+      SlackDropPostJob.perform_later(drop.id)
+      drop
+    end
+  rescue StandardError
+    Slack::DropBudget.refund_reservation!(coins: COINS) if reservation == :charged
+    raise
+  end
+  private_class_method :create_drop!
 
   scope :newest_first, -> { order(created_at: :desc, id: :desc) }
 
@@ -126,15 +138,35 @@ class SlackDrop < ApplicationRecord
     nil
   end
 
-  def announcement = format(self.class.lines("#{kind}_drop").sample, coins: coins)
+  def announcement
+    self.class.sample_line("#{kind}_drop", coins: coins,
+                           rng: Slack::DropRng.for("announcement", id, created_at&.to_f))
+  end
 
-  def congratulation(slack_id) = format(self.class.lines(:claimed).sample, user: "<@#{slack_id}>", coins: coins)
+  def congratulation(slack_id)
+    self.class.sample_line(:claimed, coins: coins, user: "<@#{slack_id}>",
+                                      rng: Slack::DropRng.for("congratulation", id, slack_id))
+  end
 
-  def blocks(text) = Slack::Blocks.render("slack_drops/open", drop: self, text: text)
+  def blocks(text) = Slack::Blocks.render("slack_drops/open", drop: self, text: text, buttons: claim_buttons)
 
   def claimed_blocks(text) = Slack::Blocks.render("slack_drops/claimed", drop: self, text: text)
 
+  def claim_buttons
+    rng = Slack::DropRng.for("buttons", id.to_i)
+    real = { label: "Claim #{coins} coins", action_id: CLAIM_ACTION, value: id.to_s, style: "primary", real: true }
+    decoys = decoy_labels.sample(2, random: rng).map.with_index do |label, i|
+      { label: label, action_id: "#{DECOY_ACTION}_#{i}", value: "decoy-#{id}-#{i}", style: nil, real: false }
+    end
+    ([ real ] + decoys).shuffle(random: rng)
+  end
+
   private
+
+  def decoy_labels
+    labels = Array(LINES["decoy_buttons"]).presence || [ "Don't click", "Not this one", "Definitely real" ]
+    labels.map { |label| format(label, coins: coins) }
+  end
 
   def already_claimed = Refusal.new(text: "Someone already claimed this drop. Keep an eye out for the next one!")
 

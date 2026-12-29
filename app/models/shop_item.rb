@@ -76,6 +76,11 @@ class ShopItem < ApplicationRecord
             allow_nil: true
   validates :gem_cost, numericality: { greater_than_or_equal_to: 0, less_than_or_equal_to: 100,
                                        only_integer: true }
+
+  def slack_drop_funding?
+    funds_slack_drops?
+  end
+
   # No SVG: it can execute scripts when served from this origin (stored XSS).
   IMAGE_TYPES = %w[image/png image/jpeg image/gif image/webp image/avif].freeze
   IMAGE_MAX_BYTES = 5.megabytes
@@ -219,7 +224,7 @@ class ShopItem < ApplicationRecord
 
   def tracked_changes = saved_changes.slice(:name, :tier, :kind, :description, :image_url,
                                             :stock, :status, :featured, :gem_cost,
-                                            :fulfilment_instructions)
+                                            :funds_slack_drops, :fulfilment_instructions)
 
   # Rendered markdown flattened to text, cached per version since every card on the shop page shows it.
   def blurb

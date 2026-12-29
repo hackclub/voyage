@@ -96,6 +96,17 @@ module Slack
       call(:post, "chat.postEphemeral", **body)
     end
 
+    def add_reaction(channel:, ts:, name:)
+      call(:post, "reactions.add", channel: channel, timestamp: ts, name: name)
+    rescue Refused => e
+      raise unless %w[already_reacted no_reaction invalid_name message_not_found].include?(e.code)
+    end
+
+    # Closest available typing-like indicator. Works in thread contexts; failures are non-fatal to callers.
+    def set_status(channel:, thread_ts:, status:)
+      call(:post, "assistant.threads.setStatus", channel_id: channel, thread_ts: thread_ts, status: status)
+    end
+
     def update_message(channel:, ts:, text:, blocks: nil)
       body = { channel: channel, ts: ts, text: text }
       body[:blocks] = blocks if blocks.present?

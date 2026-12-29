@@ -31,7 +31,8 @@ module AuditLogHelper
     "orders.mailing_exported" => "Downloaded a mailing CSV of orders",
     "user.note_changed" => "Changed a staff note",
     "user.messaged" => "Sent a message",
-    "users.messaged" => "Messaged a group"
+    "users.messaged" => "Messaged a group",
+    "settings.slack_drop_budget_added" => "Added coins to the Slack drop budget"
   }.freeze
 
   def audit_label(action) = LABELS.fetch(action.action) { action.action.tr("._", "  ").capitalize }

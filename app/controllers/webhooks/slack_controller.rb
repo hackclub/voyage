@@ -23,11 +23,25 @@ module Webhooks
 
     def interactions
       payload = JSON.parse(params.require(:payload))
-      action = Array(payload["actions"]).find { |a| a["action_id"] == SlackDrop::CLAIM_ACTION }
-      drop = action && SlackDrop.find_by(id: action["value"])
-      return head(:ok) if payload["type"] != "block_actions" || drop.nil?
+      action = Array(payload["actions"]).find do |a|
+        a["action_id"] == SlackDrop::CLAIM_ACTION || SlackDrop.decoy_action?(a["action_id"])
+      end
+      return head(:ok) if payload["type"] != "block_actions" || action.nil?
 
       slack_id = payload.dig("user", "id")
+      channel = payload.dig("channel", "id") || SlackDrop.channel_id
+      thread_ts = payload.dig("container", "thread_ts")
+      raw_value = action["value"].to_s
+
+      if SlackDrop.decoy_action?(action["action_id"])
+        drop_id = raw_value.start_with?("decoy-") ? raw_value.split("-", 3)[1] : nil
+        handle_decoy(SlackDrop.find_by(id: drop_id), slack_id: slack_id, channel: channel, thread_ts: thread_ts)
+        return head(:ok)
+      end
+
+      drop = SlackDrop.find_by(id: raw_value)
+      return head(:ok) if drop.nil?
+
       refusal = drop.claim(slack_id)
       if refusal
         blocks = Slack::Blocks.render("slack_drops/refusal", refusal: refusal)
@@ -47,12 +61,36 @@ module Webhooks
       if message&.dig("room").present?
         SlackHuddle.observe!(channel_id: event["channel"], thread_ts: message["ts"], room: message["room"],
                              joined_at: joined_at(event))
-      elsif SlackDrop.counts?(event) && !SlackDrop.repeated?(event) && !SlackDrop.over_user_rate?(event) &&
-            SlackDrop.count_message!
-        SlackDrop.drop_for_messages!
+      elsif SlackDrop.counts?(event) && !SlackDrop.repeated?(event) && !SlackDrop.over_user_rate?(event)
+        handle_message(event)
       end
 
       SlackHuddle.enqueue_overdue_drops
+    end
+
+    def handle_message(event)
+      classifier = Slack::MessageClassifier.new
+      behavior = Slack::DropBehavior.new
+      kind = classifier.classify(event["text"])
+      action = behavior.record_message!(event: event, text: event["text"].to_s, message_kind: kind)
+      result = Slack::ActionDispatch.dispatch(
+        action, channel: event["channel"], thread_ts: event["thread_ts"], event: event,
+                rng_parts: [ event["channel"], event["ts"], event["user"] ]
+      )
+      behavior.confirm_dispatch!(action, result)
+    rescue StandardError => e
+      Rails.logger.warn("[slack] drop behavior failed: #{e.class}: #{e.message}")
+    end
+
+    def handle_decoy(drop, slack_id:, channel:, thread_ts:)
+      text = if drop&.claimed?
+        "Too late. #{drop.claimed_by&.slack_id ? "<@#{drop.claimed_by.slack_id}>" : "Someone"} already got it."
+      else
+        SlackDrop.sample_line("decoy_pressed", rng: Slack::DropRng.for("decoy", drop&.id, slack_id))
+      end
+      blocks = Slack::Blocks.render("slack_drops/refusal", refusal: SlackDrop::Refusal.new(text: text))
+      SlackEphemeralJob.perform_later(channel: channel, user: slack_id, text: Slack::Blocks.fallback(blocks),
+                                      blocks: blocks, thread_ts: thread_ts)
     end
 
     # Only the huddle's opening message knows when its first participants joined.
