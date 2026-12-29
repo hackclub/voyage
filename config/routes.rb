@@ -21,6 +21,7 @@ Rails.application.routes.draw do
   delete "/sign_out", to: "sessions#destroy", as: :sign_out
   resource :impersonation, only: :destroy
   resource :heartbeat, only: :create
+  resource :name_refresh, only: :create
   delete "/hackatime", to: "hackatime_connections#destroy", as: :hackatime_connection
   get "/hackatime/status", to: "hackatime_connections#status", as: :hackatime_status
   get "/hackatime/picker", to: "hackatime_connections#picker", as: :hackatime_picker

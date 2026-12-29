@@ -59,7 +59,7 @@ class IdentityCheckTest < ActionDispatch::IntegrationTest
 
     get project_path(@project)
 
-    assert_select "#ship-blockers", text: /correct personal details/
+    assert_select "#ship-blockers", text: /last name.*looks like initials/
     assert_select "#ship-blockers form[action=?]", identity_check_path, count: 0
   end
 

@@ -86,9 +86,7 @@
         <% end %>
         <% if @project.shippable? && !@project.user.can_ship? %>
           <% if @project.user.last_name_incomplete? %>
-            <p class="text-sm text-ink-700">
-              Shipping is locked until your Hack Club Auth account has your correct personal details.
-            </p>
+            <%= render Ui::LastNameBannerComponent.new(user: @project.user, inline: true) %>
           <% else %>
             <div class="mb-3 text-sm text-ink-700">
               Shipping is locked until your identity is verified on Hack Club Auth.

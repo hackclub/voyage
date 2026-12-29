@@ -1,31 +1,52 @@
-<div data-controller="dialog">
-  <div class="verify-banner" role="status">
-    <p class="verify-banner__text">
-      Your last name on <%= profile_host %> is a single letter or initials.
-      You can't ship projects until it's your full name.
+<div data-controller="<%= helpers.impersonating? ? 'dialog' : 'dialog name-refresh' %>"
+     data-name-refresh-url-value="<%= helpers.name_refresh_path %>">
+  <% if inline %>
+    <p class="text-sm text-ink-700">
+      Shipping is locked because your last name on <%= profile_host %> looks like initials.
+      <button type="button" class="link" data-action="dialog#open">Why?</button>
     </p>
-    <%= render Ui::ButtonComponent.new(:leaf, label: "Why?", type: :button, data: { action: "dialog#open" }) %>
-  </div>
+  <% else %>
+    <div class="verify-banner" role="status">
+      <p class="verify-banner__text">
+        Your last name on <%= profile_host %> is a single letter or initials.
+        You can't ship projects until it's your full name.
+      </p>
+      <%= render Ui::ButtonComponent.new(:leaf, label: "Why?", type: :button, data: { action: "dialog#open" }) %>
+    </div>
+  <% end %>
 
-  <%= render Ui::DialogComponent.new(id: "last-name-dialog", labelled_by: "last-name-dialog-title",
+  <%= render Ui::DialogComponent.new(id: dialog_id, labelled_by: "#{dialog_id}-title",
         data: { dialog_target: "panel" }) do %>
-      <h2 id="last-name-dialog-title" class="font-heading text-2xl font-bold">
+      <h2 id="<%= dialog_id %>-title" class="font-heading text-2xl font-bold">
         We need your real last name
       </h2>
       <p class="mt-3 text-sm leading-relaxed text-ink-700">
-        Prizes are sent to the name on your Hack Club Auth account!
+        Voyage uses your Auth profile name. The name on your shipping address is separate.
       </p>
       <p class="mt-3 text-sm leading-relaxed text-ink-700">
-        Update it on
-        <%= link_to profile_host, profile_url, class: "link", target: "_blank", rel: "noopener" %>,
-        then sign in here again.
+        Update your
+        <%= link_to "Auth profile", profile_url, class: "link", target: "_blank", rel: "noopener",
+              data: { action: "name-refresh#editing" } %>,
+        then return to this tab. Voyage will check your name automatically.
+      </p>
+      <p class="mt-3 text-sm leading-relaxed text-ink-700">
+        If your full last name really is this short, email
+        <%= mail_to "voyage@hackclub.com", "the Voyage team", class: "link" %> for help.
       </p>
 
       <div class="mt-6 flex flex-wrap gap-3">
-        <%= render Ui::ButtonComponent.new(:primary, size: :lg, label: "Fix it on #{profile_host}",
-              href: profile_url, target: "_blank", rel: "noopener") %>
+        <%= render Ui::ButtonComponent.new(:primary, size: :lg, label: "Edit Auth profile",
+              href: profile_url, target: "_blank", rel: "noopener", data: { action: "name-refresh#editing" }) %>
+        <% unless helpers.impersonating? %>
+          <button type="submit" form="name-refresh" name="origin" value="<%= helpers.request.path %>"
+                  class="key key--secondary key--lg">Refresh name</button>
+        <% end %>
         <%= render Ui::ButtonComponent.new(:ghost, size: :lg, label: "Close",
               type: :button, data: { action: "modal#close" }) %>
       </div>
+      <p role="status" class="mt-3 text-sm text-ink-700" data-name-refresh-target="status" hidden></p>
+      <button type="button" class="link mt-2" data-name-refresh-target="reload" data-action="name-refresh#reload" hidden>
+        Reload page
+      </button>
   <% end %>
 </div>
