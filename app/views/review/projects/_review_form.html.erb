@@ -10,7 +10,7 @@
    active_pane = %w[approve reject].include?(active_kind) ? "decision" : active_kind %>
 
 <% review = decision.hour_review if decidable %>
-<div class="flex flex-col gap-3" data-controller="review-form"
+<div class="flex flex-col gap-3" data-controller="review-form" data-action="draft-keeper:restored->review-form#hoursMoved"
      <%= tag.attributes(data: { review_form_default_hours_value: review.computed_hours,
                                 review_form_exact_seconds_value: [ review.computed_seconds, review.max_approvable_seconds, review.tracked_seconds ],
                                 review_form_coins_per_hour_value: ShopItem::COINS_PER_HOUR }) if decidable %>>
@@ -38,7 +38,8 @@
                   step: 0.01, min: 0, max: review.max_approvable_hours, label: "Hours",
                   value: (decision.approved_hours.presence || review.computed_hours),
                   html_form: "review_decision_form", disabled: active_kind != "approve",
-                  data: { review_form_target: "hoursFields hoursInput",
+                  data: { review_form_target: "hoursFields hoursInput", draft_keeper_target: "field",
+                          draft_default: decision.hours(decision.default_seconds),
                           action: "input->review-form#hoursMoved" }) %>
           </div>
           <% if review.ai_hours.zero? %>
@@ -49,7 +50,7 @@
               <%= render Ui::FieldComponent.new(form: hf, name: :ai_reduced, as: :check_box,
                     checked: decision.ai_reduced?, label: "AI time at a third",
                     html_form: "review_decision_form", disabled: active_kind != "approve",
-                    data: { review_form_target: "hoursFields aiToggle",
+                    data: { review_form_target: "hoursFields aiToggle", draft_keeper_target: "field", draft_default: "true",
                             action: "change->review-form#hoursMoved" }) %>
             </div>
           <% end %>
@@ -88,7 +89,7 @@
           <%= render Ui::FieldComponent.new(form: hf, name: :hours_justification,
                 label: "Why hours changed",
                 html_form: "review_decision_form", disabled: active_kind != "approve",
-                data: { review_form_target: "hoursFields" },
+                data: { review_form_target: "hoursFields", draft_keeper_target: "field" },
                 placeholder: "Reduced from 20 to 14 hours, commits thin out most evenings") %>
         </div>
       </div>

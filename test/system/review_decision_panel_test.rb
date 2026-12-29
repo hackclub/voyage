@@ -102,6 +102,32 @@ class ReviewDecisionPanelTest < ApplicationSystemTestCase
     assert_selector "#coin-breakdown", visible: :visible, text: "Devlogs"
   end
 
+  test "changed hours survive a refresh, and unchanged hours follow the server" do
+    project = create_shipped_project(hackatime_names: %w[thing])
+    record_ship_hours(project, seconds: 23_323, ai_seconds: 9_292)
+    sign_in_as create_reviewer
+
+    visit review_project_path(project, review_kind: "approve")
+    assert_field "review_decision[approved_hours]", with: "4.76"
+    fill_in "review_decision[message]", with: "Nice work."
+    record_ship_hours(project, seconds: 24_000, ai_seconds: 9_292)
+    visit review_project_path(project, review_kind: "approve")
+    assert_field "review_decision[message]", with: "Nice work."
+    assert_field "review_decision[approved_hours]", with: "4.95"
+
+    fill_in "review_decision[approved_hours]", with: "2.76"
+    fill_in "Why hours changed", with: "Mostly AI code"
+    uncheck "AI time at a third"
+    visit review_project_path(project, review_kind: "approve")
+
+    assert_field "review_decision[approved_hours]", with: "2.76"
+    assert_field "Why hours changed", with: "Mostly AI code"
+    assert_unchecked_field "AI time at a third"
+    assert_text "Was 4.95h"
+    assert_text "2.76h ·"
+    screenshot "review-page/hours-after-refresh"
+  end
+
   private
 
   def assert_above_dock(element)

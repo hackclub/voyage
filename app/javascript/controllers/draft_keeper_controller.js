@@ -1,18 +1,19 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["field"]
   static values = { key: String, sentTo: { type: String, default: "/projects/\\d+" } }
 
   connect() {
+    // Read from the form, not Stimulus targets, which miss fields joined to it by a form attribute.
+    this.fields = [ ...this.element.elements ].filter((field) => field.dataset.draftKeeperTarget === "field")
     this.restore()
-    this.fieldTargets.forEach((field) => field.addEventListener("input", this.save))
+    this.fields.forEach((field) => field.addEventListener("input", this.save))
     // Cleared on submit success, not on submit itself: clearing eagerly would lose the text if the server bounces it.
     this.element.addEventListener("turbo:submit-end", this.clearOnSuccess)
   }
 
   disconnect() {
-    this.fieldTargets.forEach((field) => field.removeEventListener("input", this.save))
+    this.fields.forEach((field) => field.removeEventListener("input", this.save))
     this.element.removeEventListener("turbo:submit-end", this.clearOnSuccess)
   }
 
@@ -26,7 +27,11 @@ export default class extends Controller {
 
   save = () => {
     const kept = {}
-    this.fieldTargets.forEach((field) => { kept[field.name] = field.value })
+    this.fields.forEach((field) => {
+      const value = field.type === "checkbox" ? String(field.checked) : field.value
+      // An untouched default isn't kept, or it would replace a newer one from the server.
+      if (value !== field.dataset.draftDefault) kept[field.name] = value
+    })
 
     try {
       sessionStorage.setItem(this.keyValue, JSON.stringify(kept))
@@ -43,10 +48,14 @@ export default class extends Controller {
     }
     if (!kept) return
 
-    this.fieldTargets.forEach((field) => {
+    this.fields.forEach((field) => {
       const value = kept[field.name]
-      if (value) field.value = value
+      if (!value) return
+
+      if (field.type === "checkbox") field.checked = value === "true"
+      else field.value = value
     })
+    this.dispatch("restored")
   }
 
   clear = () => {
