@@ -6,9 +6,13 @@
   <div class="shop-screen__top">
     <%= render Ui::PageHeaderComponent.new(title: "Shop", dense: true) %>
 
+    <% unless signed_in? %>
+      <div class="shop-promo"><%= render Ui::VoyagePromoComponent.new(band: true) %></div>
+    <% end %>
+
     <% if @tutorial_stickers %>
       <%= render Ui::PanelComponent.new(tone: :sunken, dense: true, class: "tutorial-stickers shrink-0") do %>
-        <div class="flex flex-wrap items-center gap-4">
+        <div class="tutorial-stickers__content">
           <%= image_tag @tutorial_stickers.picture, alt: "", class: "h-16 w-16 rounded-lg object-cover" %>
           <div class="min-w-0 flex-1">
             <p class="font-display text-lg font-bold text-grape-700">Tutorial stickers</p>
@@ -16,7 +20,7 @@
               You earned <%= ShopItem::TUTORIAL_PRICE %> coins from the tutorial!
             </p>
           </div>
-          <div class="flex gap-2">
+          <div class="tutorial-stickers__actions">
             <%= render Ui::ButtonComponent.new(:primary, href: shop_item_path(@tutorial_stickers, region: @region),
                   label: "Buy stickers", class: "tutorial-stickers__buy") %>
             <%= render Ui::ButtonComponent.new(:secondary, href: skip_tutorial_stickers_shop_path, method: :post,

@@ -11,6 +11,10 @@ class ShopController < ApplicationController
   def full_bleed? = true
   def footer? = false
 
+  # The shop renders its promo alongside the shop content.
+  def promo? = false
+  def promo_in_band? = false
+
   def show
     @region = chosen_region
     @coins_held = signed_in? ? current_user.spendable_coins : 0

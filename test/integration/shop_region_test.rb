@@ -7,6 +7,24 @@ class ShopRegionTest < ActionDispatch::IntegrationTest
     @stickers = create_tutorial_reward
   end
 
+  test "the signed-out shop places the promo with the shop content" do
+    get shop_path
+
+    assert_response :success
+    assert_select ".shop-screen .shop-promo .voyage-promo", count: 1
+    assert_select ".voyage-promo", count: 1
+  end
+
+  test "the tutorial reward keeps its purchase and skip actions" do
+    sign_in_as(finished_tutorial)
+    get shop_path
+
+    assert_response :success
+    assert_select ".tutorial-stickers__content .tutorial-stickers__actions a", text: "Buy stickers"
+    assert_select ".tutorial-stickers__actions", text: /Skip/
+    assert_select ".shop-promo", count: 0
+  end
+
   def save_page(name)
     FileUtils.mkdir_p(Rails.root.join("tmp/screenshots"))
     File.write(Rails.root.join("tmp/screenshots/#{name}.html"), response.body)
