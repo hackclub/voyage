@@ -1,6 +1,5 @@
 <%# locals: (project:) %>
-<% ships = project.ship_history
-   ships = ships[0..-2] unless ships.last&.decided?
+<% ships = project.past_ships
    others = project.user.projects.real.where.not(id: project.id)
                    .where(status: [ :approved, :rejected ]).order(updated_at: :desc).limit(10)
    verdicts = { "approved" => [ "Approved", :green ], "rejected" => [ "Rejected", :red ],

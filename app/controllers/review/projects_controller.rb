@@ -11,16 +11,10 @@ module Review
 
     def index
       filtered = tag_filtered(scope).without_default_tutorials
-      waiting = filtered.awaiting_review
-      # A tagged project someone else is reviewing stays in the queue, where its claim is shown.
-      mine_ids = waiting.where(id: Project.assigned_to(current_user).claimable_by(current_user).select(:id))
-                        .or(waiting.where(claimed_by_id: current_user.id, claimed_until: Time.current..)).select(:id)
-      # A flagged ship an admin tagged this reviewer on is theirs to decide like any other.
-      handed_over = Project.submitted.tagged_since_flag(current_user).select(:id)
-      mine = filtered.where(id: mine_ids).or(filtered.where(id: handed_over)).order(:shipped_at)
+      mine = review_queue.mine(filtered)
       flagged = filtered.flagged
       lists = {
-        "waiting" => waiting.where.not(id: mine.select(:id)),
+        "waiting" => review_queue.others(filtered),
         # Visible to every reviewer, but only an admin, or a reviewer an admin tags, can act on it.
         # An approved one stays here while its payout waits on an admin, such as for an hours deduction.
         "flagged" => flagged.submitted.or(flagged.awaiting_release),
@@ -34,15 +28,15 @@ module Review
       @counts["waiting"] += mine.count
       if @list == "waiting"
         @mine = arranged(mine).to_a if params[:page].to_i <= 1
-        claimed_last = Arel.sql(claimed_by_other_sql)
-        @summary = queue_summary(filtered.where(id: waiting.select(:id)).or(filtered.where(id: handed_over)))
+        claimed_last = review_queue.claimed_last
+        @summary = queue_summary(review_queue.all(filtered))
       elsif @list == "flagged"
         # Only an admin's decision is left on these.
         admin_review = flagged.awaiting_admin_release
         @admin_review = arranged(admin_review).to_a
         lists["flagged"] = lists["flagged"].where.not(id: admin_review.select(:id))
       end
-      @projects = paginate(arranged(lists[@list], after_group: claimed_last))
+      @projects = paginate(review_queue.arrange(lists[@list], after_group: claimed_last))
       @reship_ids = reship_ids(@projects, @mine.to_a, @admin_review.to_a)
       @flag_reasons = @list == "flagged" ? Project.flag_reasons([ *@admin_review, *@projects ]) : {}
       returns = ReviewReturn.open.newest_first.joins(:hour_review)
@@ -93,11 +87,6 @@ module Review
       { hours: (seconds / 3600.0).round(2), oldest: queue.order(:shipped_at).first,
         median_hours: Stats::Engagement.median_review_hours,
         target_hours: target, over_target: queue.where(shipped_at: ...target.hours.ago).count }
-    end
-
-    def claimed_by_other_sql
-      Project.sanitize_sql_array([ "(projects.claimed_by_id IS NOT NULL AND projects.claimed_by_id <> ? " \
-                                   "AND projects.claimed_until > ?) ASC", current_user.id, Time.current ])
     end
 
     def decided(projects, kind)

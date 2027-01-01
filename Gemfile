@@ -111,6 +111,9 @@ group :test do
 
   # Tests must never touch the real Hack Club Auth or Hackatime.
   gem "webmock"
+
+  # Runs mcp/server.rb in its integration test; the server has its own Gemfile.
+  gem "mcp", require: false
 end
 
 gem "flipper", "~> 1.5"

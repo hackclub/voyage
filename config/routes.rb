@@ -118,6 +118,9 @@ Rails.application.routes.draw do
   namespace :api do
     namespace :v1 do
       resources :shop_items, only: %i[index show], constraints: { id: /\d+/ }
+      namespace :review do
+        resources :projects, only: %i[index show], constraints: { id: /\d+/ }
+      end
     end
   end
 

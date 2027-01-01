@@ -192,6 +192,13 @@
             <% end %>
           </span>
         </li>
+        <% if current_user.can_review? %>
+          <li class="settings-row">
+            <span>Review from a coding agent</span>
+            <%= render Ui::ExternalLinkComponent.new("https://github.com/hackclub/voyage/blob/main/mcp/README.md",
+                  label: "MCP setup guide ↗") %>
+          </li>
+        <% end %>
         <% if flash[:api_key] %>
           <li>
             <label for="api-key-value" class="block text-xs text-ink-500">Copy this key now. It won't be shown again.</label>

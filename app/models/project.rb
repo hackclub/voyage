@@ -229,6 +229,9 @@ class Project < ApplicationRecord
 
   def ship_history = @ship_history ||= build_ship_history
 
+  # The current ship is left out until it has been decided.
+  def past_ships = ship_history.last&.decided? ? ship_history : ship_history[0...-1]
+
   private def build_ship_history
     reviews = hour_reviews.index_by(&:id)
     ships = []
