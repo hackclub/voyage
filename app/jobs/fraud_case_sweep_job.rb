@@ -10,8 +10,8 @@ class FraudCaseSweepJob < ApplicationJob
 
     projects = Project.including_deleted
     with_case = projects.where(fraud_project_id: Fraud::Client.new.open_case_project_ids)
-    with_case.where(fraud_case_open: false).update_all(fraud_case_open: true, updated_at: Time.current)
-    projects.where(fraud_case_open: true).where.not(id: with_case.select(:id))
-            .update_all(fraud_case_open: false, updated_at: Time.current)
+    # updated_at stays as it was, because the owner sees it and reviewers' past reviews are sorted by it.
+    with_case.where(fraud_case_open: false).update_all(fraud_case_open: true)
+    projects.where(fraud_case_open: true).where.not(id: with_case.select(:id)).update_all(fraud_case_open: false)
   end
 end
