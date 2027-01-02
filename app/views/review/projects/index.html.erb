@@ -13,7 +13,7 @@
 <% end %>
 
 <% submit_on_change = { controller: "submit-on-change", action: "change->submit-on-change#submit" } %>
-<% chosen = { type: @type_filter, platform: @platform_filter, ship: @ship_filter, sort: @sort, group: @group }.compact
+<% chosen = { type: @type_filter, platform: @platform_filter, ship: @ship_filter, sort: @sort, group: @group }.compact_blank
    filtered = chosen.any? || @query || params[:mine].present? %>
 <%= form_with url: review_root_path, method: :get, class: "mt-3 flex flex-wrap items-center gap-3" do %>
   <%= hidden_field_tag :list, @list, id: nil %>
@@ -25,9 +25,18 @@
   <%= render Ui::InputComponent.new(name: :type, as: :select, selected: @type_filter, class: "w-auto",
         choices: [ [ "Any type", "" ] ] + Project.project_types.keys.map { |type| [ type.humanize, type ] },
         aria: { label: "Type" }, data: submit_on_change) %>
-  <%= render Ui::InputComponent.new(name: :platform, as: :select, selected: @platform_filter, class: "w-auto",
-        choices: [ [ "Any platform", "" ] ] + Project::PLATFORMS.map { |key, label| [ label, key ] },
-        aria: { label: "Platform" }, data: submit_on_change) %>
+  <details class="relative" data-controller="checkbox-menu" data-action="toggle->checkbox-menu#toggle">
+    <summary class="field flex w-auto items-center"><%= platform_filter_label(@platform_filter) %></summary>
+    <fieldset class="plate absolute left-0 z-30 mt-2 flex w-72 flex-col gap-1 p-2">
+      <legend class="sr-only">Platform</legend>
+      <% Project::PLATFORMS.each do |key, label| %>
+        <label class="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2 text-sm font-semibold hover:bg-paper-200">
+          <%= check_box_tag "platform[]", key, @platform_filter.include?(key), id: nil, class: "tick" %>
+          <%= label %>
+        </label>
+      <% end %>
+    </fieldset>
+  </details>
   <%= render Ui::InputComponent.new(name: :ship, as: :select, selected: @ship_filter, class: "w-auto",
         choices: [ [ "Any ship", "" ], [ "First ships", "first" ], [ "Reships", "reship" ] ],
         aria: { label: "Ship" }, data: submit_on_change) %>

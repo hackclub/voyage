@@ -960,7 +960,7 @@
     box-shadow: var(--shadow-well), 0 0 0 3px color-mix(in oklab, var(--color-red-600) 30%, transparent);
   }
 
-  select.field {
+  :is(select, summary).field {
     padding-right: 2.4rem;
     appearance: none;
     background-image: linear-gradient(45deg, transparent 50%, var(--color-ink-900) 50%),

@@ -108,7 +108,8 @@ module Voyage
     input_schema(properties: {
       page: { type: "integer", minimum: 1 },
       type: { type: "string", enum: %w[software hardware] },
-      platform: { type: "string" },
+      platform: { type: "string", description: "One platform, or several separated by commas to match any of them: " \
+                                               "web, android, ios, linux, windows, macos, other." },
       ship: { type: "string", enum: %w[first reship] },
       sort: { type: "string", enum: %w[oldest newest most_hours fewest_hours] },
       group: { type: "string", enum: %w[type ship] }
