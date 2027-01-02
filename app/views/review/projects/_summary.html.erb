@@ -146,11 +146,18 @@
             <%= review.art_hours %>h<% if review.art_deduction_seconds.positive? %> (<%= review.kept_art_hours %>h counted, <%= (HourReview::ART_SHARE * 100).to_i %>% cap)<% end %>
           </dd>
         <% end %>
-        <% warnings = capture { render "review/projects/lapse_warnings", project: project, snapshot: snapshot } %>
-        <% if warnings.present? %>
-          <dt>Timelapses</dt>
-          <dd><%= warnings %></dd>
-        <% end %>
+        <dt>Lapse</dt>
+        <dd id="review-lapse-time">
+          <% if snapshot.lapse_seconds.nil? %>
+            Not fetched
+          <% elsif snapshot.window_lapse_seconds.zero? %>
+            <span class="font-semibold text-gold-700">None</span>
+          <% else %>
+            <%= hours(snapshot.window_lapse_seconds) %>
+            <span class="text-xs text-ink-500">in tracked total</span>
+          <% end %>
+          <%= render "review/projects/lapse_warnings", project: project, snapshot: snapshot %>
+        </dd>
       <% end %>
 
       <% if current&.coins.to_i > 0 %>

@@ -27,6 +27,24 @@ class ReviewHoursLapseSplitTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "the submission card shows the Lapse time once hours are fetched" do
+    get review_project_path(@project)
+    assert_select "#review-lapse-time", count: 0
+
+    record_ship_hours(@project, seconds: 10 * 3600)
+    get review_project_path(@project)
+    assert_select "#review-lapse-time", text: "None"
+
+    @project.current_ship_snapshot.update!(lapse_seconds: nil)
+    get review_project_path(@project)
+    assert_select "#review-lapse-time", text: "Not fetched"
+
+    record_ship_hours(@project, seconds: 10 * 3600, lapse_seconds: 7 * 3600)
+    get review_project_path(@project)
+    save_artifact("review_lapse_time")
+    assert_select "#review-lapse-time", text: /\A\s*7\.0h\s+in tracked total/
+  end
+
   test "the split is left out when no timelapse time was tracked" do
     record_ship_hours(@project, seconds: 10 * 3600)
 
