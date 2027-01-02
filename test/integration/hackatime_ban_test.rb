@@ -172,7 +172,44 @@ class HackatimeBanTest < ActionDispatch::IntegrationTest
     assert_not user.hackatime_connected?
   end
 
+  # Ways the sweep could fail: it needs a token the member no longer has; one failed lookup stops the rest;
+  # the public level replaces a more detailed stored one; members with nothing in review are looked up.
+  test "a ban on a member who stopped visiting takes their ship out of the review queue, and lifting it puts it back" do
+    failing = create_shipped_project(title: "Lookup fails")
+    gone = create_shipped_project(title: "Stopped visiting")
+    suspected = create_shipped_project(title: "Ordinary")
+    failing.user.update_columns(hackatime_user_id: "50")
+    gone.user.update_columns(hackatime_user_id: "51", hackatime_access_token: nil, hackatime_trust_level: "blue")
+    suspected.user.update_columns(hackatime_user_id: "52", hackatime_trust_level: "yellow")
+    create_user(hackatime_user_id: "53")
+    stub_public_trust("50", status: 500)
+    stub_public_trust("51", level: "red")
+    stub_public_trust("52", level: "blue")
+
+    HackatimeTrustSweepJob.perform_now
+
+    assert_equal "yellow", suspected.user.reload.hackatime_trust_level
+    assert_not_requested :get, hackatime_url("/api/v1/users/53/trust_factor")
+    sign_in_as create_reviewer
+    get review_root_path
+    FileUtils.mkdir_p(Rails.root.join("tmp/screenshots"))
+    File.write(Rails.root.join("tmp/screenshots/review_queue_after_trust_sweep.html"), response.body)
+    assert_select "h3", text: "Ordinary"
+    assert_select "h3", text: "Lookup fails"
+    assert_select "h3", text: "Stopped visiting", count: 0
+
+    stub_public_trust("51", level: "blue")
+    HackatimeTrustSweepJob.perform_now
+    get review_root_path
+    assert_select "h3", text: "Stopped visiting"
+  end
+
   private
+
+  def stub_public_trust(account, level: nil, status: 200)
+    stub_request(:get, hackatime_url("/api/v1/users/#{account}/trust_factor"))
+      .to_return(status: status, body: { trust_level: level }.to_json, headers: { "Content-Type" => "application/json" })
+  end
 
   def stub_hackatime_me(level)
     stub_request(:get, hackatime_url("/api/v1/authenticated/me"))
