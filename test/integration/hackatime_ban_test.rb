@@ -172,7 +172,48 @@ class HackatimeBanTest < ActionDispatch::IntegrationTest
     assert_not user.hackatime_connected?
   end
 
+  # Ways the sweep could fail: it needs a token the member no longer has; it skips members past the first batch;
+  # an account Hackatime doesn't return loses its stored level; members with nothing in review are looked up.
+  test "a ban on a member who stopped visiting takes their ship out of the review queue, and lifting it puts it back" do
+    Rails.application.config.hackatime.admin_api_key = "test-admin-key"
+    missing = create_shipped_project(title: "Not on Hackatime").user
+    ordinary = create_shipped_project(title: "Ordinary").user
+    gone = create_shipped_project(title: "Stopped visiting").user
+    missing.update_columns(hackatime_user_id: "50", hackatime_trust_level: "green")
+    ordinary.update_columns(hackatime_user_id: "51")
+    gone.update_columns(hackatime_user_id: "52", hackatime_access_token: nil, hackatime_trust_level: "blue")
+    create_user(hackatime_user_id: "53")
+    stub_trust_batch("50,51", 51 => "yellow")
+    stub_trust_batch("52", 52 => "red")
+
+    stub_const(Hackatime::AdminClient, :MAX_IDS, 2) { HackatimeTrustSweepJob.perform_now }
+
+    assert_equal "green", missing.reload.hackatime_trust_level
+    assert_equal "yellow", ordinary.reload.hackatime_trust_level
+    sign_in_as create_reviewer
+    get review_root_path
+    FileUtils.mkdir_p(Rails.root.join("tmp/screenshots"))
+    File.write(Rails.root.join("tmp/screenshots/review_queue_after_trust_sweep.html"), response.body)
+    assert_select "h3", text: "Ordinary"
+    assert_select "h3", text: "Not on Hackatime"
+    assert_select "h3", text: "Stopped visiting", count: 0
+
+    stub_trust_batch("50,51,52", 51 => "yellow", 52 => "blue")
+    HackatimeTrustSweepJob.perform_now
+    get review_root_path
+    assert_select "h3", text: "Stopped visiting"
+  ensure
+    Rails.application.config.hackatime.admin_api_key = nil
+  end
+
   private
+
+  def stub_trust_batch(ids, levels)
+    stub_request(:get, hackatime_url("/api/admin/v1/user/info_batch"))
+      .with(query: { ids: ids }, headers: { "Authorization" => "Bearer test-admin-key" })
+      .to_return(status: 200, body: { users: levels.map { |id, level| { id: id, trust_level: level } } }.to_json,
+                 headers: { "Content-Type" => "application/json" })
+  end
 
   def stub_hackatime_me(level)
     stub_request(:get, hackatime_url("/api/v1/authenticated/me"))

@@ -35,6 +35,7 @@ real environment variables. Anything marked *credential* is read from
 | `HACKCLUB_CLIENT_ID` / `_SECRET`, `HACKCLUB_AUTH_URL` | Hack Club Auth OAuth app credentials and issuer (defaults to production). |
 | `HACKCLUB_SCOPES` | Extra OIDC scopes, added to `openid email verification_status`. Only after the app is registered for them. |
 | `HACKATIME_CLIENT_ID` / `_SECRET`, `HACKATIME_URL` | Hackatime OAuth app credentials (mark it confidential) and base URL. |
+| `HACKATIME_ADMIN_API_KEY` | Hackatime admin API key with only the `users:read` scope, for finding banned members whose ships wait for review. |
 | `LAPSE_CLIENT_ID` / `_SECRET`, `LAPSE_API_URL`, `LAPSE_URL` | Lapse OAuth app credentials (register at lapse.hackclub.com/developer/apps with the callback `APP_URL/auth/lapse/callback`), the API base and the site the links point at. Without them the connect buttons say Lapse is not configured. |
 | `SLACK_BOT_TOKEN` | *credential.* Bot token for DMs and profile lookup. `SLACK_DISABLED=1` runs without one. |
 | `AIRTABLE_PAT`, `AIRTABLE_BASE_ID` | *credential (PAT).* One token and base for the participant/shop-transactions export. |
