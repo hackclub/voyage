@@ -61,8 +61,8 @@ class Project < ApplicationRecord
   scope :including_deleted, -> { unscope(where: :deleted_at) }
   scope :deleted, -> { including_deleted.where.not(deleted_at: nil) }
 
-  # A suspended owner's ships wait out the suspension rather than take a reviewer's time.
-  scope :awaiting_review, -> { submitted.unflagged.joins(:user).merge(User.where(suspended_at: nil)).order(:shipped_at) }
+  # A suspended or Hackatime-banned owner's ships wait out the restriction rather than take a reviewer's time.
+  scope :awaiting_review, -> { submitted.unflagged.joins(:user).merge(User.in_good_standing).order(:shipped_at) }
   scope :flagged, -> { where.not(flagged_at: nil).order(:flagged_at) }
   scope :unflagged, -> { where(flagged_at: nil) }
   scope :tagged_since_flag, lambda { |user|
@@ -553,9 +553,10 @@ class Project < ApplicationRecord
 
   def reward_released? = released_at.present?
 
-  # 1 is next up; nil once reviewed or while flagged, since flagged ships leave the queue.
+  # 1 is next up; nil once reviewed, or while a flag or a restriction on the owner keeps it out of the queue.
   def review_queue_position
     return unless submitted? && flagged_at.nil? && shipped_at
+    return if user.hidden_from_public?
 
     Project.awaiting_review.where(shipped_at: ..shipped_at).count
   end

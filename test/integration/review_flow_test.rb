@@ -155,6 +155,34 @@ class ReviewFlowTest < ActionDispatch::IntegrationTest
     assert_select "[data-list=flagged] h3", text: "Under suspicion"
   end
 
+  test "a Hackatime-banned member's ship leaves the queue until the ban is lifted or overridden" do
+    banned = create_shipped_project(title: "Banned owner")
+    waiting = create_shipped_project(title: "Ordinary")
+    reviewer = create_reviewer
+    banned.retag!(actor: create_user(admin: true), reviewers: [ reviewer ])
+    banned.user.update_columns(hackatime_trust_level: "red")
+
+    sign_in_as reviewer
+    get review_root_path
+
+    File.write(Rails.root.join("tmp/screenshots/review_queue_banned_owner.html"), response.body)
+    assert_equal [ waiting ], Project.awaiting_review.to_a
+    assert_select "h3", text: "Ordinary"
+    assert_select "h3", text: "Banned owner", count: 0
+    assert_nil banned.reload.review_queue_position
+
+    get review_project_path(banned)
+    assert_response :success
+
+    banned.user.update_columns(hackatime_ban_overridden_at: Time.current)
+    get review_root_path
+    assert_select "h3", text: "Banned owner"
+
+    banned.user.update_columns(hackatime_trust_level: "blue", hackatime_ban_overridden_at: nil)
+    get review_root_path
+    assert_select "h3", text: "Banned owner"
+  end
+
   test "only an admin can decide a flagged submission" do
     project = create_shipped_project
     reviewer = create_reviewer
