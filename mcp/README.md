@@ -65,7 +65,7 @@ Example prompts:
 
 | Tool | Arguments | Returns |
 |---|---|---|
-| `list_queue` | `page`, `type`, `platform`, `ship`, `sort`, `group` (all optional) | `yours` (tagged for or claimed by you, page 1 only), `projects`, `page`, `pages`, `total`. Each entry has its id, title, type, platforms, links, author, hours, ship date, whether it is a reship and whether someone else has claimed it. |
+| `list_queue` | `page`, `type`, `platform`, `ship`, `sort`, `group` (all optional; `platform` takes several separated by commas) | `yours` (tagged for or claimed by you, page 1 only), `projects`, `page`, `pages`, `total`. Each entry has its id, title, type, platforms, links, author, hours, ship date, whether it is a reship and whether someone else has claimed it. |
 | `get_project` | `id` | Title, description, type, status, links, author, ship note, hours, devlogs, automated check results and past decisions. |
 
 The API allows 60 requests a minute per key.

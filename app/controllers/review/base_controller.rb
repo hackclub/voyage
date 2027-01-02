@@ -14,7 +14,10 @@ module Review
     def review_project = Project.not_draft.find(params[:project_id])
 
     # The queue view a reviewer came from, carried through project links and back again.
-    def review_queue_params = params.permit(*QUEUE_PARAMS).to_h.compact_blank
+    # Every value is a string, because some callers write them into hidden fields.
+    def review_queue_params
+      params.permit(*QUEUE_PARAMS).to_h.merge("platform" => review_queue.platform_filter.join(",")).compact_blank
+    end
 
     def queue_ids
       waiting = tag_filtered(Project.awaiting_review).where.not(user: current_user).claimable_by(current_user)

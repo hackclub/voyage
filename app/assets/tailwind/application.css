@@ -960,7 +960,7 @@
     box-shadow: var(--shadow-well), 0 0 0 3px color-mix(in oklab, var(--color-red-600) 30%, transparent);
   }
 
-  select.field {
+  :is(select, summary).field {
     padding-right: 2.4rem;
     appearance: none;
     background-image: linear-gradient(45deg, transparent 50%, var(--color-ink-900) 50%),
@@ -2087,6 +2087,40 @@
   .cohort-cell--2 { background-color: var(--color-grape-300); }
   .cohort-cell--3 { background-color: var(--color-grape-400); color: var(--color-paper-50); }
   .cohort-cell--4 { background-color: var(--color-grape-600); color: var(--color-cream); }
+
+  .activity-heatmap {
+    display: grid;
+    grid-template-columns: 2.75rem repeat(var(--days), minmax(1.125rem, 2.5rem));
+    gap: 2px;
+    width: max-content;
+    min-width: 100%;
+    font-size: 0.6875rem;
+    line-height: 1rem;
+    color: var(--color-ink-500);
+  }
+
+  .activity-heatmap__hour {
+    position: sticky;
+    left: 0;
+    background-color: var(--color-paper-50);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .activity-heatmap__cell {
+    height: 1rem;
+    border-radius: 3px;
+    background-color: var(--color-well-200);
+
+    &[data-level="1"] { background-color: var(--color-grape-100); }
+    &[data-level="2"] { background-color: var(--color-grape-300); }
+    &[data-level="3"] { background-color: var(--color-grape-400); }
+    &[data-level="4"] { background-color: var(--color-grape-500); }
+  }
+
+  .activity-heatmap__day {
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
 
   .badge-icon {
     --icon-base: var(--color-ink-200);
@@ -15109,7 +15143,58 @@
     }
   }
 
+  .review-columns {
+    display: grid;
+    gap: 1rem;
+    align-items: start;
+  }
+
+  .review-columns__handle {
+    display: none;
+  }
+
   @media (width >= 64rem) {
+    .review-columns {
+      --panel-width: clamp(20rem, var(--review-panel-width, 22rem), 50%);
+      position: relative;
+      grid-template-columns: minmax(0, 1fr) var(--panel-width);
+    }
+
+    .review-columns__handle {
+      display: block;
+      position: absolute;
+      inset-block: 0;
+      right: var(--panel-width);
+      width: 1rem;
+      cursor: var(--cursor-ew-resize);
+      touch-action: none;
+      user-select: none;
+    }
+
+    .review-columns__handle::before {
+      content: "";
+      position: sticky;
+      top: 50vh;
+      display: block;
+      width: 0.25rem;
+      height: 3rem;
+      margin-inline: auto;
+      border-radius: 9999px;
+      background-color: var(--color-ink-300);
+    }
+
+    .review-columns__handle:is(:hover, :active, :focus-visible)::before {
+      background-color: var(--color-ink-700);
+    }
+
+    .review-columns__handle:focus-visible {
+      outline: none;
+    }
+
+    .review-columns__handle:focus-visible::before {
+      box-shadow: var(--shadow-focus);
+    }
+
     .review-decision {
       position: sticky;
       top: calc(var(--top-bar) + 1rem);

@@ -10,6 +10,13 @@ class ReviewSummaryTest < ActionDispatch::IntegrationTest
 
   def facts = ".review-card .review-summary__facts"
 
+  def introspect_params
+    link = css_select(".review-card .plate__head a").find { |a| a.text.strip == "Introspect ↗" }
+    uri = URI.parse(link["href"])
+    assert_equal "introspect.sahil.ink", uri.host
+    URI.decode_www_form(uri.query).group_by(&:first).transform_values { |pairs| pairs.map(&:last) }
+  end
+
   def save_body(name)
     path = Rails.root.join("tmp/screenshots/review-page/#{name}.html")
     FileUtils.mkdir_p(path.dirname)
@@ -63,6 +70,27 @@ class ReviewSummaryTest < ActionDispatch::IntegrationTest
     @project.current_ship_snapshot.update!(links: [])
     get review_project_path(@project)
     assert_select "#{facts} dd .text-red-700", text: "No Hackatime project linked"
+  end
+
+  test "Introspect opens with this ship's links, hours and Hackatime projects, for GitHub repositories only" do
+    @project.user.update_columns(slack_id: "U0MAKER")
+    @project.update_columns(repo_url: "github.com/maker/a-thing/tree/main/src", demo_url: "javascript:alert(1)")
+    get review_project_path(@project)
+    assert_equal({ "repo_url" => [ "https://github.com/maker/a-thing" ], "slack_id" => [ "U0MAKER" ],
+                   "hackatime_projects" => [ "alpha" ] }, introspect_params)
+
+    @project.update_columns(demo_url: "https://a-thing.example/?a=1&b=2")
+    @project.current_ship_snapshot.record_fetch!([ { "name" => "alpha, beta", "seconds" => 9 * 3600 },
+                                                   { "name" => "gamma", "seconds" => 1800 } ])
+    get review_project_path(@project)
+    save_body("summary-introspect")
+    assert_equal [ "https://a-thing.example/?a=1&b=2" ], introspect_params["demo_url"]
+    assert_equal [ "9.5" ], introspect_params["hours"]
+    assert_equal [ "alpha, beta", "gamma" ], introspect_params["hackatime_projects"]
+
+    @project.update_columns(repo_url: "https://gitlab.com/maker/a-thing")
+    get review_project_path(@project)
+    assert_select "a", text: "Introspect ↗", count: 0
   end
 
   test "an approved project shows the coins its last approval paid" do

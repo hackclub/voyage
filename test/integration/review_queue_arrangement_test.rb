@@ -39,6 +39,32 @@ class ReviewQueueArrangementTest < ActionDispatch::IntegrationTest
     assert_equal [ @small, @big ].map(&:title), queue_titles
   end
 
+  test "the platform filter matches any of several platforms and stays on links and hidden fields" do
+    @small.update_columns(platforms: %w[web])
+    @middle.update_columns(platforms: %w[linux windows])
+    queued("Phone app", hours: 2, shipped: 1.hour.ago, platforms: %w[android])
+
+    get review_root_path(platform: %w[web linux])
+    assert_equal [ @small, @middle ].map(&:title), queue_titles
+    assert_select "summary.field", text: "Web, Linux"
+    assert_select "input[name='platform[]'][checked]", count: 2
+    assert_select "form#bulk-tag input[type=hidden][name=platform][value='web,linux']"
+    assert_select "a.stat-filter[href*='platform=web%2Clinux']"
+    assert_select "a", text: "Clear"
+
+    get review_root_path(platform: "web,linux")
+    assert_equal [ @small, @middle ].map(&:title), queue_titles
+
+    get review_root_path(platform: "web")
+    assert_equal [ @small.title ], queue_titles
+
+    [ "", "amiga", [ "" ], { a: "web" } ].each do |ignored|
+      get review_root_path(platform: ignored)
+      assert_equal 4, queue_titles.size, ignored.inspect
+      assert_select "a", text: "Clear", count: 0
+    end
+  end
+
   test "grouping by type puts a heading over each run, sorted within it" do
     get review_root_path(group: "type", sort: "most_hours")
 

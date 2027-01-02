@@ -13,14 +13,14 @@ class ReviewQueue
     @sort = params[:sort].presence_in(SORTS)
     @group = params[:group].presence_in(GROUPS)
     @type_filter = params[:type].presence_in(Project.project_types.keys)
-    @platform_filter = params[:platform].presence_in(Project::PLATFORMS.keys)
+    @platform_filter = Array.wrap(params[:platform]).flat_map { it.to_s.split(",") } & Project::PLATFORMS.keys
     @ship_filter = params[:ship].presence_in(SHIPS)
     @query = params[:q].to_s.strip.presence
   end
 
   def filter(relation)
     relation = relation.where(project_type: type_filter) if type_filter
-    relation = relation.where("? = ANY (projects.platforms)", platform_filter) if platform_filter
+    relation = relation.where("projects.platforms && ARRAY[?]::varchar[]", platform_filter) if platform_filter.any?
     relation = relation.public_send(ship_filter == "reship" ? :reshipped : :first_shipped) if ship_filter
     relation = relation.matching("%#{Project.sanitize_sql_like(query)}%") if query
     relation

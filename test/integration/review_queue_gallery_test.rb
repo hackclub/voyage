@@ -52,7 +52,8 @@ class ReviewQueueGalleryTest < ActionDispatch::IntegrationTest
     get review_root_path
 
     assert_select "details summary", text: /Filters/, count: 0
-    %w[type platform ship sort group].each { |name| assert_select "form select[name=#{name}]" }
+    %w[type ship sort group].each { |name| assert_select "form select[name=#{name}]" }
+    assert_select "form input[type=checkbox][name='platform[]']", count: Project::PLATFORMS.size
   end
 
   test "the old tagged list link opens the queue" do

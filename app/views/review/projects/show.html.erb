@@ -3,7 +3,8 @@
                    "rejected" => "Rejected", "approved" => "Approved", "reviewed" => "Reviewed by you" }
    admin_back_to(list_labels.fetch(review_queue_params["list"], "Review"), review_root_path(review_queue_params)) %>
 
-<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+<%= tag.div class: "review-columns", style: review_panel_width_style,
+      data: { controller: "panel-resize", panel_resize_min_value: ReviewHelper::PANEL_MIN_WIDTH } do %>
   <div class="min-w-0 space-y-4">
     <header class="page-header">
       <div class="page-header__row page-header__row--actions flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -44,18 +45,27 @@
 
     <%= render "review/projects/summary", project: @project, review: @decision.hour_review %>
 
-    <% pane = %w[timeline lapses past].include?(params[:pane]) ? params[:pane] : "timeline" %>
+    <% pane = %w[timeline activity lapses past].include?(params[:pane]) ? params[:pane] : "timeline" %>
     <%= render Ui::PanelComponent.new(class: "review-reviews", dense: true,
           data: { controller: "tabs", tabs_key_value: "pane" }) do |panel| %>
       <% panel.with_action do %>
-        <%= render Ui::TabsComponent.new(tabs: { "timeline" => "Timeline", "lapses" => "Lapses", "past" => "Past reviews" },
-              current: pane, key: "pane", id: "pane", label: "Timeline, Lapses and past reviews") %>
+        <%= render Ui::TabsComponent.new(tabs: { "timeline" => "Timeline", "activity" => "Activity", "lapses" => "Lapses",
+                                                 "past" => "Past reviews" },
+              current: pane, key: "pane", id: "pane", label: "Timeline, activity, Lapses and past reviews") %>
       <% end %>
 
       <div role="tabpanel" data-pane="timeline" id="pane-panel-timeline" aria-labelledby="pane-tab-timeline"
            data-tabs-target="panel" <%= "hidden" unless pane == "timeline" %>>
         <%= render Ui::TimelineComponent.new(events: @events, recent: 5, since: @last_reship_at,
               reviewable: true, empty_message: "No events yet.") %>
+      </div>
+
+      <div role="tabpanel" data-pane="activity" id="pane-panel-activity" aria-labelledby="pane-tab-activity"
+           data-tabs-target="panel" <%= "hidden" unless pane == "activity" %>>
+        <%= turbo_frame_tag "review_activity", src: review_project_activity_path(@project), loading: "lazy",
+              aria: { live: "polite" } do %>
+          <p class="text-sm text-ink-500">Loading activity…</p>
+        <% end %>
       </div>
 
       <div role="tabpanel" data-pane="lapses" id="pane-panel-lapses" aria-labelledby="pane-tab-lapses"
@@ -77,7 +87,14 @@
     <%= render "review/projects/deduction", project: @project %>
   <% end %>
 
-  <%= render Ui::PanelComponent.new(title: "Decision", class: "review-decision", data: { controller: "above-dock" }) do %>
+  <div class="review-columns__handle" role="separator" tabindex="0" title="Drag to resize. Double-click to reset."
+       aria-label="Decision panel width" aria-orientation="vertical" aria-controls="review-decision"
+       aria-valuemin="<%= ReviewHelper::PANEL_MIN_WIDTH %>" data-panel-resize-target="handle"
+       data-action="pointerdown->panel-resize#start pointermove->panel-resize#move pointerup->panel-resize#stop
+                    pointercancel->panel-resize#stop keydown->panel-resize#step dblclick->panel-resize#reset"></div>
+
+  <%= render Ui::PanelComponent.new(title: "Decision", id: "review-decision", class: "review-decision",
+        data: { controller: "above-dock" }) do %>
     <% if @project.claimed_by_other?(current_user) %>
       <p class="mb-3 text-sm font-semibold text-grape-700">
         <%= @project.claimed_by.display_name %> is reviewing this for <%= @project.claim_time_left %>.
@@ -130,4 +147,4 @@
             active_kind: @active_kind %>
     </div>
   <% end %>
-</div>
+<% end %>

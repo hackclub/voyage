@@ -15,7 +15,7 @@ module Api
         before_action :require_reviewer!
 
         def index
-          queue = ReviewQueue.new(@key_owner, params.permit(:type, :platform, :ship, :sort, :group))
+          queue = ReviewQueue.new(@key_owner, params.permit(:type, :platform, :ship, :sort, :group, platform: []))
           filtered = queue.filter(Project.not_draft.includes(:user, :hackatime_links)).without_default_tutorials
           page = paginate(queue.arrange(queue.others(filtered), after_group: queue.claimed_last))
           yours = page.page == 1 ? queue.arrange(queue.mine(filtered)).to_a : []
