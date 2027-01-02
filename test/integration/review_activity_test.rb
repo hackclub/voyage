@@ -83,6 +83,37 @@ class ReviewActivityTest < ActionDispatch::IntegrationTest
     assert_select "[data-commit=aaaaaaa] .text-gold-700", count: 0
   end
 
+  def cell_titles
+    css_select("#review-heatmap [title]").map { |cell| cell["title"] }.reject { |title| title.end_with?(": 0m") }
+  end
+
+  test "the heatmap puts tracked time in the member's time zone" do
+    open_activity
+    # 12:00 to 17:00 UTC, then 14:00 to 14:30 the next day, at UTC+5:45.
+    assert_equal [ "Tue 1 Dec, 15:00–18:00: 15m", "Tue 1 Dec, 18:00–21:00: 3h", "Wed 2 Dec, 18:00–21:00: 30m",
+                   "Tue 1 Dec, 21:00–24:00: 1h 45m" ], cell_titles
+    assert_select "#review-heatmap [title]", count: 16
+    assert_select "p", text: "Times are in Asia/Kathmandu."
+  end
+
+  test "the heatmap counts both hours when the clocks go back" do
+    @maker.update_columns(time_zone: "America/New_York")
+    @snapshot.update!(window_start_at: Time.utc(2026, 11, 1, 4), window_end_at: Time.utc(2026, 11, 2))
+    rows = [ { start_time: Time.utc(2026, 11, 1, 4).to_f, end_time: Time.utc(2026, 11, 1, 8).to_f } ]
+    stub_request(:get, spans_url).with(query: hash_including({}))
+      .to_return(status: 200, body: { spans: rows }.to_json, headers: JSON_TYPE)
+    open_activity
+    assert_equal [ "Sun 1 Nov, 00:00–03:00: 4h" ], cell_titles
+  end
+
+  test "a ship with no tracked time says so instead of drawing a heatmap" do
+    stub_spans("alpha, beta" => [], "gamma" => [])
+    open_activity
+    assert_select "p", text: "Hackatime has no tracked time for this ship."
+    assert_select "#review-heatmap", count: 0
+    assert_equal "0m", commit_times["aaaaaaa"]
+  end
+
   test "only the ship's window and the linked folder are asked for" do
     @project.update_columns(repo_url: "https://github.com/maker/a-thing/tree/main/firmware")
     open_activity

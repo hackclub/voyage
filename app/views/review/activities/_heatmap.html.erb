@@ -1,0 +1,32 @@
+<%# locals: (spans:, zone:) %>
+<% size = ShipActivityHelper::HEATMAP_SLOT_HOURS
+   slots = spans.by_slot(zone, slot_hours: size)
+   days = Range.new(*slots.keys.map(&:first).minmax).to_a %>
+<section id="review-heatmap">
+  <h3 class="font-semibold">Tracked time</h3>
+  <div class="mt-2 overflow-x-auto pb-2" tabindex="0" role="img"
+       aria-label="Tracked time from <%= short_date(days.first) %> to <%= short_date(days.last) %>, by day and time of day">
+    <div class="activity-heatmap" style="--days: <%= days.size %>">
+      <% (24 / size).times do |slot| %>
+        <span class="activity-heatmap__hour"><%= format("%02d:00", slot * size) %></span>
+        <% days.each do |day| %>
+          <% seconds = slots.fetch([ day, slot ], 0) %>
+          <span class="activity-heatmap__cell" data-level="<%= heatmap_level(seconds) %>"
+                title="<%= day.strftime("%a %-d %b") %>, <%= format("%02d:00–%02d:00", slot * size, (slot + 1) * size) %>: <%= hours_words(seconds) %>"></span>
+        <% end %>
+      <% end %>
+      <span></span>
+      <% days.each_with_index do |day, i| %>
+        <span class="activity-heatmap__day">
+          <%= day.day %>
+          <% if i.zero? || day.day == 1 %><span class="block"><%= day.strftime("%b") %></span><% end %>
+        </span>
+      <% end %>
+    </div>
+  </div>
+  <p class="flex items-center gap-1 text-xs text-ink-500">
+    0h
+    <% 5.times do |level| %><span class="activity-heatmap__cell w-4" data-level="<%= level %>"></span><% end %>
+    over 2h
+  </p>
+</section>

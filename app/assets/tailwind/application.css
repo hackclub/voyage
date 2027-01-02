@@ -2088,6 +2088,40 @@
   .cohort-cell--3 { background-color: var(--color-grape-400); color: var(--color-paper-50); }
   .cohort-cell--4 { background-color: var(--color-grape-600); color: var(--color-cream); }
 
+  .activity-heatmap {
+    display: grid;
+    grid-template-columns: 2.75rem repeat(var(--days), minmax(1.125rem, 2.5rem));
+    gap: 2px;
+    width: max-content;
+    min-width: 100%;
+    font-size: 0.6875rem;
+    line-height: 1rem;
+    color: var(--color-ink-500);
+  }
+
+  .activity-heatmap__hour {
+    position: sticky;
+    left: 0;
+    background-color: var(--color-paper-50);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .activity-heatmap__cell {
+    height: 1rem;
+    border-radius: 3px;
+    background-color: var(--color-well-200);
+
+    &[data-level="1"] { background-color: var(--color-grape-100); }
+    &[data-level="2"] { background-color: var(--color-grape-300); }
+    &[data-level="3"] { background-color: var(--color-grape-400); }
+    &[data-level="4"] { background-color: var(--color-grape-500); }
+  }
+
+  .activity-heatmap__day {
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
   .badge-icon {
     --icon-base: var(--color-ink-200);
     --icon-shade: var(--color-ink-300);

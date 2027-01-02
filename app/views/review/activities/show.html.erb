@@ -5,6 +5,10 @@
     <div class="space-y-5">
       <% if @activity.tracked.problem %>
         <p class="text-sm text-ink-700"><%= ship_activity_problem(@activity.tracked.problem) %></p>
+      <% elsif @activity.tracked.spans.empty? %>
+        <p class="text-sm text-ink-700">Hackatime has no tracked time for this ship.</p>
+      <% else %>
+        <%= render "review/activities/heatmap", spans: @activity.tracked.spans, zone: @activity.zone %>
       <% end %>
       <%= render "review/activities/commits", activity: @activity %>
       <p class="text-xs text-ink-500">Times are in <%= @activity.zone %>.</p>

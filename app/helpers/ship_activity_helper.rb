@@ -13,6 +13,15 @@ module ShipActivityHelper
 
   LONG_COMMIT_SECONDS = 3.hours.to_i
 
+  HEATMAP_SLOT_HOURS = 3
+
+  # 0 for none, then up to 30 minutes, 1 hour, 2 hours, and more.
+  def heatmap_level(seconds)
+    return 0 if seconds < 1
+
+    [ 30.minutes, 1.hour, 2.hours ].count { |limit| seconds > limit } + 1
+  end
+
   def ship_activity_problem(problem) = PROBLEMS.fetch(problem)
 
   def commit_seconds_tag(seconds)

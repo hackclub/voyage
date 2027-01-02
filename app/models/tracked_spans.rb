@@ -16,6 +16,22 @@ class TrackedSpans
 
   def empty? = @pairs.empty?
 
+  # Seconds keyed by [date, hour / slot_hours] in the zone. Every UTC offset is a multiple of 15 minutes, so a step that
+  # ends on one never crosses an hour or a clock change.
+  def by_slot(zone, slot_hours:)
+    @pairs.each_with_object(Hash.new(0)) do |(from, to), slots|
+      while from < to
+        stop = [ ((from / STEP).floor + 1) * STEP, to ].min
+        local = Time.at(from).in_time_zone(zone)
+        slots[[ local.to_date, local.hour / slot_hours ]] += stop - from
+        from = stop
+      end
+    end
+  end
+
+  STEP = 15.minutes.to_i
+  private_constant :STEP
+
   def seconds_between(from, to)
     @pairs.sum { |first, last| [ [ last, to.to_f ].min - [ first, from.to_f ].max, 0 ].max }.round
   end
