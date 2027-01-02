@@ -204,6 +204,22 @@ class HackatimeBanTest < ActionDispatch::IntegrationTest
     assert_select "h3", text: "Stopped visiting"
   end
 
+  test "with more members than one run may look up, consecutive runs cover everyone once" do
+    users = Array.new(6) { |i| create_shipped_project(title: "Ship #{i}").user }
+    users.each_with_index do |user, i|
+      user.update_columns(hackatime_user_id: (60 + i).to_s)
+      stub_public_trust((60 + i).to_s, level: "blue")
+    end
+
+    stub_const(HackatimeTrustSweepJob, :USERS_PER_RUN, 2) do
+      3.times do |run|
+        travel_to(Time.utc(2027, 1, 2, 12) + run * HackatimeTrustSweepJob::INTERVAL) { HackatimeTrustSweepJob.perform_now }
+      end
+    end
+
+    6.times { |i| assert_requested :get, hackatime_url("/api/v1/users/#{60 + i}/trust_factor"), times: 1 }
+  end
+
   private
 
   def stub_public_trust(account, level: nil, status: 200)
