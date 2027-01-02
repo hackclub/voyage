@@ -101,7 +101,7 @@
           <% end %>
         <% elsif @project.shippable? && !@project.user.address_on_file? %>
           <%= render "shared/missing_address", css: "text-sm text-ink-700", origin: project_path(@project),
-                message: "You can't ship this project yet because your Hack Club Auth account has no shipping address." %>
+                message: "You can't ship this project yet because Voyage doesn't have your shipping address." %>
         <% end %>
         <% if @project.shippable? && submissions_locked? %>
           <p class="text-sm text-ink-700">Shipping is paused right now.</p>

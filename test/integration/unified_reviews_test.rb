@@ -83,6 +83,7 @@ class UnifiedReviewsTest < ActionDispatch::IntegrationTest
       get review_unified_review_path(@review)
       assert_select "form[action=?]", submit_review_unified_review_path(@review), count: 0
       assert_select "p", text: /has no address/
+      FileUtils.mkdir_p(Rails.root.join("tmp/screenshots"))
       File.write(Rails.root.join("tmp/screenshots/unified_review_no_address.html"), response.body)
 
       post submit_review_unified_review_path(@review)
