@@ -2,7 +2,7 @@
 <%= render "projects/open_graph", project: @project, digest: @card_digest %>
 <% tutorial = @project.tutorial? %>
 <% hackatime_lapsed = @project.hackatime_links.any? && !current_user.hackatime_connected? %>
-<% shippable_now = !tutorial && @project.ready_to_ship? && !submissions_locked? && @project.user.can_ship? && !hackatime_lapsed %>
+<% shippable_now = !tutorial && @project.ready_to_ship? && !submissions_locked? && @project.user.can_ship? && @project.user.address_on_file? && !hackatime_lapsed %>
 <% queue_line = review_queue_line(@review_wait_hours) if @project.submitted? %>
 
 <div class="project-view" <%= tag.attributes(data: { controller: "ship-dialog" }) if shippable_now %>>
@@ -99,6 +99,9 @@
               <% end %>
             </div>
           <% end %>
+        <% elsif @project.shippable? && !@project.user.address_on_file? %>
+          <%= render "shared/missing_address", css: "text-sm text-ink-700", origin: project_path(@project),
+                message: "You can't ship this project yet because Voyage doesn't have your shipping address." %>
         <% end %>
         <% if @project.shippable? && submissions_locked? %>
           <p class="text-sm text-ink-700">Shipping is paused right now.</p>

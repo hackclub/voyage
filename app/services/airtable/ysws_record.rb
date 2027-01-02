@@ -84,6 +84,8 @@ module Airtable
 
     def submitted? = !!fields[SUBMIT_FIELD]
 
+    def address_missing? = fields["Address (Line 1)"].blank?
+
     def web_url
       table_id = self.class.client.table_id(self.class.config.ysws_table)
       return nil if table_id.blank?

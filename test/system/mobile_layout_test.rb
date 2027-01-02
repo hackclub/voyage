@@ -11,7 +11,7 @@ class MobileLayoutTest < ApplicationSystemTestCase
 
   setup do
     @overflows = []
-    @maker = create_veteran(username: "cornifer", name: "Cornifer")
+    @maker = create_veteran(username: "cornifer", name: "Cornifer", address_line_1: "1 Crossroads Way")
     @project = create_project(user: @maker, title: "Map Inks")
     create_devlog(@project)
     [ [ "Pocket Lantern", :fun ], [ "Soldering Iron", :tools ], [ "Pico W", :hardware ],

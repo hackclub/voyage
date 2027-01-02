@@ -60,7 +60,7 @@ class UnifiedReviewsTest < ActionDispatch::IntegrationTest
   end
 
   test "submitting ticks the checkbox and stamps the round" do
-    stub_airtable(record_url, { id: "recExp", fields: {} })
+    stub_airtable(record_url, { id: "recExp", fields: { "Address (Line 1)" => "1 Crossroads Way" } })
 
     sign_in_as(@admin)
     with_ysws { post submit_review_unified_review_path(@review) }
@@ -71,6 +71,27 @@ class UnifiedReviewsTest < ActionDispatch::IntegrationTest
     end
     assert @review.reload.unified_submitted?
     assert_equal @admin.id, @review.unified_submitted_by_id
+  end
+
+  test "a round whose Airtable record has no address can't be submitted, even if the member has added one since" do
+    @project.user.update!(address_line_1: "1 Crossroads Way")
+    stub_airtable(record_url, { id: "recExp", fields: { "Address (Line 1)" => " ", "City" => "Dirtmouth" } })
+    stub_airtable(airtable_url("/v0/meta/bases/appYsws/tables"), { tables: [] })
+
+    sign_in_as(@admin)
+    with_ysws do
+      get review_unified_review_path(@review)
+      assert_select "form[action=?]", submit_review_unified_review_path(@review), count: 0
+      assert_select "p", text: /has no address/
+      FileUtils.mkdir_p(Rails.root.join("tmp/screenshots"))
+      File.write(Rails.root.join("tmp/screenshots/unified_review_no_address.html"), response.body)
+
+      post submit_review_unified_review_path(@review)
+    end
+
+    assert_match(/has no address/, flash[:alert])
+    assert_not @review.reload.unified_submitted?
+    assert_not_requested :patch, record_url
   end
 
   test "a failed submit stamps nothing" do
