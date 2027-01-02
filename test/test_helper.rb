@@ -273,6 +273,7 @@ module ActiveSupport
         hackatime_user_id: SecureRandom.random_number(1_000..999_999).to_s,
         hackatime_access_token: "tok_#{SecureRandom.hex(4)}",
         hackatime_token_expires_at: 1.hour.from_now,
+        address_line_1: "1 Crossroads Way",
         **attrs
       )
     end

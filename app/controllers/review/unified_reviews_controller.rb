@@ -8,6 +8,8 @@ module Review
 
     TABS = %w[awaiting submitted returned reverted not_exported].freeze
 
+    NO_ADDRESS = "The Airtable record for this round has no address. Fill it in on Airtable before you submit it to the Unified DB."
+
     def index
       @tab = params[:tab].presence_in(TABS) || "awaiting"
       @counts = tab_counts
@@ -31,6 +33,7 @@ module Review
     def submit
       return refuse "A reverted round can't be submitted." if @review.reverted?
       return refuse "This round was already submitted." if @review.unified_submitted?
+      return refuse NO_ADDRESS if Airtable::YswsRecord.fetch(@review).address_missing?
 
       Airtable::YswsRecord.submit!(@review)
       @review.update!(unified_submitted_at: Time.current, unified_submitted_by_id: current_user.id)

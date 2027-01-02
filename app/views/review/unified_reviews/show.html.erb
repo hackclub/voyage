@@ -128,9 +128,13 @@
       <% if !@review.unified_submitted? %>
         <%= render Ui::PanelComponent.new(title: "Submit to Unified DB", padded: true, accent: :green,
               subtitle: "Ticks the checkbox in Airtable. An automation forwards the record.") do %>
-          <%= form_with url: submit_review_unified_review_path(@review) do %>
-            <%= render Ui::ButtonComponent.new(:leaf, type: :submit, label: "Submit",
-                  data: { turbo_confirm: "Submit this ship to the Unified YSWS DB?" }) %>
+          <% if @record&.address_missing? %>
+            <p class="text-sm font-semibold text-ink-700"><%= Review::UnifiedReviewsController::NO_ADDRESS %></p>
+          <% else %>
+            <%= form_with url: submit_review_unified_review_path(@review) do %>
+              <%= render Ui::ButtonComponent.new(:leaf, type: :submit, label: "Submit",
+                    data: { turbo_confirm: "Submit this ship to the Unified YSWS DB?" }) %>
+            <% end %>
           <% end %>
         <% end %>
       <% end %>

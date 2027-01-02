@@ -1,6 +1,6 @@
-<%# locals: (css: "", origin: request.fullpath) %>
+<%# locals: (css: "", origin: request.fullpath, message: "No shipping address is on file.") %>
 <p class="<%= css %>">
-  No shipping address is on file.
+  <%= message %>
   <%= link_to "Add one on Hack Club Auth", Rails.application.config.hack_club_auth.base_url, class: "link",
         target: "_blank", rel: "noopener" %><%= render "shared/address_refresh", origin: origin %>
 </p>

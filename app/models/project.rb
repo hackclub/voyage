@@ -367,6 +367,8 @@ class Project < ApplicationRecord
       "Your Hack Club account needs your full last name before you can ship. See the banner at the top of the page."
     elsif !user.can_ship?
       "Your identity needs to be verified before you can ship. See the banner at the top of the page."
+    elsif !user.address_on_file?
+      "You need to add a shipping address to your Hack Club Auth account before you can ship."
     elsif under_min_ship_hours?
       "A project needs at least #{MIN_SHIP_HOURS} tracked hours before you can ship it. It has #{(tracked_seconds / 360) / 10.0} so far."
     elsif shipped_before? && summary.blank?

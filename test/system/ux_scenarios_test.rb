@@ -10,7 +10,7 @@ class UxScenariosTest < ApplicationSystemTestCase
 
   setup do
     page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: 375, height: 667, deviceScaleFactor: 1, mobile: true)
-    @maker = create_veteran
+    @maker = create_veteran(address_line_1: "1 Crossroads Way")
   end
 
   test "an empty new-project form shows what is missing beside the fields" do

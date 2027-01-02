@@ -5,7 +5,7 @@ require "test_helper"
 class ProjectShipTest < ActionDispatch::IntegrationTest
   test "a project with Hackatime links can't ship while the owner's token is expired or removed" do
     expired = connected_user(hackatime_token_expires_at: 1.minute.ago)
-    removed = create_user
+    removed = create_user(address_line_1: "1 Crossroads Way")
     [ expired, removed ].each do |user|
       project = create_project(user: user)
       sign_in_as(user)
