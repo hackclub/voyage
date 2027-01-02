@@ -17,6 +17,12 @@
             href: project.repo_url, target: "_blank", rel: "noopener") %>
     <% end %>
   <% end %>
+  <% if (introspect = introspect_url(project, snapshot)) %>
+    <% panel.with_action do %>
+      <%= render Ui::ButtonComponent.new(:secondary, size: :sm, label: "Introspect ↗",
+            href: introspect, target: "_blank", rel: "noopener noreferrer") %>
+    <% end %>
+  <% end %>
   <% if (fart = fart_url(project)) %>
     <% panel.with_action do %>
       <%= render Ui::ButtonComponent.new(:secondary, size: :sm, label: "Open in FART ↗",
