@@ -14,6 +14,7 @@ Rails.application.config.hack_club_auth.base_url =
 Rails.application.config.hackatime = ActiveSupport::OrderedOptions.new
 Rails.application.config.hackatime.client_id = ENV["HACKATIME_CLIENT_ID"].presence
 Rails.application.config.hackatime.client_secret = ENV["HACKATIME_CLIENT_SECRET"].presence
+Rails.application.config.hackatime.admin_api_key = (ENV["HACKATIME_ADMIN_API_KEY"].presence unless Rails.env.test?)
 Rails.application.config.hackatime.base_url =
   ENV.fetch("HACKATIME_URL", "https://hackatime.hackclub.com").chomp("/")
 

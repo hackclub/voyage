@@ -11,21 +11,6 @@ module Hackatime
       def hours = (total_seconds / 3600.0).round(1)
     end
 
-    # Needs no member token, so it also covers members who disconnected. Nil when Hackatime has no such account.
-    def self.public_trust_level(account)
-      connection = Faraday.new(url: Rails.application.config.hackatime.base_url,
-                               request: { timeout: TIMEOUT, open_timeout: OPEN_TIMEOUT }) do |f|
-        f.response :json
-        f.response :raise_error
-      end
-      body = connection.get("/api/v1/users/#{ERB::Util.url_encode(account.to_s)}/trust_factor").body
-      body["trust_level"].presence if body.is_a?(Hash)
-    rescue Faraday::ResourceNotFound
-      nil
-    rescue Faraday::Error => e
-      raise Error, "Hackatime trust lookup failed: #{e.message}"
-    end
-
     def initialize(access_token, base_url: nil)
       raise Unauthorized, "no Hackatime access token" if access_token.blank?
 
