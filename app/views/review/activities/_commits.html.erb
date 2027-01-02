@@ -1,0 +1,44 @@
+<%# locals: (activity:) %>
+<% commits = activity.commits
+   since = activity.snapshot.window_start_at.in_time_zone(activity.zone) %>
+<section id="review-commits">
+  <% if commits.problem %>
+    <p class="text-sm text-ink-700"><%= ship_activity_problem(commits.problem) %></p>
+  <% elsif commits.rows.empty? %>
+    <p class="text-sm text-ink-700">There are no commits on the default branch during this ship.</p>
+  <% else %>
+    <h3 class="font-semibold">
+      <%= commits.truncated ? "Newest #{pluralize(commits.rows.size, "commit")}" : "#{pluralize(commits.rows.size, "commit")} since #{short_date(since)}" %>
+    </h3>
+    <% if activity.tracked.spans %>
+      <p class="text-xs text-ink-500">Each time is what Hackatime tracked since the previous commit.</p>
+    <% end %>
+    <ol class="mt-2 divide-y divide-ink-200 text-sm">
+      <% if commits.rest_seconds.to_i >= 60 %>
+        <li class="flex items-baseline gap-3 py-1.5" data-commit="rest">
+          <%= commit_seconds_tag(commits.rest_seconds) %>
+          <span class="text-ink-500">After the last commit</span>
+        </li>
+      <% end %>
+      <% commits.rows.each do |row| %>
+        <% commit = row.commit %>
+        <li class="flex items-baseline gap-3 py-1.5" data-commit="<%= commit.sha.first(7) %>">
+          <%= commit_seconds_tag(row.seconds) if row.seconds %>
+          <div class="min-w-0 flex-1">
+            <p class="truncate" title="<%= commit.message %>">
+              <%= link_to commit.sha.first(7), commit.url, target: "_blank", rel: "noopener", class: "link font-mono text-xs" %>
+              <%= commit.message %>
+            </p>
+            <p class="truncate text-xs text-ink-500">
+              <%= commit.author %> · <%= commit.authored_at.in_time_zone(activity.zone).strftime("%-d %b %H:%M") %>
+            </p>
+          </div>
+          <span class="tally shrink-0 text-xs">
+            <span class="text-green-700">+<%= number_with_delimiter(commit.additions) %></span>
+            <span class="text-red-700">−<%= number_with_delimiter(commit.deletions) %></span>
+          </span>
+        </li>
+      <% end %>
+    </ol>
+  <% end %>
+</section>

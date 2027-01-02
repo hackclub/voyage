@@ -92,6 +92,18 @@ module Hackatime
       end
     end
 
+    # [start, end] pairs of epoch seconds. Hackatime takes one project name here and doesn't split it on commas.
+    def spans(account, project:, start_date:, end_date:)
+      raise Error, "no Hackatime account id" if account.blank?
+
+      body = get("/api/v1/users/#{ERB::Util.url_encode(account.to_s)}/heartbeats/spans",
+                 { project: project, start_date: bound(start_date), end_date: bound(end_date) })
+      rows = body.is_a?(Hash) ? body["spans"] : nil
+      raise Error, "Hackatime answered without spans" unless rows.is_a?(Array)
+
+      rows.map { |row| [ row["start_time"].to_f, row["end_time"].to_f ] }
+    end
+
     # `consistent` false means the project endpoint likely ignored `start_date`; show as unverified, not hidden.
     def windowed(start_date: nil)
       projects = projects(start_date: start_date)

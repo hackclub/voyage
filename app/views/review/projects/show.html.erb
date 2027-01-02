@@ -45,18 +45,27 @@
 
     <%= render "review/projects/summary", project: @project, review: @decision.hour_review %>
 
-    <% pane = %w[timeline lapses past].include?(params[:pane]) ? params[:pane] : "timeline" %>
+    <% pane = %w[timeline activity lapses past].include?(params[:pane]) ? params[:pane] : "timeline" %>
     <%= render Ui::PanelComponent.new(class: "review-reviews", dense: true,
           data: { controller: "tabs", tabs_key_value: "pane" }) do |panel| %>
       <% panel.with_action do %>
-        <%= render Ui::TabsComponent.new(tabs: { "timeline" => "Timeline", "lapses" => "Lapses", "past" => "Past reviews" },
-              current: pane, key: "pane", id: "pane", label: "Timeline, Lapses and past reviews") %>
+        <%= render Ui::TabsComponent.new(tabs: { "timeline" => "Timeline", "activity" => "Activity", "lapses" => "Lapses",
+                                                 "past" => "Past reviews" },
+              current: pane, key: "pane", id: "pane", label: "Timeline, activity, Lapses and past reviews") %>
       <% end %>
 
       <div role="tabpanel" data-pane="timeline" id="pane-panel-timeline" aria-labelledby="pane-tab-timeline"
            data-tabs-target="panel" <%= "hidden" unless pane == "timeline" %>>
         <%= render Ui::TimelineComponent.new(events: @events, recent: 5, since: @last_reship_at,
               reviewable: true, empty_message: "No events yet.") %>
+      </div>
+
+      <div role="tabpanel" data-pane="activity" id="pane-panel-activity" aria-labelledby="pane-tab-activity"
+           data-tabs-target="panel" <%= "hidden" unless pane == "activity" %>>
+        <%= turbo_frame_tag "review_activity", src: review_project_activity_path(@project), loading: "lazy",
+              aria: { live: "polite" } do %>
+          <p class="text-sm text-ink-500">Loading activity…</p>
+        <% end %>
       </div>
 
       <div role="tabpanel" data-pane="lapses" id="pane-panel-lapses" aria-labelledby="pane-tab-lapses"

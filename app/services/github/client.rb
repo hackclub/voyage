@@ -127,6 +127,43 @@ module Github
       end
     end
 
+    CommitStats = Data.define(:sha, :url, :message, :author, :authored_at, :additions, :deletions, :merge)
+    CommitHistory = Data.define(:commits, :truncated)
+
+    HISTORY_QUERY = <<~GRAPHQL
+      query($owner: String!, $name: String!, $since: GitTimestamp, $until: GitTimestamp, $path: String, $after: String) {
+        repository(owner: $owner, name: $name) {
+          isPrivate
+          defaultBranchRef { target { ... on Commit {
+            history(first: 100, after: $after, since: $since, until: $until, path: $path) {
+              pageInfo { hasNextPage endCursor }
+              nodes { oid url messageHeadline authoredDate additions deletions parents { totalCount } author { name user { login } } }
+            }
+          } } }
+        }
+      }
+    GRAPHQL
+
+    # Default branch only, newest first. REST gives line counts for one commit per request; GraphQL gives them for 100.
+    # nil for a missing repo and for a private one, like #repo.
+    def commit_history(repo, since:, until_time:, pages: 3)
+      raise Error, "no GitHub token" if @token.blank?
+
+      variables = { owner: repo.owner, name: repo.name, path: repo.subdir, since: since.utc.iso8601, until: until_time.utc.iso8601 }
+      commits = []
+      pages.times do
+        found = graphql(HISTORY_QUERY, variables)["repository"]
+        return if found.nil? || found["isPrivate"]
+
+        history = found.dig("defaultBranchRef", "target", "history") || {}
+        commits.concat(Array(history["nodes"]).map { |node| commit_stats(node) })
+        return CommitHistory.new(commits: commits, truncated: false) unless history.dig("pageInfo", "hasNextPage")
+
+        variables[:after] = history.dig("pageInfo", "endCursor")
+      end
+      CommitHistory.new(commits: commits, truncated: true)
+    end
+
     def commits_since?(repo, time)
       body = get_json("/repos/#{repo.full_name}/commits", { per_page: 1, since: time.utc.iso8601, path: repo.subdir }.compact)
       Array(body).any?
@@ -187,6 +224,30 @@ module Github
         Contributor.new(login: row.dig("author", "login").to_s, commits: row["total"].to_i,
                         additions: weeks.sum { |w| w["a"].to_i }, deletions: weeks.sum { |w| w["d"].to_i })
       end
+    end
+
+    # GraphQL answers 200 for most errors. A missing repository is the only one that isn't a failure.
+    def graphql(query, variables)
+      response = connection.post("/graphql", { query: query, variables: variables.compact })
+      raise_unless_ok(response)
+      body = response.body
+      raise Error, "GitHub answered without JSON" unless body.is_a?(Hash)
+
+      error = Array(body["errors"]).find { |row| row["type"] != "NOT_FOUND" }
+      raise Error, "GitHub answered: #{error['message']}" if error
+
+      body["data"] || {}
+    rescue Faraday::Error => e
+      raise Error, "GitHub request failed: #{e.message}"
+    end
+
+    def commit_stats(node)
+      author = node["author"] || {}
+      CommitStats.new(sha: node["oid"], url: node["url"], message: node["messageHeadline"].to_s,
+                      author: author.dig("user", "login") || author["name"].to_s,
+                      authored_at: Time.zone.parse(node["authoredDate"]),
+                      additions: node["additions"].to_i, deletions: node["deletions"].to_i,
+                      merge: node.dig("parents", "totalCount").to_i > 1)
     end
 
     def commit_time(row)
