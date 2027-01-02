@@ -12,6 +12,9 @@ production:
   sweep_hackatime_trust:
     class: HackatimeTrustSweepJob
     schedule: "*/10 * * * * UTC"
+  sweep_fraud_cases:
+    class: FraudCaseSweepJob
+    schedule: "*/10 * * * * UTC"
   sweep_circuits:
     class: CircuitSweepJob
     schedule: every hour at minute 35

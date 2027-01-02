@@ -19,6 +19,7 @@ module Fraud
     OtherSubmission = Data.define(:program, :submitted_on)
 
     PROJECTS_PATH = "/api/v1/ysws/projects"
+    MAX_PAGE_SIZE = 100
 
     def self.configured? = Rails.application.config.fraud.api_key.present?
 
@@ -50,6 +51,20 @@ module Fraud
     def delete_project(id, signed_off_by:)
       call(:delete, "#{PROJECTS_PATH}/#{ERB::Util.url_encode(id)}", { signedOffBy: signed_off_by })
       true
+    end
+
+    # Projects with an open fraud case. Telescreen holds their outcome until the case closes.
+    def open_case_project_ids
+      ids = []
+      loop do
+        query = { state: "pending_rejection", limit: MAX_PAGE_SIZE, offset: ids.size }.to_query
+        body = call(:get, "#{PROJECTS_PATH}?#{query}").body
+        rows = body["projects"] if body.is_a?(Hash)
+        raise Error, "Telescreen sent no project list" unless rows.is_a?(Array)
+
+        ids.concat(rows.pluck("id"))
+        return ids if rows.size < MAX_PAGE_SIZE
+      end
     end
 
     # Other programs that the same person sent the same repository to. Telescreen leaves out withdrawn submissions.

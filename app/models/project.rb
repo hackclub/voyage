@@ -61,8 +61,10 @@ class Project < ApplicationRecord
   scope :including_deleted, -> { unscope(where: :deleted_at) }
   scope :deleted, -> { including_deleted.where.not(deleted_at: nil) }
 
-  # A suspended or Hackatime-banned owner's ships wait out the restriction rather than take a reviewer's time.
-  scope :awaiting_review, -> { submitted.unflagged.joins(:user).merge(User.in_good_standing).order(:shipped_at) }
+  # Ships wait out an open fraud case, or the owner's suspension or Hackatime ban, rather than take a reviewer's time.
+  scope :awaiting_review, lambda {
+    submitted.unflagged.where(fraud_case_open: false).joins(:user).merge(User.in_good_standing).order(:shipped_at)
+  }
   scope :flagged, -> { where.not(flagged_at: nil).order(:flagged_at) }
   scope :unflagged, -> { where(flagged_at: nil) }
   scope :tagged_since_flag, lambda { |user|
@@ -405,7 +407,8 @@ class Project < ApplicationRecord
         assign_attributes(status: :submitted, shipped_at: Time.current, released_at: nil)
         # Every ship gets its own integrity check; clearing the Telescreen id drops late outcomes for the last one.
         assign_attributes(integrity_status: :unchecked, integrity_checked_at: nil,
-                          integrity_reason: nil, integrity_deflate_seconds: nil, fraud_project_id: nil)
+                          integrity_reason: nil, integrity_deflate_seconds: nil, fraud_project_id: nil,
+                          fraud_case_open: false)
         self.flagged_at = nil if integrity_flagged? || flagged_with?(APPROVED_ELSEWHERE_FLAG) ||
                                  flagged_with?(SUBMITTED_ELSEWHERE_FLAG)
         save!(context: :ship)
@@ -553,9 +556,9 @@ class Project < ApplicationRecord
 
   def reward_released? = released_at.present?
 
-  # 1 is next up; nil once reviewed, or while a flag or a restriction on the owner keeps it out of the queue.
+  # 1 is next up; nil once reviewed, or while a flag, a fraud case or a restriction on the owner keeps it out of the queue.
   def review_queue_position
-    return unless submitted? && flagged_at.nil? && shipped_at
+    return unless submitted? && flagged_at.nil? && !fraud_case_open? && shipped_at
     return if user.hidden_from_public?
 
     Project.awaiting_review.where(shipped_at: ..shipped_at).count
@@ -645,6 +648,7 @@ class Project < ApplicationRecord
     end
     self.bypass_submission_lock = true
     update!(integrity_status: status,
+            fraud_case_open: false,
             integrity_deflate_seconds: (deflate_seconds if passed),
             integrity_reason: reason.presence,
             integrity_checked_at: at || Time.current)
